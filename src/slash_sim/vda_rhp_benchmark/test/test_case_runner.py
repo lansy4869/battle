@@ -1427,6 +1427,82 @@ def test_production_relay_guard_resets_on_asymmetric_unsafe_graph_generation(
     assert not any(event["event"] == "relay_guard_passed" for event in events)
 
 
+def test_production_relay_guard_drains_unsafe_tail_of_post_guard_burst(tmp_path):
+    manifest = production_relay_manifest(startup_timeout_s=1.0)
+    target = result_directory(tmp_path / "results", manifest)
+    factory = FakeProcessFactory()
+    evidence = [
+        (value, value, True, True) for value in range(1, 6)
+    ] + [(6, 6, False, False)]
+
+    def process_factory(argv, **kwargs):
+        process = factory(argv, **kwargs)
+        events = target / "events.jsonl"
+        if kwargs["name"] == "monitor":
+            append_ready_monitor_evidence(events)
+        elif kwargs["name"] == "recorder":
+            recording = target / "bag/recording"
+            recording.mkdir(parents=True)
+            (recording / "recording_0.db3").touch()
+        elif kwargs["name"] == "relay":
+            append_monitor_event(events, "relay_ready")
+        return process
+
+    clock = FakeClock()
+    burst_emitted = {"value": False}
+
+    def sleep_and_emit_burst(duration):
+        clock.sleep(duration)
+        events = target / "events.jsonl"
+        if burst_emitted["value"] or not events.is_file() or not any(
+            json.loads(line).get("event") == "relay_guard_sample"
+            for line in events.read_text().splitlines()
+        ):
+            return
+        burst_emitted["value"] = True
+        for status_generation, graph_generation, ready, graph_safe in evidence:
+            append_monitor_event(
+                events,
+                "relay_guard_evidence",
+                status_generation=status_generation,
+                graph_generation=graph_generation,
+                ready=ready,
+                graph_safe=graph_safe,
+            )
+
+    def reap_fixture(pgid, sig):
+        if sig == signal.SIGKILL:
+            mark_fake_process_killed(factory, pgid, sig)
+
+    runner = build_production_runner(
+        manifest,
+        tmp_path / "results",
+        ROOT,
+        process_factory=process_factory,
+        signal_process_group=reap_fixture,
+        clock=clock.now,
+        sleeper=sleep_and_emit_burst,
+        provenance_collector=complete_provenance,
+        recorder_spec=auxiliary_spec("recorder"),
+        parent_environment={},
+    )
+    with pytest.raises(TimeoutError, match="relay readiness"):
+        runner.run()
+    assert "relay" not in [call["name"] for call in factory.calls]
+    events = [
+        json.loads(line)
+        for line in (target / "events.jsonl").read_text().splitlines()
+    ]
+    samples = [
+        event
+        for event in events
+        if event["event"] == "relay_guard_sample"
+        and event.get("status_generation") is not None
+    ]
+    assert [event["streak"] for event in samples] == [1, 2, 3, 4, 5, 0]
+    assert not any(event["event"] == "relay_guard_passed" for event in events)
+
+
 def test_production_relay_guard_accepts_five_distinct_evidence_generations(
     tmp_path,
 ):

@@ -570,11 +570,12 @@ class MonitorEvidence:
         self._refresh()
         return self._status_received
 
-    def next_relay_guard_evidence(self) -> Optional[RelayGuardEvidence]:
+    def drain_relay_guard_evidence(self) -> Tuple[RelayGuardEvidence, ...]:
+        """Return every currently queued post-guard sample in file order."""
         self._refresh()
-        if not self._relay_guard_evidence:
-            return None
-        return self._relay_guard_evidence.pop(0)
+        evidence = tuple(self._relay_guard_evidence)
+        self._relay_guard_evidence.clear()
+        return evidence
 
     def begin_relay_guard(self) -> Optional[RelayGuardEvidence]:
         """Discard pre-guard samples while retaining their newest state."""
@@ -841,7 +842,7 @@ class CaseRunner:
         readiness_predicate: Optional[Callable[[], bool]] = None,
         graph_predicate: Optional[Callable[[], bool]] = None,
         relay_guard_evidence: Optional[
-            Callable[[], Optional[RelayGuardEvidence]]
+            Callable[[], Sequence[RelayGuardEvidence]]
         ] = None,
         collision_predicate: Optional[Callable[[], bool]] = None,
         startup_probe: Optional[Callable[[ProcessSpec, Path], bool]] = None,
@@ -1267,75 +1268,107 @@ class CaseRunner:
                     status_generation=status_generation,
                     graph_generation=graph_generation,
                 )
+
+        def evaluate_evidence(
+            evidence: Optional[RelayGuardEvidence],
+        ) -> Tuple[bool, bool, Dict[str, Any]]:
+            nonlocal graph_generation
+            nonlocal last_seen_graph_generation
+            nonlocal last_seen_status_generation
+            nonlocal status_generation
+            nonlocal streak
+            ready = evidence.ready if evidence is not None else False
+            graph_safe = evidence.graph_safe if evidence is not None else False
+            status_fresh = (
+                evidence is not None
+                and evidence.status_generation > last_seen_status_generation
+            )
+            graph_fresh = (
+                evidence is not None
+                and evidence.graph_generation > last_seen_graph_generation
+            )
+            paired_fresh = (
+                evidence is not None
+                and status_fresh
+                and graph_fresh
+                and evidence.status_generation > status_generation
+                and evidence.graph_generation > graph_generation
+            )
+            unsafe_status = status_fresh and not ready
+            unsafe_graph = graph_fresh and not graph_safe
+            graph_without_fresh_readiness = graph_fresh and not status_fresh
+            if unsafe_status or unsafe_graph or graph_without_fresh_readiness:
+                streak = 0
+            elif paired_fresh and ready and graph_safe:
+                status_generation = evidence.status_generation
+                graph_generation = evidence.graph_generation
+                streak += 1
+            if status_fresh:
+                last_seen_status_generation = evidence.status_generation
+            if graph_fresh:
+                last_seen_graph_generation = evidence.graph_generation
+            details = {
+                "fresh": paired_fresh,
+                "status_fresh": status_fresh,
+                "graph_fresh": graph_fresh,
+                "unsafe_status": unsafe_status,
+                "unsafe_graph": unsafe_graph,
+                "status_generation": (
+                    evidence.status_generation if evidence is not None else None
+                ),
+                "graph_generation": (
+                    evidence.graph_generation if evidence is not None else None
+                ),
+            }
+            return ready, graph_safe, details
+
         while streak < 5:
             self._check_required_processes()
             self._observe_collision()
-            details: Dict[str, Any] = {}
             if self._relay_guard_evidence is None:
                 ready = bool(self._readiness_predicate())
                 graph_safe = bool(self._graph_predicate())
                 streak = streak + 1 if ready and graph_safe else 0
+                self._check_required_processes()
+                self._observe_collision()
+                self._append_event(
+                    "relay_guard_sample",
+                    ready=ready,
+                    graph_safe=graph_safe,
+                    streak=streak,
+                )
+                if streak >= 5:
+                    self._append_event("relay_guard_passed", streak=streak)
+                    return
             else:
-                evidence = self._relay_guard_evidence()
-                ready = evidence.ready if evidence is not None else False
-                graph_safe = evidence.graph_safe if evidence is not None else False
-                status_fresh = (
-                    evidence is not None
-                    and evidence.status_generation > last_seen_status_generation
+                evidence_batch: Sequence[Optional[RelayGuardEvidence]] = tuple(
+                    self._relay_guard_evidence()
                 )
-                graph_fresh = (
-                    evidence is not None
-                    and evidence.graph_generation > last_seen_graph_generation
-                )
-                paired_fresh = (
-                    evidence is not None
-                    and status_fresh
-                    and graph_fresh
-                    and evidence.status_generation > status_generation
-                    and evidence.graph_generation > graph_generation
-                )
-                unsafe_status = status_fresh and not ready
-                unsafe_graph = graph_fresh and not graph_safe
-                graph_without_fresh_readiness = graph_fresh and not status_fresh
-                if (
-                    unsafe_status
-                    or unsafe_graph
-                    or graph_without_fresh_readiness
-                ):
-                    streak = 0
-                elif paired_fresh and ready and graph_safe:
-                    status_generation = evidence.status_generation
-                    graph_generation = evidence.graph_generation
-                    streak += 1
-                if status_fresh:
-                    last_seen_status_generation = evidence.status_generation
-                if graph_fresh:
-                    last_seen_graph_generation = evidence.graph_generation
-                details = {
-                    "fresh": paired_fresh,
-                    "status_fresh": status_fresh,
-                    "graph_fresh": graph_fresh,
-                    "unsafe_status": unsafe_status,
-                    "unsafe_graph": unsafe_graph,
-                    "status_generation": (
-                        evidence.status_generation if evidence is not None else None
-                    ),
-                    "graph_generation": (
-                        evidence.graph_generation if evidence is not None else None
-                    ),
-                }
-            self._check_required_processes()
-            self._observe_collision()
-            self._append_event(
-                "relay_guard_sample",
-                ready=ready,
-                graph_safe=graph_safe,
-                streak=streak,
-                **details,
-            )
-            if streak >= 5:
-                self._append_event("relay_guard_passed", streak=streak)
-                return
+                if not evidence_batch:
+                    evidence_batch = (None,)
+                while True:
+                    for evidence in evidence_batch:
+                        self._check_required_processes()
+                        self._observe_collision()
+                        ready, graph_safe, details = evaluate_evidence(evidence)
+                        self._check_required_processes()
+                        self._observe_collision()
+                        self._append_event(
+                            "relay_guard_sample",
+                            ready=ready,
+                            graph_safe=graph_safe,
+                            streak=streak,
+                            **details,
+                        )
+                    if streak < 5:
+                        break
+                    evidence_batch = tuple(self._relay_guard_evidence())
+                    if evidence_batch:
+                        continue
+                    self._check_required_processes()
+                    self._observe_collision()
+                    self._append_event("relay_guard_passed", streak=streak)
+                    return
             remaining = deadline - self._clock()
             if remaining <= 0.0:
                 self._append_event("relay_guard_timeout", streak=streak)
@@ -1701,7 +1734,7 @@ def build_production_runner(
         repository_root=Path(repository_root),
         readiness_predicate=evidence.relay_guard_ready,
         graph_predicate=evidence.graph_safe,
-        relay_guard_evidence=evidence.next_relay_guard_evidence,
+        relay_guard_evidence=evidence.drain_relay_guard_evidence,
         relay_guard_baseline=evidence.begin_relay_guard,
         collision_predicate=evidence.collision_observed,
         startup_probe=ProductionStartupProbe(evidence),
