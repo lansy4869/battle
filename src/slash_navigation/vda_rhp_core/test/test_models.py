@@ -1,6 +1,7 @@
 import math
 from dataclasses import FrozenInstanceError, fields, is_dataclass, replace
 
+import numpy as np
 import pytest
 
 import vda_rhp_core
@@ -128,17 +129,66 @@ def test_boundary_sample_rejects_non_finite_support_count():
         replace(_boundary(0.0), support_count=math.nan)
 
 
+@pytest.mark.parametrize("support_count", (True, 0.5))
+def test_boundary_sample_rejects_non_integral_support_count(support_count):
+    with pytest.raises(ValueError, match="integer"):
+        replace(_boundary(0.0), support_count=support_count)
+
+
+def test_boundary_sample_accepts_non_builtin_integral_support_count():
+    assert replace(_boundary(0.0), support_count=np.int64(2)).support_count == 2
+
+
+def test_boundary_sample_accepts_arbitrarily_large_integral_support_count():
+    support_count = 10**400
+    assert replace(_boundary(0.0), support_count=support_count).support_count == (
+        support_count
+    )
+
+
 def test_corridor_requires_paired_stations():
     left = _boundary(0.0)
     with pytest.raises(ValueError, match="paired stations"):
         TemporalCorridor((left,), (), 0.0, 1.0, "both", False, False, 0, True, True)
 
 
-def test_corridor_requires_matching_station_values():
+def test_corridor_snapshots_mutable_boundary_sequences_as_tuples():
+    left = [_boundary(0.0), _boundary(1.0)]
+    right = [_boundary(0.0, -1.0), _boundary(1.0, -1.0)]
+    expected_left = tuple(left)
+    expected_right = tuple(right)
+
+    corridor = TemporalCorridor(
+        left,
+        right,
+        1.0,
+        1.0,
+        "both",
+        True,
+        False,
+        0,
+        True,
+        True,
+    )
+    left.append(_boundary(2.0))
+    right.clear()
+
+    assert isinstance(corridor.left, tuple)
+    assert isinstance(corridor.right, tuple)
+    assert corridor.left == expected_left
+    assert corridor.right == expected_right
+    assert len(corridor.left) == len(corridor.right)
+    assert tuple(sample.s_m for sample in corridor.left) == tuple(
+        sample.s_m for sample in corridor.right
+    )
+
+
+@pytest.mark.parametrize("right_station", (1.1, float(np.nextafter(1.0, math.inf))))
+def test_corridor_requires_exactly_matching_station_values(right_station):
     with pytest.raises(ValueError, match="paired stations"):
         TemporalCorridor(
             (_boundary(0.0), _boundary(1.0)),
-            (_boundary(0.0, -1.0), _boundary(1.1, -1.0)),
+            (_boundary(0.0, -1.0), _boundary(right_station, -1.0)),
             1.0,
             1.0,
             "both",
@@ -172,6 +222,23 @@ def test_corridor_rejects_negative_horizon_and_history_count():
 def test_corridor_rejects_non_finite_history_count():
     with pytest.raises(ValueError, match="finite"):
         replace(_corridor(), history_segment_count=math.nan)
+
+
+@pytest.mark.parametrize("history_segment_count", (True, 0.5))
+def test_corridor_rejects_non_integral_history_count(history_segment_count):
+    with pytest.raises(ValueError, match="integer"):
+        replace(_corridor(), history_segment_count=history_segment_count)
+
+
+def test_corridor_accepts_non_builtin_integral_history_count():
+    corridor = replace(_corridor(), history_segment_count=np.int64(2))
+    assert corridor.history_segment_count == 2
+
+
+def test_corridor_accepts_arbitrarily_large_integral_history_count():
+    history_segment_count = 10**400
+    corridor = replace(_corridor(), history_segment_count=history_segment_count)
+    assert corridor.history_segment_count == history_segment_count
 
 
 @pytest.mark.parametrize("confidence", (-0.1, 1.1))
@@ -216,6 +283,18 @@ def test_trajectory_requires_a_non_empty_frame(frame_id):
         replace(_trajectory(), frame_id=frame_id)
 
 
+def test_trajectory_snapshots_mutable_samples_as_a_tuple():
+    samples = [_trajectory_sample()]
+    expected_samples = tuple(samples)
+
+    trajectory = Trajectory(samples, 0.5, 1.0, 2.0, "base_link")
+    samples.append(replace(_trajectory_sample(), s_m=1.0, x_m=1.0))
+
+    assert isinstance(trajectory.samples, tuple)
+    assert trajectory.samples == expected_samples
+    assert len(trajectory.samples) == 1
+
+
 @pytest.mark.parametrize("field_name", ("speed_mps", "steering_rad", "yaw_rate_radps"))
 def test_vehicle_state_rejects_non_finite_values(field_name):
     vehicle = VehicleState(1.0, 0.0, 0.0)
@@ -245,6 +324,59 @@ def test_planner_result_rejects_non_finite_counts(field_name):
     result = PlannerResult(None, "failure", "none", 2, 1, 0)
     with pytest.raises(ValueError, match="finite"):
         replace(result, **{field_name: math.nan})
+
+
+@pytest.mark.parametrize(
+    ("field_name", "invalid_value"),
+    (
+        ("candidate_total", True),
+        ("candidate_total", 1.5),
+        ("candidate_feasible", True),
+        ("candidate_feasible", 1.5),
+        ("highest_completed_tier", True),
+        ("highest_completed_tier", 1.5),
+    ),
+)
+def test_planner_result_rejects_non_integral_counts(field_name, invalid_value):
+    result = PlannerResult(None, "failure", "none", 2, 1, 0)
+    with pytest.raises(ValueError, match="integer"):
+        replace(result, **{field_name: invalid_value})
+
+
+def test_planner_result_accepts_non_builtin_integral_counts():
+    result = PlannerResult(
+        None,
+        "failure",
+        "none",
+        np.int64(2),
+        np.int64(1),
+        np.int64(0),
+    )
+    assert (result.candidate_total, result.candidate_feasible) == (2, 1)
+
+
+@pytest.mark.parametrize(
+    ("candidate_total", "candidate_feasible", "highest_completed_tier"),
+    (
+        (10**400, 1, 0),
+        (10**400, 10**400, 0),
+        (2, 1, 10**400),
+    ),
+)
+def test_planner_result_accepts_arbitrarily_large_integral_counts(
+    candidate_total, candidate_feasible, highest_completed_tier
+):
+    result = PlannerResult(
+        None,
+        "failure",
+        "none",
+        candidate_total,
+        candidate_feasible,
+        highest_completed_tier,
+    )
+    assert result.candidate_total == candidate_total
+    assert result.candidate_feasible == candidate_feasible
+    assert result.highest_completed_tier == highest_completed_tier
 
 
 def test_planner_result_rejects_more_feasible_than_total_candidates():

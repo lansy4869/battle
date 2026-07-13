@@ -1,15 +1,26 @@
 import math
 from dataclasses import dataclass
+from numbers import Integral
 from typing import Optional, Tuple
 
 
 def _require_finite(description, values):
     try:
-        finite = all(math.isfinite(value) for value in values)
+        finite = all(
+            isinstance(value, Integral) or math.isfinite(value) for value in values
+        )
     except (OverflowError, TypeError, ValueError):
         finite = False
     if not finite:
         raise ValueError("{} must be finite".format(description))
+
+
+def _require_integral(description, values):
+    if not all(
+        isinstance(value, Integral) and not isinstance(value, bool)
+        for value in values
+    ):
+        raise ValueError("{} must be integers".format(description))
 
 
 @dataclass(frozen=True)
@@ -67,6 +78,7 @@ class BoundarySample:
                 self.confidence,
             ),
         )
+        _require_integral("boundary support count", (self.support_count,))
         if self.age_s < 0.0 or self.odom_distance_m < 0.0 or self.support_count < 0:
             raise ValueError("boundary metadata must be non-negative")
         if not 0.0 <= self.confidence <= 1.0:
@@ -87,6 +99,8 @@ class TemporalCorridor:
     right_directly_observed: bool
 
     def __post_init__(self):
+        object.__setattr__(self, "left", tuple(self.left))
+        object.__setattr__(self, "right", tuple(self.right))
         _require_finite(
             "corridor values",
             (
@@ -94,6 +108,9 @@ class TemporalCorridor:
                 self.minimum_confidence,
                 self.history_segment_count,
             ),
+        )
+        _require_integral(
+            "corridor history segment count", (self.history_segment_count,)
         )
         if self.trusted_horizon_m < 0.0:
             raise ValueError("trusted horizon must be non-negative")
@@ -150,6 +167,7 @@ class Trajectory:
     frame_id: str
 
     def __post_init__(self):
+        object.__setattr__(self, "samples", tuple(self.samples))
         _require_finite(
             "trajectory aggregate values",
             (self.minimum_clearance_m, self.cost, self.reference_stamp_s),
@@ -190,6 +208,14 @@ class PlannerResult:
 
     def __post_init__(self):
         _require_finite(
+            "planner counts and tier",
+            (
+                self.candidate_total,
+                self.candidate_feasible,
+                self.highest_completed_tier,
+            ),
+        )
+        _require_integral(
             "planner counts and tier",
             (
                 self.candidate_total,

@@ -84,19 +84,32 @@ def test_planner_depends_on_ros_interfaces_and_core_only_in_forward_direction():
     assert "vda_rhp_planner" not in _dependency_names(CORE_PACKAGE_XML)
 
 
-def test_phase_one_adapter_installs_vehicle_config_without_console_scripts(monkeypatch):
-    setup_arguments = _load_setup_arguments(monkeypatch)
-    console_scripts = setup_arguments.get("entry_points", {}).get(
-        "console_scripts", []
+def test_planner_manifest_declares_all_test_dependencies():
+    root = ET.parse(str(PLANNER_PACKAGE_XML)).getroot()
+    test_dependencies = tuple(
+        (element.text or "").strip() for element in root.findall("test_depend")
     )
-    assert console_scripts == []
 
-    installed_files = {
-        Path(filename).as_posix()
-        for _, filenames in setup_arguments["data_files"]
+    assert test_dependencies == ("python3-pytest", "python3-yaml")
+
+
+def test_phase_one_adapter_installs_vehicle_config_without_executables(monkeypatch):
+    setup_arguments = _load_setup_arguments(monkeypatch)
+    entry_points = setup_arguments.get("entry_points", {})
+
+    assert setup_arguments.get("scripts", []) == []
+    assert entry_points.get("console_scripts", []) == []
+    assert entry_points.get("gui_scripts", []) == []
+
+    vehicle_config_installations = tuple(
+        (Path(destination).as_posix(), Path(filename).as_posix())
+        for destination, filenames in setup_arguments["data_files"]
         for filename in filenames
-    }
-    assert "config/vehicle.yaml" in installed_files
+        if Path(filename).as_posix() == "config/vehicle.yaml"
+    )
+    assert vehicle_config_installations == (
+        ("share/vda_rhp_planner/config", "config/vehicle.yaml"),
+    )
 
 
 def test_vehicle_contract_has_exact_positive_simulation_provisional_values():

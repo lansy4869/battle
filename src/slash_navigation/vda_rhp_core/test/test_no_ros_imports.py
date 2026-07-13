@@ -71,6 +71,15 @@ def test_core_manifest_is_ros_independent_ament_python():
     assert not (set(runtime_dependencies) & FORBIDDEN_IMPORT_ROOTS)
 
 
+def test_core_manifest_declares_all_test_dependencies():
+    root = ElementTree.parse(str(PACKAGE_ROOT / "package.xml")).getroot()
+    test_dependencies = tuple(
+        (element.text or "").strip() for element in root.findall("test_depend")
+    )
+
+    assert test_dependencies == ("python3-pytest", "python3-yaml")
+
+
 def test_core_setup_registers_no_executable():
     setup_source = (PACKAGE_ROOT / "setup.py").read_text(encoding="utf-8")
     setup_tree = ast.parse(setup_source, filename=str(PACKAGE_ROOT / "setup.py"), feature_version=8)
