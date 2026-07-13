@@ -1,4 +1,5 @@
 import argparse
+from dataclasses import replace
 import json
 from pathlib import Path
 import signal
@@ -155,6 +156,85 @@ def production_manifest(duration_s=0.3):
         "output_topic:=/drive_vda_shadow",
     ]
     return CaseManifest.from_dict(raw)
+
+
+def production_manifest_with_endpoints(planner_topic, bridge_topic):
+    manifest = production_manifest()
+    processes = []
+    for process in manifest.processes:
+        argv = tuple(
+            token.replace(manifest.planner_drive_topic, planner_topic).replace(
+                manifest.bridge_drive_topic, bridge_topic
+            )
+            for token in process.argv
+        )
+        processes.append(replace(process, argv=argv))
+    return replace(
+        manifest,
+        planner_drive_topic=planner_topic,
+        bridge_drive_topic=bridge_topic,
+        processes=tuple(processes),
+    )
+
+
+def production_relay_manifest(duration_s=0.1, startup_timeout_s=1.0):
+    raw = production_manifest(duration_s=duration_s).to_dict()
+    raw["relay_enabled"] = True
+    raw["processes"].append(
+        {
+            "name": "relay",
+            "role": "relay",
+            "argv": [
+                "ros2",
+                "run",
+                "vda_rhp_benchmark",
+                "vda_rhp_run_case",
+                "--relay",
+                "--input-topic",
+                "/drive_vda_shadow",
+                "--output-topic",
+                "/drive_sim",
+            ],
+            "startup_timeout_s": startup_timeout_s,
+            "shutdown_timeout_s": 0.1,
+            "required": True,
+        }
+    )
+    return CaseManifest.from_dict(raw)
+
+
+def append_ready_monitor_evidence(events, guard_generations=()):
+    append_monitor_event(
+        events,
+        "experiment_status_sample",
+        collision=False,
+        collision_count=0,
+        reset_count=0,
+        sim_step=1,
+        sim_time_s=0.1,
+        wall_elapsed_s=0.2,
+        real_time_factor=0.5,
+    )
+    append_monitor_event(
+        events,
+        "experiment_graph_sample",
+        scan_publisher=True,
+        odom_publisher=True,
+        status_publisher=True,
+        planner_output_publisher=True,
+        forbidden_drive_publisher=False,
+        controller_nodes_found=True,
+        controller_subscription_safe=True,
+    )
+    for status_generation, graph_generation in guard_generations:
+        append_monitor_event(
+            events,
+            "relay_guard_evidence",
+            status_generation=status_generation,
+            graph_generation=graph_generation,
+            ready=True,
+            graph_safe=True,
+        )
 
 
 def auxiliary_spec(name, role="infrastructure", timeout=0.2):
@@ -1077,6 +1157,25 @@ def test_production_runner_rejects_missing_resolved_safety_parameters(tmp_path):
         )
 
 
+@pytest.mark.parametrize(
+    "planner_topic, bridge_topic",
+    [
+        ("/alternate_shadow_drive", "/drive_sim"),
+        ("/drive_vda_shadow", "/alternate_sim_drive"),
+    ],
+)
+def test_production_runner_requires_exact_private_drive_endpoints(
+    tmp_path, planner_topic, bridge_topic
+):
+    manifest = production_manifest_with_endpoints(planner_topic, bridge_topic)
+    with pytest.raises(ValueError, match="production.*endpoint"):
+        build_production_runner(
+            manifest,
+            tmp_path / "results",
+            ROOT,
+        )
+
+
 def test_private_drive_relay_forwards_exact_message_and_announces_ready_last():
     lifecycle = []
 
@@ -1123,6 +1222,103 @@ def test_private_drive_relay_forwards_exact_message_and_announces_ready_last():
     assert relay.publisher is node.publisher
 
 
+def test_production_relay_guard_does_not_reuse_one_latched_evidence_generation(
+    tmp_path,
+):
+    manifest = production_relay_manifest(startup_timeout_s=0.5)
+    target = result_directory(tmp_path / "results", manifest)
+    factory = FakeProcessFactory()
+
+    def process_factory(argv, **kwargs):
+        process = factory(argv, **kwargs)
+        events = target / "events.jsonl"
+        if kwargs["name"] == "monitor":
+            append_ready_monitor_evidence(events, [(1, 1)])
+        elif kwargs["name"] == "recorder":
+            recording = target / "bag/recording"
+            recording.mkdir(parents=True)
+            (recording / "recording_0.db3").touch()
+        elif kwargs["name"] == "relay":
+            append_monitor_event(events, "relay_ready")
+        return process
+
+    clock = FakeClock()
+
+    def reap_fixture(pgid, sig):
+        if sig == signal.SIGKILL:
+            mark_fake_process_killed(factory, pgid, sig)
+
+    runner = build_production_runner(
+        manifest,
+        tmp_path / "results",
+        ROOT,
+        process_factory=process_factory,
+        signal_process_group=reap_fixture,
+        clock=clock.now,
+        sleeper=clock.sleep,
+        provenance_collector=complete_provenance,
+        recorder_spec=auxiliary_spec("recorder"),
+        parent_environment={},
+    )
+    with pytest.raises(TimeoutError, match="relay readiness"):
+        runner.run()
+    assert "relay" not in [call["name"] for call in factory.calls]
+
+
+def test_production_relay_guard_accepts_five_distinct_evidence_generations(
+    tmp_path,
+):
+    manifest = production_relay_manifest(startup_timeout_s=0.5)
+    target = result_directory(tmp_path / "results", manifest)
+    factory = FakeProcessFactory()
+    generations = [(value, value) for value in range(1, 6)]
+
+    def process_factory(argv, **kwargs):
+        process = factory(argv, **kwargs)
+        events = target / "events.jsonl"
+        if kwargs["name"] == "monitor":
+            append_ready_monitor_evidence(events, generations)
+        elif kwargs["name"] == "recorder":
+            recording = target / "bag/recording"
+            recording.mkdir(parents=True)
+            (recording / "recording_0.db3").touch()
+        elif kwargs["name"] == "relay":
+            append_monitor_event(events, "relay_ready")
+        return process
+
+    clock = FakeClock()
+
+    def reap_fixture(pgid, sig):
+        if sig == signal.SIGKILL:
+            mark_fake_process_killed(factory, pgid, sig)
+
+    runner = build_production_runner(
+        manifest,
+        tmp_path / "results",
+        ROOT,
+        process_factory=process_factory,
+        signal_process_group=reap_fixture,
+        clock=clock.now,
+        sleeper=clock.sleep,
+        provenance_collector=complete_provenance,
+        recorder_spec=auxiliary_spec("recorder"),
+        parent_environment={},
+    )
+    assert runner.run().status == "completed"
+    events = [
+        json.loads(line)
+        for line in (target / "events.jsonl").read_text().splitlines()
+    ]
+    guard_samples = [
+        event for event in events if event["event"] == "relay_guard_sample"
+    ]
+    assert [
+        (event.get("status_generation"), event.get("graph_generation"))
+        for event in guard_samples
+        if event["streak"] > 0
+    ] == generations
+
+
 def test_production_relay_is_manifest_owned_and_gets_case_event_channel(tmp_path):
     raw = production_manifest(duration_s=0.1).to_dict()
     raw["relay_enabled"] = True
@@ -1154,27 +1350,8 @@ def test_production_relay_is_manifest_owned_and_gets_case_event_channel(tmp_path
         process = factory(argv, **kwargs)
         events = target / "events.jsonl"
         if kwargs["name"] == "monitor":
-            append_monitor_event(
-                events,
-                "experiment_status_sample",
-                collision=False,
-                collision_count=0,
-                reset_count=0,
-                sim_step=1,
-                sim_time_s=0.1,
-                wall_elapsed_s=0.2,
-                real_time_factor=0.5,
-            )
-            append_monitor_event(
-                events,
-                "experiment_graph_sample",
-                scan_publisher=True,
-                odom_publisher=True,
-                status_publisher=True,
-                planner_output_publisher=True,
-                forbidden_drive_publisher=False,
-                controller_nodes_found=True,
-                controller_subscription_safe=True,
+            append_ready_monitor_evidence(
+                events, [(value, value) for value in range(1, 6)]
             )
         elif kwargs["name"] == "recorder":
             recording = target / "bag/recording"
@@ -1567,6 +1744,66 @@ def test_cleanup_signals_owned_group_even_when_its_leader_already_exited(tmp_pat
     assert factory.processes[0].wait_calls
 
 
+def test_cleanup_does_not_treat_reaped_leader_as_absent_while_descendant_survives(
+    tmp_path,
+):
+    factory = FakeProcessFactory(returncodes=[17])
+    probes = []
+
+    def surviving_group(pgid):
+        probes.append(pgid)
+        return False
+
+    runner, _, _, _ = make_runner(
+        tmp_path,
+        process_factory=factory,
+        process_group_probe=surviving_group,
+    )
+    with pytest.raises(CleanupIncomplete, match="3100"):
+        runner.run()
+    assert probes == [3100]
+    assert factory.processes[0].poll() is not None
+
+
+def test_cleanup_accepts_only_esrch_as_conclusive_group_absence(tmp_path):
+    factory = FakeProcessFactory(returncodes=[17])
+
+    def esrch_probe(pgid):
+        del pgid
+        raise ProcessLookupError("no such process group")
+
+    runner, _, _, _ = make_runner(
+        tmp_path,
+        process_factory=factory,
+        process_group_probe=esrch_probe,
+    )
+    with pytest.raises(RequiredProcessExited):
+        runner.run()
+
+
+@pytest.mark.parametrize(
+    "probe_error",
+    [
+        PermissionError("probe denied"),
+        OSError("probe result unknown"),
+    ],
+)
+def test_cleanup_group_probe_errors_fail_closed(tmp_path, probe_error):
+    factory = FakeProcessFactory(returncodes=[17])
+
+    def inconclusive_probe(pgid):
+        del pgid
+        raise probe_error
+
+    runner, _, _, _ = make_runner(
+        tmp_path,
+        process_factory=factory,
+        process_group_probe=inconclusive_probe,
+    )
+    with pytest.raises(CleanupIncomplete, match="3100"):
+        runner.run()
+
+
 def test_exited_leader_with_permission_denied_group_is_still_unresolved(tmp_path):
     factory = FakeProcessFactory(returncodes=[17])
 
@@ -1578,6 +1815,7 @@ def test_exited_leader_with_permission_denied_group_is_still_unresolved(tmp_path
         tmp_path,
         process_factory=factory,
         signal_process_group=deny_group,
+        process_group_probe=lambda pgid: False,
     )
     with pytest.raises(CleanupIncomplete, match="3100"):
         runner.run()
@@ -1607,6 +1845,7 @@ def test_esrch_proven_group_is_tombstoned_before_cleanup_retry(tmp_path):
         tmp_path,
         process_factory=factory,
         signal_process_group=mixed_signal_outcomes,
+        process_group_probe=lambda pgid: pgid != 3101 or pgid not in denied,
         collision_predicate=lambda: True,
     )
     with pytest.raises(CleanupIncomplete, match="3101"):
@@ -1636,6 +1875,7 @@ def test_cleanup_continues_after_permission_error_and_records_completion(tmp_pat
     runner, factory, _, _ = make_runner(
         tmp_path,
         signal_process_group=partially_denied,
+        process_group_probe=lambda pgid: pgid not in denied,
         collision_predicate=lambda: True,
     )
     with pytest.raises(CleanupIncomplete, match="owned process groups remain"):
@@ -1679,6 +1919,7 @@ def test_completed_duration_cannot_return_when_cleanup_is_unproven(tmp_path):
         tmp_path,
         manifest=valid_manifest(duration_s=0.1),
         signal_process_group=deny_every_signal,
+        process_group_probe=lambda pgid: False,
     )
 
     with pytest.raises(CleanupIncomplete, match="owned process groups remain"):

@@ -2,6 +2,7 @@
 
 import argparse
 from dataclasses import dataclass
+import errno
 import fcntl
 import hashlib
 import importlib.util
@@ -21,8 +22,10 @@ from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 import yaml
 
 from .manifest import (
+    BRIDGE_DRIVE_TOPIC,
     CaseManifest,
     HostRunOptions,
+    PLANNER_DRIVE_TOPIC,
     ProcessSpec,
     contains_credential_url,
     ros_parameters,
@@ -101,6 +104,14 @@ class CaseResult:
     result_path: Path
 
 
+@dataclass(frozen=True)
+class RelayGuardEvidence:
+    status_generation: int
+    graph_generation: int
+    ready: bool
+    graph_safe: bool
+
+
 @dataclass
 class _OwnedProcess:
     spec: ProcessSpec
@@ -125,6 +136,15 @@ def result_directory(results_root: Path, manifest: CaseManifest) -> Path:
 def _default_process_factory(argv: Sequence[str], name: str, **kwargs: Any) -> Any:
     del name
     return subprocess.Popen(argv, **kwargs)
+
+
+def _default_process_group_probe(pgid: int) -> bool:
+    """Return true only when a zero-signal probe proves the group is absent."""
+    try:
+        os.killpg(int(pgid), 0)
+    except OSError as error:
+        return error.errno == errno.ESRCH
+    return False
 
 
 def _command_output(argv: Sequence[str], cwd: Optional[Path] = None) -> str:
@@ -441,6 +461,7 @@ class MonitorEvidence:
         self._status_received = False
         self._collision_latched = False
         self._relay_ready = False
+        self._relay_guard_evidence: List[RelayGuardEvidence] = []
         self._graph = {
             "scan_publisher": False,
             "odom_publisher": False,
@@ -511,6 +532,29 @@ class MonitorEvidence:
             elif kind == "experiment_graph_sample":
                 for key in self._graph:
                     self._graph[key] = event.get(key) is True
+            elif kind == "relay_guard_evidence":
+                status_generation = event.get("status_generation")
+                graph_generation = event.get("graph_generation")
+                ready = event.get("ready")
+                graph_safe = event.get("graph_safe")
+                if (
+                    isinstance(status_generation, int)
+                    and not isinstance(status_generation, bool)
+                    and status_generation > 0
+                    and isinstance(graph_generation, int)
+                    and not isinstance(graph_generation, bool)
+                    and graph_generation > 0
+                    and isinstance(ready, bool)
+                    and isinstance(graph_safe, bool)
+                ):
+                    self._relay_guard_evidence.append(
+                        RelayGuardEvidence(
+                            status_generation=status_generation,
+                            graph_generation=graph_generation,
+                            ready=ready,
+                            graph_safe=graph_safe,
+                        )
+                    )
             elif kind == "relay_ready":
                 self._relay_ready = True
 
@@ -525,6 +569,12 @@ class MonitorEvidence:
     def relay_guard_ready(self) -> bool:
         self._refresh()
         return self._status_received
+
+    def next_relay_guard_evidence(self) -> Optional[RelayGuardEvidence]:
+        self._refresh()
+        if not self._relay_guard_evidence:
+            return None
+        return self._relay_guard_evidence.pop(0)
 
     def simulator_ready(self) -> bool:
         self._refresh()
@@ -776,10 +826,14 @@ class CaseRunner:
         repository_root: Path,
         process_factory: Callable[..., Any] = _default_process_factory,
         signal_process_group: Callable[[int, int], None] = os.killpg,
+        process_group_probe: Callable[[int], bool] = _default_process_group_probe,
         clock: Callable[[], float] = time.monotonic,
         sleeper: Callable[[float], None] = time.sleep,
         readiness_predicate: Optional[Callable[[], bool]] = None,
         graph_predicate: Optional[Callable[[], bool]] = None,
+        relay_guard_evidence: Optional[
+            Callable[[], Optional[RelayGuardEvidence]]
+        ] = None,
         collision_predicate: Optional[Callable[[], bool]] = None,
         startup_probe: Optional[Callable[[ProcessSpec, Path], bool]] = None,
         provenance_collector: Optional[Callable[[], Mapping[str, Any]]] = None,
@@ -800,10 +854,12 @@ class CaseRunner:
         self.repository_root = Path(repository_root).expanduser().resolve()
         self._process_factory = process_factory
         self._signal_process_group = signal_process_group
+        self._process_group_probe = process_group_probe
         self._clock = clock
         self._sleeper = sleeper
         self._readiness_predicate = readiness_predicate
         self._graph_predicate = graph_predicate
+        self._relay_guard_evidence = relay_guard_evidence
         self._provenance_collector = provenance_collector or self._collect_provenance
         self._sample_period_s = resolved_sample_period
         inherited_environment = (
@@ -1173,19 +1229,46 @@ class CaseRunner:
             raise RuntimeError("relay guard requires a relay spec")
         deadline = self._clock() + self._relay_spec.startup_timeout_s
         streak = 0
+        status_generation = 0
+        graph_generation = 0
         while streak < 5:
             self._check_required_processes()
             self._observe_collision()
-            ready = bool(self._readiness_predicate())
-            graph_safe = bool(self._graph_predicate())
+            details: Dict[str, Any] = {}
+            if self._relay_guard_evidence is None:
+                ready = bool(self._readiness_predicate())
+                graph_safe = bool(self._graph_predicate())
+                streak = streak + 1 if ready and graph_safe else 0
+            else:
+                evidence = self._relay_guard_evidence()
+                ready = evidence.ready if evidence is not None else False
+                graph_safe = evidence.graph_safe if evidence is not None else False
+                fresh = (
+                    evidence is not None
+                    and evidence.status_generation > status_generation
+                    and evidence.graph_generation > graph_generation
+                )
+                if fresh:
+                    status_generation = evidence.status_generation
+                    graph_generation = evidence.graph_generation
+                    streak = streak + 1 if ready and graph_safe else 0
+                details = {
+                    "fresh": fresh,
+                    "status_generation": (
+                        evidence.status_generation if evidence is not None else None
+                    ),
+                    "graph_generation": (
+                        evidence.graph_generation if evidence is not None else None
+                    ),
+                }
             self._check_required_processes()
             self._observe_collision()
-            streak = streak + 1 if ready and graph_safe else 0
             self._append_event(
                 "relay_guard_sample",
                 ready=ready,
                 graph_safe=graph_safe,
                 streak=streak,
+                **details,
             )
             if streak >= 5:
                 self._append_event("relay_guard_passed", streak=streak)
@@ -1333,12 +1416,8 @@ class CaseRunner:
                     self._sleeper(min(self._sample_period_s, delay))
             self._reap_owned()
             for owned in self._owned:
-                if (
-                    not owned.group_absent
-                    and not owned.signal_failed
-                    and owned.process.poll() is not None
-                ):
-                    owned.group_absent = True
+                if not owned.group_absent:
+                    self._probe_owned_group(owned)
             unresolved = [
                 owned.pgid
                 for owned in self._owned
@@ -1428,6 +1507,48 @@ class CaseRunner:
         )
         return True
 
+    def _probe_owned_group(self, owned: _OwnedProcess) -> bool:
+        try:
+            result = self._process_group_probe(owned.pgid)
+        except ProcessLookupError:
+            result = True
+        except OSError as error:
+            if error.errno == errno.ESRCH:
+                result = True
+            else:
+                self._append_cleanup_event(
+                    "process_group_probe_inconclusive",
+                    process=owned.spec.name,
+                    pgid=owned.pgid,
+                    error_type=type(error).__name__,
+                    reason=str(error),
+                )
+                return False
+        except Exception as error:
+            self._append_cleanup_event(
+                "process_group_probe_inconclusive",
+                process=owned.spec.name,
+                pgid=owned.pgid,
+                error_type=type(error).__name__,
+                reason=str(error),
+            )
+            return False
+        if result is not True:
+            if result is not False:
+                self._append_cleanup_event(
+                    "process_group_probe_inconclusive",
+                    process=owned.spec.name,
+                    pgid=owned.pgid,
+                    reason="probe did not return a boolean",
+                )
+            return False
+        owned.group_absent = True
+        owned.signal_failed = False
+        self._append_cleanup_event(
+            "process_group_absent", process=owned.spec.name, pgid=owned.pgid
+        )
+        return True
+
     def _close_streams(self) -> None:
         for stream_name in ("_stdout_stream", "_stderr_stream"):
             stream = getattr(self, stream_name)
@@ -1496,6 +1617,7 @@ def build_production_runner(
     protected = {
         "readiness_predicate",
         "graph_predicate",
+        "relay_guard_evidence",
         "collision_predicate",
         "startup_probe",
     }
@@ -1515,6 +1637,7 @@ def build_production_runner(
         repository_root=Path(repository_root),
         readiness_predicate=evidence.relay_guard_ready,
         graph_predicate=evidence.graph_safe,
+        relay_guard_evidence=evidence.next_relay_guard_evidence,
         collision_predicate=evidence.collision_observed,
         startup_probe=ProductionStartupProbe(evidence),
         **case_runner_options
@@ -1522,6 +1645,15 @@ def build_production_runner(
 
 
 def _validate_production_manifest(manifest: CaseManifest) -> None:
+    if (
+        manifest.planner_drive_topic != PLANNER_DRIVE_TOPIC
+        or manifest.bridge_drive_topic != BRIDGE_DRIVE_TOPIC
+    ):
+        raise ValueError(
+            "production drive endpoints must be {} and {}".format(
+                PLANNER_DRIVE_TOPIC, BRIDGE_DRIVE_TOPIC
+            )
+        )
     simulators = [spec for spec in manifest.processes if spec.role == "simulator"]
     controllers = [spec for spec in manifest.processes if spec.role == "controller"]
     if len(simulators) != 1 or len(controllers) != 1:
@@ -1714,6 +1846,8 @@ def _monitor_main(argv: Sequence[str]) -> int:
             self._collision_latched = False
             self._status_transitions = StatusTransitionFilter()
             self._graph_transitions = GraphTransitionFilter()
+            self._status_generation = 0
+            self._graph_generation = 0
             self._subscription = self.create_subscription(
                 ExperimentStatus,
                 arguments.status_topic,
@@ -1732,6 +1866,7 @@ def _monitor_main(argv: Sequence[str]) -> int:
                 float(message.wall_elapsed_s),
                 float(message.real_time_factor),
             )
+            self._status_generation += 1
             if transition is not None:
                 append_monitor_event(
                     self._events_path,
@@ -1791,6 +1926,23 @@ def _monitor_main(argv: Sequence[str]) -> int:
                     "experiment_graph_sample",
                     **transition
                 )
+            self._graph_generation += 1
+            append_monitor_event(
+                self._events_path,
+                "relay_guard_evidence",
+                status_generation=self._status_generation,
+                graph_generation=self._graph_generation,
+                ready=self._status_generation > 0,
+                graph_safe=(
+                    sample["scan_publisher"]
+                    and sample["odom_publisher"]
+                    and sample["status_publisher"]
+                    and sample["planner_output_publisher"]
+                    and sample["controller_nodes_found"]
+                    and sample["controller_subscription_safe"]
+                    and not sample["forbidden_drive_publisher"]
+                ),
+            )
 
     rclpy.init(args=ros_arguments)
     node = ExperimentStatusMonitor()

@@ -10,6 +10,8 @@ from typing import Any, Dict, Mapping, Optional, Sequence, Tuple
 PROCESS_ROLES = frozenset(
     {"simulator", "controller", "relay", "evaluator", "infrastructure"}
 )
+BRIDGE_DRIVE_TOPIC = "/drive_sim"
+PLANNER_DRIVE_TOPIC = "/drive_vda_shadow"
 APPROVED_EXECUTABLES = frozenset({"ros2", "/opt/ros/foxy/bin/ros2"})
 APPROVED_RUN_PAYLOADS = frozenset(
     {
@@ -677,10 +679,18 @@ class CaseManifest:
 
         bridge_topic = _topic(data["bridge_drive_topic"], "bridge_drive_topic")
         planner_topic = _topic(data["planner_drive_topic"], "planner_drive_topic")
-        if "/drive" in (bridge_topic, planner_topic):
-            raise ValueError("drive endpoints must remain private and cannot be /drive")
-        if bridge_topic == planner_topic:
-            raise ValueError("bridge and planner private endpoints must differ")
+        if bridge_topic != BRIDGE_DRIVE_TOPIC:
+            raise ValueError(
+                "bridge_drive_topic private endpoint must equal {}".format(
+                    BRIDGE_DRIVE_TOPIC
+                )
+            )
+        if planner_topic != PLANNER_DRIVE_TOPIC:
+            raise ValueError(
+                "planner_drive_topic private endpoint must equal {}".format(
+                    PLANNER_DRIVE_TOPIC
+                )
+            )
 
         raw_topics = data["topics"]
         if not isinstance(raw_topics, (list, tuple)) or not raw_topics:

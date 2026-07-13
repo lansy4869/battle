@@ -118,6 +118,31 @@ def test_manifest_rejects_public_drive_as_either_private_endpoint(endpoint):
 
 
 @pytest.mark.parametrize(
+    "endpoint, alias",
+    [
+        ("bridge_drive_topic", "/alternate_sim_drive"),
+        ("planner_drive_topic", "/alternate_shadow_drive"),
+    ],
+)
+def test_manifest_requires_exact_private_drive_endpoints(endpoint, alias):
+    data = valid_manifest()
+    original = data[endpoint]
+    data[endpoint] = alias
+    if endpoint == "planner_drive_topic":
+        data["topics"][data["topics"].index(original)] = alias
+        data["processes"][1]["argv"].extend(
+            ["--ros-args", "-p", "output_topic:={}".format(alias)]
+        )
+    else:
+        data["processes"][0]["argv"].extend(
+            ["--ros-args", "-p", "drive_topic:={}".format(alias)]
+        )
+
+    with pytest.raises(ValueError, match="must equal"):
+        CaseManifest.from_dict(data)
+
+
+@pytest.mark.parametrize(
     "missing_topic",
     ["/scan", "/odom", "/drive_vda_shadow", "/f1tenth_gym/experiment_status"],
 )
