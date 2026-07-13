@@ -1,7 +1,9 @@
 """Deterministic, ROS-free state helpers for the F1TENTH gym bridge."""
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 import math
+from numbers import Real
 from typing import Optional
 
 import numpy as np
@@ -93,6 +95,207 @@ class ScanView:
     angle_increment_rad: float
     angle_max_rad: float
     max_range_m: float
+
+
+def _resolved_environment_parts(environment):
+    try:
+        unwrapped = environment.unwrapped
+        simulator = unwrapped.sim
+        agents = tuple(simulator.agents)
+    except (AttributeError, TypeError) as exc:
+        raise ValueError("resolved F110 environment is unavailable") from exc
+    if not agents:
+        raise ValueError("resolved F110 environment has no agents")
+    return unwrapped, simulator, agents
+
+
+def _validate_resolved_parameters(parameters, expected, surface):
+    if not isinstance(parameters, Mapping):
+        raise ValueError("{} must be a parameter mapping".format(surface))
+    if set(parameters) != set(expected):
+        raise ValueError("{} keys disagree with vehicle contract".format(surface))
+    for name, expected_value in expected.items():
+        value = parameters[name]
+        if (
+            isinstance(value, bool)
+            or not isinstance(value, Real)
+            or not math.isfinite(float(value))
+            or not math.isclose(
+                float(value),
+                float(expected_value),
+                rel_tol=0.0,
+                abs_tol=1.0e-12,
+            )
+        ):
+            raise ValueError(
+                "{} field {} disagrees with vehicle contract".format(
+                    surface,
+                    name,
+                )
+            )
+
+
+def _validate_resolved_lidar(value, expected, surface):
+    if (
+        isinstance(value, bool)
+        or not isinstance(value, Real)
+        or not math.isfinite(float(value))
+        or not math.isclose(
+            float(value),
+            float(expected),
+            rel_tol=0.0,
+            abs_tol=1.0e-12,
+        )
+    ):
+        raise ValueError("{} disagrees with vehicle contract".format(surface))
+
+
+def _validate_resolved_vehicle_contract(environment, vehicle_contract):
+    unwrapped, simulator, agents = _resolved_environment_parts(environment)
+    expected_parameters = vehicle_contract.gym_params()
+    try:
+        environment_parameters = unwrapped.params
+    except AttributeError as exc:
+        raise ValueError("environment params are unavailable") from exc
+    try:
+        simulator_parameters = simulator.params
+    except AttributeError as exc:
+        raise ValueError("simulator params are unavailable") from exc
+    _validate_resolved_parameters(
+        environment_parameters,
+        expected_parameters,
+        "environment params",
+    )
+    _validate_resolved_parameters(
+        simulator_parameters,
+        expected_parameters,
+        "simulator params",
+    )
+
+    try:
+        environment_lidar = unwrapped.lidar_dist
+    except AttributeError as exc:
+        raise ValueError("environment lidar_dist is unavailable") from exc
+    _validate_resolved_lidar(
+        environment_lidar,
+        vehicle_contract.lidar_dist_m,
+        "environment lidar_dist",
+    )
+
+    for index, agent in enumerate(agents):
+        try:
+            agent_parameters = agent.params
+        except AttributeError as exc:
+            raise ValueError(
+                "agent {} params are unavailable".format(index)
+            ) from exc
+        _validate_resolved_parameters(
+            agent_parameters,
+            expected_parameters,
+            "agent {} params".format(index),
+        )
+        try:
+            agent_lidar = agent.lidar_dist
+        except AttributeError as exc:
+            raise ValueError(
+                "agent {} lidar_dist is unavailable".format(index)
+            ) from exc
+        _validate_resolved_lidar(
+            agent_lidar,
+            vehicle_contract.lidar_dist_m,
+            "agent {} lidar_dist".format(index),
+        )
+    return unwrapped, simulator, agents
+
+
+def _canonical_body_ray_distances(scan_contract, vehicle_contract):
+    half_length = 0.5 * float(vehicle_contract.length_m)
+    forward_extent = half_length - float(vehicle_contract.lidar_dist_m)
+    rear_extent = half_length + float(vehicle_contract.lidar_dist_m)
+    side_extent = 0.5 * float(vehicle_contract.width_m)
+    if min(forward_extent, rear_extent, side_extent) <= 0.0:
+        raise ValueError("LiDAR origin must be inside the vehicle rectangle")
+
+    angles = scan_contract.angle_min_rad + np.arange(
+        scan_contract.beam_count,
+        dtype=np.float64,
+    ) * float(scan_contract.angle_increment_rad)
+    directions_x = np.cos(angles)
+    directions_y = np.sin(angles)
+    axial_extents = np.where(
+        directions_x >= 0.0,
+        forward_extent,
+        rear_extent,
+    )
+    with np.errstate(divide="ignore", invalid="ignore"):
+        axial_intersections = axial_extents / np.abs(directions_x)
+        side_intersections = side_extent / np.abs(directions_y)
+    distances = np.minimum(axial_intersections, side_intersections)
+    if (
+        distances.shape != (scan_contract.beam_count,)
+        or not np.all(np.isfinite(distances))
+        or not np.all(distances > 0.0)
+    ):
+        raise ValueError("canonical wall-TTC ray distances are invalid")
+    return angles, distances
+
+
+def _install_canonical_wall_ttc(environment, vehicle_contract):
+    _, _, agents = _resolved_environment_parts(environment)
+    scan_contract = scan_contract_from_environment(environment)
+    expected_angles, expected_distances = _canonical_body_ray_distances(
+        scan_contract,
+        vehicle_contract,
+    )
+    installed = []
+    for index, agent in enumerate(agents):
+        if agent.num_beams != scan_contract.beam_count or not math.isclose(
+            float(agent.fov),
+            float(scan_contract.fov_rad),
+            rel_tol=1.0e-9,
+            abs_tol=1.0e-12,
+        ):
+            raise ValueError(
+                "agent {} scan geometry disagrees with wall-TTC".format(index)
+            )
+        try:
+            scan_angles = np.asarray(agent.scan_angles, dtype=np.float64)
+        except (AttributeError, TypeError, ValueError) as exc:
+            raise ValueError(
+                "agent {} scan_angles are unavailable".format(index)
+            ) from exc
+        if scan_angles.shape != expected_angles.shape or not np.allclose(
+            scan_angles,
+            expected_angles,
+            rtol=0.0,
+            atol=1.0e-12,
+        ):
+            raise ValueError(
+                "agent {} scan_angles disagree with scan contract".format(index)
+            )
+
+        distances = expected_distances.copy()
+        distances.setflags(write=False)
+        agent.side_distances = distances
+        installed_distances = np.asarray(agent.side_distances)
+        if (
+            installed_distances.flags.writeable
+            or installed_distances.shape != expected_distances.shape
+            or not np.allclose(
+                installed_distances,
+                expected_distances,
+                rtol=0.0,
+                atol=1.0e-12,
+            )
+            or any(
+                np.shares_memory(installed_distances, other)
+                for other in installed
+            )
+        ):
+            raise ValueError(
+                "agent {} wall-TTC distances failed verification".format(index)
+            )
+        installed.append(installed_distances)
 
 
 def scan_contract_from_environment(environment):
@@ -200,7 +403,7 @@ def create_f110_environment(
 
     if not isinstance(vehicle_contract, VehicleContract):
         raise TypeError("vehicle_contract must be a VehicleContract")
-    return make_environment(
+    environment = make_environment(
         "f110-v0",
         map=map_base,
         map_ext=map_ext,
@@ -209,6 +412,9 @@ def create_f110_environment(
         params=vehicle_contract.gym_params(),
         lidar_dist=float(vehicle_contract.lidar_dist_m),
     )
+    _validate_resolved_vehicle_contract(environment, vehicle_contract)
+    _install_canonical_wall_ttc(environment, vehicle_contract)
+    return environment
 
 
 @dataclass(frozen=True)

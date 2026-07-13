@@ -1,7 +1,11 @@
 from dataclasses import FrozenInstanceError
 from pathlib import Path
+import re
+import runpy
 from types import SimpleNamespace
+from unittest.mock import patch
 
+import numpy as np
 import pytest
 import yaml
 from catkin_pkg.package import parse_package
@@ -60,6 +64,169 @@ def test_bridge_manifest_is_a_valid_ament_python_package():
 
     assert manifest.name == "f1tenth_gym_ros_bridge"
     assert manifest.get_build_type() == "ament_python"
+    assert {
+        "python3-numpy",
+        "python3-yaml",
+        "python3-pil",
+    }.issubset({dependency.name for dependency in manifest.exec_depends})
+
+
+def test_python_metadata_declares_every_direct_non_ros_dependency():
+    package = Path(__file__).resolve().parents[1]
+    captured = {}
+
+    def capture_setup(**kwargs):
+        captured.update(kwargs)
+
+    with patch("setuptools.setup", capture_setup):
+        runpy.run_path(str(package / "setup.py"), run_name="__main__")
+
+    normalized = {
+        re.split(r"[<>=!~ ]", requirement, maxsplit=1)[0]
+        .lower()
+        .replace("_", "-")
+        for requirement in captured["install_requires"]
+    }
+    assert {
+        "gym",
+        "numpy",
+        "pyyaml",
+        "pillow",
+        "f110-gym",
+    }.issubset(normalized)
+
+
+def fake_f110_environment(
+    *,
+    beam_count=5,
+    fov_rad=4.0,
+    max_range_m=30.0,
+    agent_count=2,
+):
+    angle_increment = fov_rad / (beam_count - 1)
+    scanner = SimpleNamespace(
+        num_beams=beam_count,
+        fov=fov_rad,
+        angle_increment=angle_increment,
+        max_range=max_range_m,
+    )
+    scan_angles = np.linspace(-0.5 * fov_rad, 0.5 * fov_rad, beam_count)
+    upstream_side_distances = np.full(beam_count, 0.125, dtype=np.float64)
+    agents = [
+        SimpleNamespace(
+            num_beams=beam_count,
+            fov=fov_rad,
+            scan_simulator=scanner,
+            scan_angles=scan_angles.copy(),
+            side_distances=upstream_side_distances,
+            params=dict(EXPECTED_GYM_PARAMS),
+            lidar_dist=0.12,
+        )
+        for _ in range(agent_count)
+    ]
+    simulator = SimpleNamespace(
+        agents=agents,
+        ego_idx=0,
+        params=dict(EXPECTED_GYM_PARAMS),
+    )
+    unwrapped = SimpleNamespace(
+        sim=simulator,
+        ego_idx=0,
+        params=dict(EXPECTED_GYM_PARAMS),
+        lidar_dist=0.12,
+    )
+    return SimpleNamespace(unwrapped=unwrapped)
+
+
+def create_from_resolved_environment(environment):
+    return create_f110_environment(
+        lambda _environment_id, **_kwargs: environment,
+        map_base="/tracks/Spielberg_map",
+        map_ext=".png",
+        num_agents=len(environment.unwrapped.sim.agents),
+        timestep=0.01,
+        vehicle_contract=required_contract(),
+    )
+
+
+def introduce_resolved_contract_fault(environment, fault):
+    unwrapped = environment.unwrapped
+    simulator = unwrapped.sim
+    if fault == "environment_params_drift":
+        unwrapped.params["length"] = 9.0
+    elif fault == "environment_params_missing":
+        del unwrapped.params
+    elif fault == "simulator_params_drift":
+        simulator.params["width"] = 9.0
+    elif fault == "simulator_params_malformed":
+        simulator.params = []
+    elif fault == "agent_0_params_drift":
+        simulator.agents[0].params["C_Sf"] = 9.0
+    elif fault == "agent_0_params_missing_field":
+        del simulator.agents[0].params["mu"]
+    elif fault == "agent_1_params_malformed":
+        simulator.agents[1].params = {"length": float("nan")}
+    elif fault == "environment_lidar_drift":
+        unwrapped.lidar_dist = 8.0
+    elif fault == "environment_lidar_missing":
+        del unwrapped.lidar_dist
+    elif fault == "agent_0_lidar_drift":
+        simulator.agents[0].lidar_dist = 8.0
+    elif fault == "agent_0_lidar_missing":
+        del simulator.agents[0].lidar_dist
+    elif fault == "agent_1_lidar_malformed":
+        simulator.agents[1].lidar_dist = "0.12"
+    else:  # pragma: no cover - protects the test helper itself
+        raise AssertionError("unknown fault {}".format(fault))
+
+
+@pytest.mark.parametrize(
+    "fault, surface",
+    [
+        ("environment_params_drift", "environment params"),
+        ("environment_params_missing", "environment params"),
+        ("simulator_params_drift", "simulator params"),
+        ("simulator_params_malformed", "simulator params"),
+        ("agent_0_params_drift", "agent 0 params"),
+        ("agent_0_params_missing_field", "agent 0 params"),
+        ("agent_1_params_malformed", "agent 1 params"),
+        ("environment_lidar_drift", "environment lidar_dist"),
+        ("environment_lidar_missing", "environment lidar_dist"),
+        ("agent_0_lidar_drift", "agent 0 lidar_dist"),
+        ("agent_0_lidar_missing", "agent 0 lidar_dist"),
+        ("agent_1_lidar_malformed", "agent 1 lidar_dist"),
+    ],
+)
+def test_environment_factory_fails_closed_on_resolved_contract_faults(
+    fault, surface
+):
+    environment = fake_f110_environment()
+    introduce_resolved_contract_fault(environment, fault)
+
+    with pytest.raises(ValueError, match=surface):
+        create_from_resolved_environment(environment)
+
+
+def test_environment_factory_replaces_wall_ttc_with_exact_lidar_rectangle():
+    environment = fake_f110_environment(
+        beam_count=5,
+        fov_rad=2.0 * np.pi,
+    )
+
+    created = create_from_resolved_environment(environment)
+
+    expected = np.array([0.37, 0.145, 0.13, 0.145, 0.37])
+    agents = created.unwrapped.sim.agents
+    for agent in agents:
+        np.testing.assert_allclose(agent.side_distances, expected, atol=1.0e-12)
+        assert agent.side_distances.flags.writeable is False
+        with pytest.raises(ValueError):
+            agent.side_distances[0] = 0.0
+    assert agents[0].side_distances is not agents[1].side_distances
+    assert not np.shares_memory(
+        agents[0].side_distances,
+        agents[1].side_distances,
+    )
 
 
 def fake_scan_environment(
@@ -72,25 +239,21 @@ def fake_scan_environment(
     agent_fov_rad=None,
     simulator_ego_index=0,
 ):
-    scanner = SimpleNamespace(
-        num_beams=beam_count,
-        fov=fov_rad,
-        angle_increment=angle_increment_rad,
-        max_range=max_range_m,
+    environment = fake_f110_environment(
+        beam_count=beam_count,
+        fov_rad=fov_rad,
+        max_range_m=max_range_m,
     )
-    agent = SimpleNamespace(
-        num_beams=(
-            beam_count if agent_beam_count is None else agent_beam_count
-        ),
-        fov=fov_rad if agent_fov_rad is None else agent_fov_rad,
-        scan_simulator=scanner,
+    scanner = environment.unwrapped.sim.agents[0].scan_simulator
+    scanner.angle_increment = angle_increment_rad
+    environment.unwrapped.sim.agents[0].num_beams = (
+        beam_count if agent_beam_count is None else agent_beam_count
     )
-    simulator = SimpleNamespace(
-        agents=[agent, agent],
-        ego_idx=simulator_ego_index,
+    environment.unwrapped.sim.agents[0].fov = (
+        fov_rad if agent_fov_rad is None else agent_fov_rad
     )
-    unwrapped = SimpleNamespace(sim=simulator, ego_idx=0)
-    return SimpleNamespace(unwrapped=unwrapped)
+    environment.unwrapped.sim.ego_idx = simulator_ego_index
+    return environment
 
 
 def test_bridge_reexports_the_canonical_core_vehicle_contract():
@@ -110,7 +273,7 @@ def test_environment_factory_receives_explicit_params_and_lidar_distance():
 
     def capture_make(environment_id, **kwargs):
         calls.append((environment_id, kwargs))
-        return object()
+        return fake_f110_environment(agent_count=1)
 
     created = create_f110_environment(
         capture_make,
