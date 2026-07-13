@@ -40,10 +40,29 @@ from vda_rhp_benchmark.case_runner import (
     sanitize_package_lock,
     validate_provenance_hints,
 )
-from vda_rhp_benchmark.manifest import CaseManifest, ProcessSpec
+from vda_rhp_benchmark.manifest import (
+    CaseManifest,
+    ProcessSpec,
+    RESOLVED_VEHICLE_CONTRACT,
+)
 
 
 ROOT = Path(__file__).resolve().parents[4]
+
+VEHICLE_ROS_ARGUMENTS = [
+    "-p",
+    "vehicle_length:=0.50",
+    "-p",
+    "vehicle_width:=0.29",
+    "-p",
+    "vehicle_wheelbase:=0.25",
+    "-p",
+    "vehicle_lf:=0.125",
+    "-p",
+    "vehicle_lr:=0.125",
+    "-p",
+    "laser_x_offset:=0.12",
+]
 
 
 def valid_manifest(relay_enabled=False, duration_s=0.3):
@@ -62,6 +81,7 @@ def valid_manifest(relay_enabled=False, duration_s=0.3):
             "planner_drive_topic": "/drive_vda_shadow",
             "auto_reset_on_collision": False,
             "relay_enabled": relay_enabled,
+            **RESOLVED_VEHICLE_CONTRACT,
             "topics": [
                 "/scan",
                 "/odom",
@@ -77,7 +97,8 @@ def valid_manifest(relay_enabled=False, duration_s=0.3):
                         "run",
                         "f1tenth_gym_ros_bridge",
                         "f1tenth_gym_bridge",
-                    ],
+                        "--ros-args",
+                    ] + VEHICLE_ROS_ARGUMENTS,
                     "environment": {"PROCESS_TAG": "bridge"},
                     "startup_timeout_s": 1.0,
                     "shutdown_timeout_s": 0.2,
@@ -139,6 +160,7 @@ def production_manifest(duration_s=0.3):
         "auto_reset_on_collision:=false",
         "-p",
         "command_timeout_s:=0.2",
+    ] + VEHICLE_ROS_ARGUMENTS + [
         "-p",
         "publish_path:=false",
         "-p",
@@ -498,7 +520,13 @@ def test_all_provenance_and_placeholders_exist_before_first_spawn(tmp_path):
         assert params_data["child_environments"]["bridge"]["ROS_LOCALHOST_ONLY"] == "1"
         assert params_data["commands"]["bridge"].count("use_sim_time:=false") == 1
         assert params_data["ros_parameters"]["bridge"] == {
-            "use_sim_time": "false"
+            "use_sim_time": "false",
+            "vehicle_length": "0.50",
+            "vehicle_width": "0.29",
+            "vehicle_wheelbase": "0.25",
+            "vehicle_lf": "0.125",
+            "vehicle_lr": "0.125",
+            "laser_x_offset": "0.12",
         }
         assert processes_data == []
         assert first_event["event"] == "case_prepared"
@@ -1072,6 +1100,7 @@ def test_spawn_uses_argv_new_sessions_and_registers_owned_process_groups(tmp_pat
         "f1tenth_gym_ros_bridge",
         "f1tenth_gym_bridge",
         "--ros-args",
+    ] + VEHICLE_ROS_ARGUMENTS + [
         "-p",
         "use_sim_time:=false",
     ]

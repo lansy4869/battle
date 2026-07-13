@@ -670,16 +670,14 @@ def _validate_case_vehicle_contract(
         if tuple(process.argv[2:4])
         == ("f1tenth_gym_ros_bridge", "f1tenth_gym_bridge")
     ]
-    configured_in_process = any(
-        set(parameters) & set(RESOLVED_VEHICLE_CONTRACT)
-        for parameters in bridge_parameters
-    )
     configured_in_manifest = bool(
         set(data) & set(RESOLVED_VEHICLE_CONTRACT)
     )
-    if not configured_in_process and not configured_in_manifest:
+    if not bridge_parameters and not configured_in_manifest:
         return
 
+    if len(bridge_parameters) != 1:
+        raise ValueError("vehicle contract requires exactly one simulator bridge")
     missing = set(RESOLVED_VEHICLE_CONTRACT) - set(data)
     if missing:
         raise ValueError(
@@ -687,8 +685,6 @@ def _validate_case_vehicle_contract(
                 sorted(missing)[0]
             )
         )
-    if len(bridge_parameters) != 1:
-        raise ValueError("vehicle contract requires exactly one simulator bridge")
 
     parameters = bridge_parameters[0]
     for name, expected in RESOLVED_VEHICLE_CONTRACT.items():

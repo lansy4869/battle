@@ -34,6 +34,12 @@ def bridge_parameter_index(argv, field):
     )
 
 
+def append_ros_parameter(argv, parameter):
+    if "--ros-args" not in argv:
+        argv.append("--ros-args")
+    argv.extend(["-p", parameter])
+
+
 def test_manifest_uses_the_canonical_core_vehicle_contract():
     assert (
         manifest_module.RESOLVED_VEHICLE_CONTRACT
@@ -56,6 +62,7 @@ def valid_manifest():
         "planner_drive_topic": "/drive_vda_shadow",
         "auto_reset_on_collision": False,
         "relay_enabled": False,
+        **RESOLVED_VEHICLE_CONTRACT,
         "topics": [
             "/scan",
             "/odom",
@@ -72,6 +79,19 @@ def valid_manifest():
                     "run",
                     "f1tenth_gym_ros_bridge",
                     "f1tenth_gym_bridge",
+                    "--ros-args",
+                    "-p",
+                    "vehicle_length:=0.50",
+                    "-p",
+                    "vehicle_width:=0.29",
+                    "-p",
+                    "vehicle_wheelbase:=0.25",
+                    "-p",
+                    "vehicle_lf:=0.125",
+                    "-p",
+                    "vehicle_lr:=0.125",
+                    "-p",
+                    "laser_x_offset:=0.12",
                 ],
                 "environment": {"BRIDGE_MODE": "benchmark"},
                 "startup_timeout_s": 15.0,
@@ -159,8 +179,9 @@ def test_manifest_requires_exact_private_drive_endpoints(endpoint, alias):
             ["--ros-args", "-p", "output_topic:={}".format(alias)]
         )
     else:
-        data["processes"][0]["argv"].extend(
-            ["--ros-args", "-p", "drive_topic:={}".format(alias)]
+        append_ros_parameter(
+            data["processes"][0]["argv"],
+            "drive_topic:={}".format(alias),
         )
 
     with pytest.raises(ValueError, match="must equal"):
@@ -279,8 +300,9 @@ def test_process_specs_reject_unapproved_ros_payloads_and_parameters():
         CaseManifest.from_dict(data)
 
     data = valid_manifest()
-    data["processes"][0]["argv"].extend(
-        ["--ros-args", "-p", "shell_command:=rm -rf /tmp/no"]
+    append_ros_parameter(
+        data["processes"][0]["argv"],
+        "shell_command:=rm -rf /tmp/no",
     )
     with pytest.raises(ValueError, match="parameter"):
         CaseManifest.from_dict(data)
@@ -345,9 +367,10 @@ def test_internal_relay_rejects_remaps_unknown_ros_flags_and_duplicate_marker(
 
 def test_ros_parameters_before_marker_are_rejected_as_inert_configuration():
     data = valid_manifest()
-    data["processes"][0]["argv"].extend(
-        ["-p", "benchmark_mode:=true"]
-    )
+    data["processes"][0]["argv"] = data["processes"][0]["argv"][:4] + [
+        "-p",
+        "benchmark_mode:=true",
+    ]
     with pytest.raises(ValueError, match="before --ros-args"):
         CaseManifest.from_dict(data)
 
@@ -396,7 +419,7 @@ def test_relay_cannot_override_runner_owned_case_event_channel():
 )
 def test_bridge_safety_parameters_are_typed_and_fail_closed(parameter):
     data = valid_manifest()
-    data["processes"][0]["argv"].extend(["--ros-args", "-p", parameter])
+    append_ros_parameter(data["processes"][0]["argv"], parameter)
     with pytest.raises(ValueError, match="parameter"):
         CaseManifest.from_dict(data)
 
@@ -450,7 +473,10 @@ def test_process_roles_are_the_five_registered_lifecycle_roles():
     for role in sorted(PROCESS_ROLES):
         data = valid_manifest()
         data["processes"][0]["role"] = role
-        data["processes"][0]["argv"] = payloads[role]
+        if role != "simulator":
+            data["processes"][0]["argv"] = payloads[role]
+            for field in RESOLVED_VEHICLE_CONTRACT:
+                del data[field]
         data["relay_enabled"] = role == "relay"
         assert CaseManifest.from_dict(data).processes[0].role == role
 
@@ -768,4 +794,21 @@ def test_production_bridge_rejects_vehicle_parameter_drift(field):
     )
 
     with pytest.raises(ValueError, match="vehicle contract.*{}".format(field)):
+        CaseManifest.from_dict(raw)
+
+
+def test_bridge_cannot_remove_both_copies_of_the_vehicle_contract():
+    path = PACKAGE_ROOT / "config/cases/spielberg_shadow.yaml"
+    raw = yaml.safe_load(path.read_text(encoding="utf-8"))
+    bridge = next(
+        process
+        for process in raw["processes"]
+        if process["role"] == "simulator"
+    )
+    for field in RESOLVED_VEHICLE_CONTRACT:
+        del raw[field]
+        index = bridge_parameter_index(bridge["argv"], field)
+        del bridge["argv"][index - 1:index + 1]
+
+    with pytest.raises(ValueError, match="vehicle contract.*missing"):
         CaseManifest.from_dict(raw)

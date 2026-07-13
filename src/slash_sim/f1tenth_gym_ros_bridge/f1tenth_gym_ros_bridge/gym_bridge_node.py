@@ -34,7 +34,10 @@ from f1tenth_gym_ros_bridge.simulation_state import (
     ExperimentAccumulator,
     RelativeOdomOrigin,
     create_f110_environment,
+    full_scan_view,
     make_vehicle_contract,
+    racing_scan_view,
+    scan_contract_from_environment,
 )
 
 
@@ -124,6 +127,11 @@ class F1TenthGymBridge(Node):
             num_agents=1,
             timestep=self.timestep,
             vehicle_contract=self.vehicle_contract,
+        )
+        self.scan_contract = scan_contract_from_environment(self.env)
+        self.scan_contract.validate_racing_window(
+            self.racing_half_angle,
+            self.racing_beams,
         )
         self.obs, _, self.done, _ = self.env.reset(poses=self.start_pose.copy())
         self.last_drive = np.array([[0.0, 0.0]], dtype=np.float64)
@@ -353,44 +361,35 @@ class F1TenthGymBridge(Node):
         self.experiment_status_pub.publish(status)
 
     def _publish_scans(self, stamp):
-        ranges = np.asarray(self.obs["scans"][0], dtype=np.float64)
-        fov = 6.28
-        angle_min = -0.5 * fov
-        angle_increment = fov / max(ranges.size - 1, 1)
+        ranges = self.obs["scans"][0]
+        full_view = full_scan_view(self.scan_contract, ranges)
 
         if self.publish_full_scan:
-            msg = self._make_scan_msg(
-                ranges=ranges,
-                stamp=stamp,
-                angle_min=angle_min,
-                angle_increment=angle_increment,
-            )
+            msg = self._make_scan_msg(full_view, stamp)
             self.scan_pub.publish(msg)
 
         if self.publish_racing_scan:
-            full_angles = angle_min + np.arange(ranges.size, dtype=np.float64) * angle_increment
-            target_angles = np.linspace(-self.racing_half_angle, self.racing_half_angle, self.racing_beams)
-            racing_ranges = np.interp(target_angles, full_angles, ranges)
-            racing_msg = self._make_scan_msg(
-                ranges=racing_ranges,
-                stamp=stamp,
-                angle_min=-self.racing_half_angle,
-                angle_increment=(2.0 * self.racing_half_angle) / max(self.racing_beams - 1, 1),
+            racing_view = racing_scan_view(
+                self.scan_contract,
+                ranges,
+                half_angle_rad=self.racing_half_angle,
+                racing_beams=self.racing_beams,
             )
+            racing_msg = self._make_scan_msg(racing_view, stamp)
             self.racing_scan_pub.publish(racing_msg)
 
-    def _make_scan_msg(self, ranges, stamp, angle_min, angle_increment):
+    def _make_scan_msg(self, view, stamp):
         msg = LaserScan()
         msg.header.stamp = stamp
         msg.header.frame_id = self.laser_frame
-        msg.angle_min = float(angle_min)
-        msg.angle_increment = float(angle_increment)
-        msg.angle_max = float(angle_min + angle_increment * (len(ranges) - 1))
+        msg.angle_min = float(view.angle_min_rad)
+        msg.angle_increment = float(view.angle_increment_rad)
+        msg.angle_max = float(view.angle_max_rad)
         msg.time_increment = 0.0
         msg.scan_time = float(self.timestep)
         msg.range_min = 0.0
-        msg.range_max = 30.0
-        msg.ranges = [float(x) for x in ranges]
+        msg.range_max = float(view.max_range_m)
+        msg.ranges = list(view.ranges)
         return msg
 
     def _publish_odom(self, stamp):

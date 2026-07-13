@@ -4,7 +4,7 @@
   <version>0.0.1</version>
   <description>ROS 2 bridge for running f1tenth_gym maps with battle_fast2 and RViz.</description>
 
-  <maintainer email="wjh@localhost">wjh</maintainer>
+  <maintainer email="wjh@todo.todo">wjh</maintainer>
   <license>Apache-2.0</license>
 
   <buildtool_depend>ament_python</buildtool_depend>
@@ -22,6 +22,8 @@
   <exec_depend>launch</exec_depend>
   <exec_depend>launch_ros</exec_depend>
   <exec_depend>rviz2</exec_depend>
+
+  <test_depend>python3-catkin-pkg</test_depend>
 
   <export>
     <build_type>ament_python</build_type>

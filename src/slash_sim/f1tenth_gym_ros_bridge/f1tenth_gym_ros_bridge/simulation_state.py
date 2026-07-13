@@ -12,10 +12,179 @@ from vda_rhp_core.vehicle_contract import (
 
 
 __all__ = (
+    "ScanContract",
+    "ScanView",
     "VehicleContract",
     "make_vehicle_contract",
     "create_f110_environment",
+    "full_scan_view",
+    "racing_scan_view",
+    "scan_contract_from_environment",
 )
+
+
+@dataclass(frozen=True)
+class ScanContract:
+    """Immutable LiDAR geometry read from the active simulator instance."""
+
+    beam_count: int
+    fov_rad: float
+    angle_increment_rad: float
+    max_range_m: float
+
+    def __post_init__(self) -> None:
+        if (
+            isinstance(self.beam_count, bool)
+            or not isinstance(self.beam_count, int)
+            or self.beam_count < 2
+        ):
+            raise ValueError("beam_count must be an integer of at least two")
+        for name in ("fov_rad", "angle_increment_rad", "max_range_m"):
+            value = getattr(self, name)
+            if (
+                isinstance(value, bool)
+                or not isinstance(value, (int, float))
+                or not math.isfinite(float(value))
+                or float(value) <= 0.0
+            ):
+                raise ValueError("{} must be finite and positive".format(name))
+        expected_increment = float(self.fov_rad) / (self.beam_count - 1)
+        if not math.isclose(
+            float(self.angle_increment_rad),
+            expected_increment,
+            rel_tol=1.0e-9,
+            abs_tol=1.0e-12,
+        ):
+            raise ValueError("angle_increment_rad disagrees with fov and beam_count")
+
+    @property
+    def angle_min_rad(self) -> float:
+        return -0.5 * float(self.fov_rad)
+
+    @property
+    def angle_max_rad(self) -> float:
+        return self.angle_min_rad + (
+            (self.beam_count - 1) * float(self.angle_increment_rad)
+        )
+
+    def validate_racing_window(self, half_angle_rad, racing_beams) -> None:
+        if (
+            isinstance(half_angle_rad, bool)
+            or not isinstance(half_angle_rad, (int, float))
+            or not math.isfinite(float(half_angle_rad))
+            or float(half_angle_rad) <= 0.0
+            or float(half_angle_rad) > 0.5 * float(self.fov_rad)
+        ):
+            raise ValueError("half_angle_rad must be inside the simulator FOV")
+        if (
+            isinstance(racing_beams, bool)
+            or not isinstance(racing_beams, int)
+            or racing_beams < 2
+        ):
+            raise ValueError("racing_beams must be an integer of at least two")
+
+
+@dataclass(frozen=True)
+class ScanView:
+    """Immutable ranges and ROS LaserScan geometry for one output view."""
+
+    ranges: tuple
+    angle_min_rad: float
+    angle_increment_rad: float
+    angle_max_rad: float
+    max_range_m: float
+
+
+def scan_contract_from_environment(environment):
+    """Read and cross-check the ego RaceCar and ScanSimulator2D contract."""
+
+    try:
+        unwrapped = environment.unwrapped
+        simulator = unwrapped.sim
+        environment_ego_index = unwrapped.ego_idx
+        simulator_ego_index = simulator.ego_idx
+        agents = simulator.agents
+    except (AttributeError, TypeError) as exc:
+        raise ValueError("environment scan contract is unavailable") from exc
+
+    if (
+        isinstance(environment_ego_index, bool)
+        or not isinstance(environment_ego_index, int)
+        or environment_ego_index != simulator_ego_index
+    ):
+        raise ValueError("environment and simulator ego indices disagree")
+    if not 0 <= environment_ego_index < len(agents):
+        raise ValueError("ego index is outside simulator agents")
+
+    agent = agents[environment_ego_index]
+    try:
+        scanner = agent.scan_simulator
+        contract = ScanContract(
+            beam_count=scanner.num_beams,
+            fov_rad=scanner.fov,
+            angle_increment_rad=scanner.angle_increment,
+            max_range_m=scanner.max_range,
+        )
+    except AttributeError as exc:
+        raise ValueError("ego scan simulator contract is unavailable") from exc
+
+    if agent.num_beams != contract.beam_count:
+        raise ValueError("agent beam_count disagrees with scan simulator")
+    if not math.isclose(
+        float(agent.fov),
+        float(contract.fov_rad),
+        rel_tol=1.0e-9,
+        abs_tol=1.0e-12,
+    ):
+        raise ValueError("agent fov disagrees with scan simulator")
+    return contract
+
+
+def full_scan_view(contract, ranges):
+    """Bind one range vector to its validated simulator scan geometry."""
+
+    if not isinstance(contract, ScanContract):
+        raise TypeError("contract must be a ScanContract")
+    values = np.asarray(ranges, dtype=np.float64)
+    if values.ndim != 1 or values.size != contract.beam_count:
+        raise ValueError("range count must equal scan contract beam_count")
+    return ScanView(
+        ranges=tuple(float(value) for value in values),
+        angle_min_rad=contract.angle_min_rad,
+        angle_increment_rad=float(contract.angle_increment_rad),
+        angle_max_rad=contract.angle_max_rad,
+        max_range_m=float(contract.max_range_m),
+    )
+
+
+def racing_scan_view(
+    contract, ranges, *, half_angle_rad, racing_beams
+):
+    """Resample a centered racing view without exceeding the true FOV."""
+
+    full_view = full_scan_view(contract, ranges)
+    contract.validate_racing_window(half_angle_rad, racing_beams)
+    full_angles = contract.angle_min_rad + np.arange(
+        contract.beam_count, dtype=np.float64
+    ) * float(contract.angle_increment_rad)
+    target_angles = np.linspace(
+        -float(half_angle_rad),
+        float(half_angle_rad),
+        racing_beams,
+    )
+    racing_ranges = np.interp(
+        target_angles,
+        full_angles,
+        np.asarray(full_view.ranges, dtype=np.float64),
+    )
+    angle_increment = (2.0 * float(half_angle_rad)) / (racing_beams - 1)
+    return ScanView(
+        ranges=tuple(float(value) for value in racing_ranges),
+        angle_min_rad=-float(half_angle_rad),
+        angle_increment_rad=angle_increment,
+        angle_max_rad=float(half_angle_rad),
+        max_range_m=float(contract.max_range_m),
+    )
 
 
 def create_f110_environment(

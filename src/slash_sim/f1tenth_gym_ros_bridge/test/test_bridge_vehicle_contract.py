@@ -1,16 +1,22 @@
 from dataclasses import FrozenInstanceError
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 import yaml
+from catkin_pkg.package import parse_package
 
 from vda_rhp_core.vehicle_contract import (
     VehicleContract as CoreVehicleContract,
 )
 from f1tenth_gym_ros_bridge.simulation_state import (
+    ScanContract,
     VehicleContract,
     create_f110_environment,
+    full_scan_view,
     make_vehicle_contract,
+    racing_scan_view,
+    scan_contract_from_environment,
 )
 
 
@@ -45,6 +51,46 @@ def required_contract():
         lr_m=0.125,
         lidar_dist_m=0.12,
     )
+
+
+def test_bridge_manifest_is_a_valid_ament_python_package():
+    package = Path(__file__).resolve().parents[1]
+
+    manifest = parse_package(str(package / "package.xml"))
+
+    assert manifest.name == "f1tenth_gym_ros_bridge"
+    assert manifest.get_build_type() == "ament_python"
+
+
+def fake_scan_environment(
+    *,
+    beam_count=5,
+    fov_rad=4.0,
+    angle_increment_rad=1.0,
+    max_range_m=30.0,
+    agent_beam_count=None,
+    agent_fov_rad=None,
+    simulator_ego_index=0,
+):
+    scanner = SimpleNamespace(
+        num_beams=beam_count,
+        fov=fov_rad,
+        angle_increment=angle_increment_rad,
+        max_range=max_range_m,
+    )
+    agent = SimpleNamespace(
+        num_beams=(
+            beam_count if agent_beam_count is None else agent_beam_count
+        ),
+        fov=fov_rad if agent_fov_rad is None else agent_fov_rad,
+        scan_simulator=scanner,
+    )
+    simulator = SimpleNamespace(
+        agents=[agent, agent],
+        ego_idx=simulator_ego_index,
+    )
+    unwrapped = SimpleNamespace(sim=simulator, ego_idx=0)
+    return SimpleNamespace(unwrapped=unwrapped)
 
 
 def test_bridge_reexports_the_canonical_core_vehicle_contract():
@@ -94,6 +140,97 @@ def test_environment_factory_receives_explicit_params_and_lidar_distance():
     wheelbase = calls[0][1]["params"]["lf"] + calls[0][1]["params"]["lr"]
     assert wheelbase != 0.3302
     assert calls[0][1]["lidar_dist"] != 0.0
+
+
+def test_scan_contract_reads_and_cross_validates_the_unwrapped_ego_agent():
+    contract = scan_contract_from_environment(fake_scan_environment())
+
+    assert contract == ScanContract(
+        beam_count=5,
+        fov_rad=4.0,
+        angle_increment_rad=1.0,
+        max_range_m=30.0,
+    )
+    with pytest.raises(FrozenInstanceError):
+        contract.fov_rad = 6.28
+
+
+@pytest.mark.parametrize(
+    "changes, message",
+    [
+        ({"agent_beam_count": 4}, "beam_count"),
+        ({"agent_fov_rad": 3.0}, "fov"),
+        ({"angle_increment_rad": 0.9}, "increment"),
+        ({"max_range_m": 0.0}, "max_range"),
+        ({"simulator_ego_index": 1}, "ego"),
+    ],
+)
+def test_scan_contract_fails_closed_on_environment_disagreement(changes, message):
+    with pytest.raises(ValueError, match=message):
+        scan_contract_from_environment(fake_scan_environment(**changes))
+
+
+def test_full_scan_view_uses_real_fov_increment_and_range_limit():
+    contract = ScanContract(
+        beam_count=5,
+        fov_rad=4.0,
+        angle_increment_rad=1.0,
+        max_range_m=30.0,
+    )
+
+    view = full_scan_view(contract, [0.0, 10.0, 20.0, 30.0, 40.0])
+
+    assert view.ranges == (0.0, 10.0, 20.0, 30.0, 40.0)
+    assert view.angle_min_rad == -2.0
+    assert view.angle_increment_rad == 1.0
+    assert view.angle_max_rad == 2.0
+    assert view.max_range_m == 30.0
+
+
+def test_full_scan_view_rejects_range_count_mismatch():
+    contract = ScanContract(5, 4.0, 1.0, 30.0)
+
+    with pytest.raises(ValueError, match="range.*beam_count"):
+        full_scan_view(contract, [1.0, 2.0, 3.0, 4.0])
+
+
+def test_racing_scan_view_resamples_only_inside_the_real_fov():
+    contract = ScanContract(5, 4.0, 1.0, 30.0)
+
+    view = racing_scan_view(
+        contract,
+        [0.0, 10.0, 20.0, 30.0, 40.0],
+        half_angle_rad=1.0,
+        racing_beams=3,
+    )
+
+    assert view.ranges == (10.0, 20.0, 30.0)
+    assert view.angle_min_rad == -1.0
+    assert view.angle_increment_rad == 1.0
+    assert view.angle_max_rad == 1.0
+    assert view.max_range_m == 30.0
+
+
+@pytest.mark.parametrize(
+    "half_angle_rad, racing_beams, message",
+    [
+        (2.01, 3, "half_angle"),
+        (float("nan"), 3, "half_angle"),
+        (1.0, 1, "racing_beams"),
+    ],
+)
+def test_racing_scan_view_rejects_invalid_window(
+    half_angle_rad, racing_beams, message
+):
+    contract = ScanContract(5, 4.0, 1.0, 30.0)
+
+    with pytest.raises(ValueError, match=message):
+        racing_scan_view(
+            contract,
+            [0.0, 10.0, 20.0, 30.0, 40.0],
+            half_angle_rad=half_angle_rad,
+            racing_beams=racing_beams,
+        )
 
 
 def test_contract_is_immutable_and_returned_gym_params_cannot_mutate_it():
