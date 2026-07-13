@@ -12,8 +12,8 @@ set_target_properties(fast_lio::fast_lio__rosidl_typesupport_introspection_cpp P
   IMPORTED_SONAME_RELEASE "libfast_lio__rosidl_typesupport_introspection_cpp.so"
   )
 
-list(APPEND _IMPORT_CHECK_TARGETS fast_lio::fast_lio__rosidl_typesupport_introspection_cpp )
-list(APPEND _IMPORT_CHECK_FILES_FOR_fast_lio::fast_lio__rosidl_typesupport_introspection_cpp "${_IMPORT_PREFIX}/lib/libfast_lio__rosidl_typesupport_introspection_cpp.so" )
+list(APPEND _cmake_import_check_targets fast_lio::fast_lio__rosidl_typesupport_introspection_cpp )
+list(APPEND _cmake_import_check_files_for_fast_lio::fast_lio__rosidl_typesupport_introspection_cpp "${_IMPORT_PREFIX}/lib/libfast_lio__rosidl_typesupport_introspection_cpp.so" )
 
 # Commands beyond this point should not need to know the version.
 set(CMAKE_IMPORT_FILE_VERSION)

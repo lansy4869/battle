@@ -1,6 +1,1 @@
-# Message that contains a trajectory for mobile robot navigation
-
-std_msgs/Header header
-teb_msgs/TrajectoryPointMsg[] trajectory
-
-
+/home/jetson/slash_ws/src/slash_navigation/teb_local_planner/teb_msgs/msg/TrajectoryMsg.msg

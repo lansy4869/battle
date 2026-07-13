@@ -1,9 +1,1 @@
-// Based on https://github.com/Smorodov/Multitarget-tracker/tree/master/Tracker, GPLv3
-// Refer to README.md in this directory.
-
-#pragma once
-#include <opencv2/opencv.hpp>
-
-typedef float track_t;
-typedef cv::Point3_<track_t> Point_t;
-#define Mat_t CV_32FC
+/home/jetson/slash_ws/src/slash_navigation/costmap_converter/costmap_converter/include/costmap_converter/costmap_to_dynamic_obstacles/multitarget_tracker/defines.h

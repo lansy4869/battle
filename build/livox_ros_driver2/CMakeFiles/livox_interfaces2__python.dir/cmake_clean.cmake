@@ -1,6 +1,8 @@
 file(REMOVE_RECURSE
   "CMakeFiles/livox_interfaces2__python.dir/rosidl_generator_py/livox_ros_driver2/msg/_custom_msg_s.c.o"
+  "CMakeFiles/livox_interfaces2__python.dir/rosidl_generator_py/livox_ros_driver2/msg/_custom_msg_s.c.o.d"
   "CMakeFiles/livox_interfaces2__python.dir/rosidl_generator_py/livox_ros_driver2/msg/_custom_point_s.c.o"
+  "CMakeFiles/livox_interfaces2__python.dir/rosidl_generator_py/livox_ros_driver2/msg/_custom_point_s.c.o.d"
   "rosidl_generator_py/livox_ros_driver2/liblivox_interfaces2__python.pdb"
   "rosidl_generator_py/livox_ros_driver2/liblivox_interfaces2__python.so"
 )

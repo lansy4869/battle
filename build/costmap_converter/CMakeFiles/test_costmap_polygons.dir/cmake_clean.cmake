@@ -1,5 +1,6 @@
 file(REMOVE_RECURSE
   "CMakeFiles/test_costmap_polygons.dir/test/costmap_polygons.cpp.o"
+  "CMakeFiles/test_costmap_polygons.dir/test/costmap_polygons.cpp.o.d"
   "test_costmap_polygons"
   "test_costmap_polygons.pdb"
 )

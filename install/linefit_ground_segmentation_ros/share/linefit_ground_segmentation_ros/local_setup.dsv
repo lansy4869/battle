@@ -1,2 +1,1 @@
-source;share/linefit_ground_segmentation_ros/environment/ament_prefix_path.sh
-source;share/linefit_ground_segmentation_ros/environment/path.sh
+/home/jetson/slash_ws/build/linefit_ground_segmentation_ros/ament_cmake_environment_hooks/local_setup.dsv

@@ -1,1 +1,1 @@
-costmap_converter;costmap_converter_msgs;geometry_msgs;libg2o;dwb_critics;nav2_core;nav2_costmap_2d;nav2_msgs;nav2_util;pluginlib;rclcpp;rclcpp_action;rclcpp_lifecycle;std_msgs;teb_msgs;tf2;visualization_msgs;nav2_bringup;ament_cmake_gtest
+/home/jetson/slash_ws/build/teb_local_planner/ament_cmake_index/share/ament_index/resource_index/package_run_dependencies/teb_local_planner

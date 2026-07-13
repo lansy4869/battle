@@ -12,8 +12,8 @@ set_target_properties(linefit_ground_segmentation::linefit_ground_segmentation P
   IMPORTED_SONAME_NOCONFIG "liblinefit_ground_segmentation.so"
   )
 
-list(APPEND _IMPORT_CHECK_TARGETS linefit_ground_segmentation::linefit_ground_segmentation )
-list(APPEND _IMPORT_CHECK_FILES_FOR_linefit_ground_segmentation::linefit_ground_segmentation "${_IMPORT_PREFIX}/lib/liblinefit_ground_segmentation.so" )
+list(APPEND _cmake_import_check_targets linefit_ground_segmentation::linefit_ground_segmentation )
+list(APPEND _cmake_import_check_files_for_linefit_ground_segmentation::linefit_ground_segmentation "${_IMPORT_PREFIX}/lib/liblinefit_ground_segmentation.so" )
 
 # Commands beyond this point should not need to know the version.
 set(CMAKE_IMPORT_FILE_VERSION)

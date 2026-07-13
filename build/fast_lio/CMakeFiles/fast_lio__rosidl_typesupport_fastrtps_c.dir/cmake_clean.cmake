@@ -1,5 +1,6 @@
 file(REMOVE_RECURSE
   "CMakeFiles/fast_lio__rosidl_typesupport_fastrtps_c.dir/rosidl_typesupport_fastrtps_c/fast_lio/msg/detail/pose6_d__type_support_c.cpp.o"
+  "CMakeFiles/fast_lio__rosidl_typesupport_fastrtps_c.dir/rosidl_typesupport_fastrtps_c/fast_lio/msg/detail/pose6_d__type_support_c.cpp.o.d"
   "libfast_lio__rosidl_typesupport_fastrtps_c.pdb"
   "libfast_lio__rosidl_typesupport_fastrtps_c.so"
   "rosidl_typesupport_fastrtps_c/fast_lio/msg/detail/pose6_d__rosidl_typesupport_fastrtps_c.h"

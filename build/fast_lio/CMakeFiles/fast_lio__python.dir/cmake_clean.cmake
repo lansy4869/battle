@@ -1,5 +1,6 @@
 file(REMOVE_RECURSE
   "CMakeFiles/fast_lio__python.dir/rosidl_generator_py/fast_lio/msg/_pose6_d_s.c.o"
+  "CMakeFiles/fast_lio__python.dir/rosidl_generator_py/fast_lio/msg/_pose6_d_s.c.o.d"
   "rosidl_generator_py/fast_lio/libfast_lio__python.pdb"
   "rosidl_generator_py/fast_lio/libfast_lio__python.so"
 )

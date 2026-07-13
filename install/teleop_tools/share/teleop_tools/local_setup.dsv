@@ -1,2 +1,1 @@
-source;share/teleop_tools/environment/ament_prefix_path.sh
-source;share/teleop_tools/environment/path.sh
+/home/jetson/slash_ws/build/teleop_tools/ament_cmake_environment_hooks/local_setup.dsv

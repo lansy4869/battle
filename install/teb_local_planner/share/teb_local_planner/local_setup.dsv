@@ -1,3 +1,1 @@
-source;share/teb_local_planner/environment/ament_prefix_path.sh
-source;share/teb_local_planner/environment/library_path.sh
-source;share/teb_local_planner/environment/path.sh
+/home/jetson/slash_ws/build/teb_local_planner/ament_cmake_environment_hooks/local_setup.dsv

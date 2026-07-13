@@ -1,4 +1,1 @@
-# Timestamped VESC open source motor controller state (telemetry)
-
-std_msgs/Header  header
-VescState state
+/home/jetson/slash_ws/src/slash_hardware/f1tenth_system/vesc/vesc_msgs/msg/VescStateStamped.msg

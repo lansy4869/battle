@@ -1,2 +1,1 @@
-source;share/slash_nav2/environment/ament_prefix_path.sh
-source;share/slash_nav2/environment/path.sh
+/home/jetson/slash_ws/build/slash_nav2/ament_cmake_environment_hooks/local_setup.dsv

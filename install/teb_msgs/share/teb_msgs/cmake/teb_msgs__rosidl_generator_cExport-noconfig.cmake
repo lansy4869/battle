@@ -12,8 +12,8 @@ set_target_properties(teb_msgs::teb_msgs__rosidl_generator_c PROPERTIES
   IMPORTED_SONAME_NOCONFIG "libteb_msgs__rosidl_generator_c.so"
   )
 
-list(APPEND _IMPORT_CHECK_TARGETS teb_msgs::teb_msgs__rosidl_generator_c )
-list(APPEND _IMPORT_CHECK_FILES_FOR_teb_msgs::teb_msgs__rosidl_generator_c "${_IMPORT_PREFIX}/lib/libteb_msgs__rosidl_generator_c.so" )
+list(APPEND _cmake_import_check_targets teb_msgs::teb_msgs__rosidl_generator_c )
+list(APPEND _cmake_import_check_files_for_teb_msgs::teb_msgs__rosidl_generator_c "${_IMPORT_PREFIX}/lib/libteb_msgs__rosidl_generator_c.so" )
 
 # Commands beyond this point should not need to know the version.
 set(CMAKE_IMPORT_FILE_VERSION)

@@ -1,1 +1,1 @@
-rclcpp;rclcpp_components;std_msgs;geometry_msgs;vesc_msgs;serial_driver;sensor_msgs;ament_lint_auto;ament_lint_common
+/home/jetson/slash_ws/build/vesc_driver/ament_cmake_index/share/ament_index/resource_index/package_run_dependencies/vesc_driver

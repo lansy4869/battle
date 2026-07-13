@@ -1,1 +1,1 @@
-prepend-non-duplicate;PYTHONPATH;lib/python3.8/site-packages
+/home/jetson/slash_ws/build/livox_ros_driver2/ament_cmake_environment_hooks/pythonpath.dsv

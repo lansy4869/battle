@@ -1,2 +1,1 @@
-source;share/simple_mpc/environment/ament_prefix_path.sh
-source;share/simple_mpc/environment/path.sh
+/home/jetson/slash_ws/build/simple_mpc/ament_cmake_environment_hooks/local_setup.dsv

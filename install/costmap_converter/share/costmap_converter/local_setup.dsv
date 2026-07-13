@@ -1,3 +1,1 @@
-source;share/costmap_converter/environment/ament_prefix_path.sh
-source;share/costmap_converter/environment/library_path.sh
-source;share/costmap_converter/environment/path.sh
+/home/jetson/slash_ws/build/costmap_converter/ament_cmake_environment_hooks/local_setup.dsv

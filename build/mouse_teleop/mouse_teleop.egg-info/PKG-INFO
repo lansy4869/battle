@@ -13,6 +13,5 @@ Classifier: Intended Audience :: Developers
 Classifier: License :: OSI Approved :: BSD
 Classifier: Programming Language :: Python
 Classifier: Topic :: Software Development
-License-File: LICENSE
 
         key_teleop provides command-line interface to send Twist commands         to drive a robot around.

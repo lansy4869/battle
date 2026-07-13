@@ -1,5 +1,6 @@
 file(REMOVE_RECURSE
   "CMakeFiles/standalone_converter.dir/src/costmap_converter_node.cpp.o"
+  "CMakeFiles/standalone_converter.dir/src/costmap_converter_node.cpp.o.d"
   "standalone_converter"
   "standalone_converter.pdb"
 )

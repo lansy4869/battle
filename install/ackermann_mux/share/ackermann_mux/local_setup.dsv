@@ -1,2 +1,1 @@
-source;share/ackermann_mux/environment/ament_prefix_path.sh
-source;share/ackermann_mux/environment/path.sh
+/home/jetson/slash_ws/build/ackermann_mux/ament_cmake_environment_hooks/local_setup.dsv

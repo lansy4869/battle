@@ -1,5 +1,1 @@
-mouse_teleop:
-  ros__parameters:
-    frequency: 10.0
-    scale    : 1.0
-    holonomic: False
+/home/jetson/slash_ws/build/mouse_teleop/config/mouse_teleop.yaml
