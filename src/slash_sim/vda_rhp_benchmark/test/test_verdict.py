@@ -1,0 +1,467 @@
+import csv
+from dataclasses import replace
+import json
+from pathlib import Path
+
+import pytest
+
+from vda_rhp_benchmark.bag_reader import (
+    BagEvidence,
+    BagMessage,
+    BagTopicEvidence,
+)
+from vda_rhp_benchmark.graph_guard import (
+    GraphEdge,
+    InspectedNode,
+    validate_controller_graph,
+)
+from vda_rhp_benchmark.metrics import compute_case_metrics
+from vda_rhp_benchmark.verdict import (
+    CaseEvidence,
+    GateSet,
+    evaluate_case,
+    write_case_outputs,
+)
+from vda_rhp_core.vehicle_contract import VehicleContract, make_vehicle_contract
+
+
+REQUIRED_TOPICS = {
+    "/scan": "sensor_msgs/msg/LaserScan",
+    "/odom": "nav_msgs/msg/Odometry",
+    "/drive_vda_shadow": "ackermann_msgs/msg/AckermannDriveStamped",
+    "/f1tenth_gym/experiment_status": "vda_rhp_msgs/msg/ExperimentStatus",
+    "/vda_benchmark/ground_truth/odom": "nav_msgs/msg/Odometry",
+}
+
+
+def canonical_vehicle_contract():
+    return make_vehicle_contract(
+        length_m=0.50,
+        width_m=0.29,
+        wheelbase_m=0.25,
+        lf_m=0.125,
+        lr_m=0.125,
+        lidar_dist_m=0.12,
+    )
+
+
+def valid_bag():
+    topics = tuple(
+        BagTopicEvidence(
+            name=name,
+            type_name=type_name,
+            serialization_format="cdr",
+            metadata_count=1,
+            sql_count=1,
+            first_timestamp_ns=100 + index * 100,
+            last_timestamp_ns=100 + index * 100,
+        )
+        for index, (name, type_name) in enumerate(REQUIRED_TOPICS.items())
+    )
+    messages = tuple(
+        BagMessage(
+            topic_name=topic.name,
+            type_name=topic.type_name,
+            timestamp_ns=topic.first_timestamp_ns,
+            serialized_data=b"cdr",
+            storage_file="bag_0.db3",
+        )
+        for topic in topics
+    )
+    return BagEvidence(
+        path=Path("/tmp/bag"),
+        storage_id="sqlite3",
+        storage_files=("bag_0.db3",),
+        required_topics=tuple(REQUIRED_TOPICS.items()),
+        topics=topics,
+        messages=messages,
+        message_count=5,
+        start_time_ns=100,
+        end_time_ns=500,
+        duration_ns=400,
+        valid=True,
+        violations=(),
+    )
+
+
+def valid_graph():
+    return validate_controller_graph(
+        {"planner": "controller"},
+        {
+            "planner": {
+                "subscriptions": ["/scan", "/odom"],
+                "publishers": ["/drive_vda_shadow"],
+            }
+        },
+    )
+
+
+def metric_samples(**changes):
+    samples = {
+        "sim_time_s": [0.0, 1.0],
+        "wall_elapsed_s": [0.0, 1.0],
+        "collision_count": [0, 0],
+        "reset_count": [0, 0],
+        "command_finite": [True, True],
+        "command_speed_mps": [1.0, 1.0],
+        "command_steering_rad": [0.1, 0.1],
+        "candidate_total": [1, 1],
+        "candidate_feasible": [1, 1],
+        "committed_valid": [True, True],
+        "fallback": [False, False],
+        "emergency_brake": [False, False],
+        "independent_map_clearance_m": [0.60, 0.60],
+        "independent_scan_clearance_m": [0.55, 0.55],
+        "planner_reported_clearance_m": [0.70, 0.70],
+        "curvature_1pm": [1.0, 1.0],
+        "curvature_rate_1pm2": [1.0, 1.0],
+        "lateral_error_m": [0.02, 0.02],
+        "heading_error_rad": [0.03, 0.03],
+        "planner_elapsed_s": [0.01, 0.01],
+        "planner_deadline_s": [0.05, 0.05],
+        "scan_stamp_s": [0.0, 0.99],
+        "scan_observed_ros_s": [0.01, 1.0],
+        "odom_stamp_s": [0.0, 0.99],
+        "odom_observed_ros_s": [0.01, 1.0],
+        "progress": [0.0, 0.2],
+        "lap_count": [0, 0],
+        "speed_mps": [1.0, 1.0],
+    }
+    samples.update(changes)
+    return samples
+
+
+def foundation_gates():
+    return GateSet.from_mapping(
+        {
+            "minimum_clearance_m": {"minimum": 0.43, "required": True},
+            "candidate_feasible_rate": {"minimum": 0.80, "required": True},
+            "committed_coverage": {"minimum": 0.95, "required": True},
+            "fallback_rate": {"maximum": 0.05, "required": True},
+            "emergency_brake_rate": {"maximum": 0.02, "required": True},
+            "lateral_error_rms_m": {"maximum": 0.08, "required": True},
+            "planner_latency_p99_s": {
+                "maximum": 0.05,
+                "maximum_inclusive": False,
+                "required": True,
+            },
+            "deadline_miss_rate": {
+                "maximum": 0.01,
+                "maximum_inclusive": False,
+                "required": True,
+            },
+            "scan_age_slope_s_per_s": {
+                "minimum": -0.01,
+                "maximum": 0.01,
+                "required": True,
+            },
+            "odom_age_slope_s_per_s": {
+                "minimum": -0.01,
+                "maximum": 0.01,
+                "required": True,
+            },
+        },
+        method="future_vda_rhp",
+        required_topics=REQUIRED_TOPICS,
+    )
+
+
+def complete_evidence(metrics=None):
+    return CaseEvidence(
+        bag=valid_bag(),
+        graph=valid_graph(),
+        metrics=metrics or compute_case_metrics(metric_samples()),
+        vehicle_contract=canonical_vehicle_contract(),
+    )
+
+
+def test_case_evidence_uses_the_single_core_vehicle_contract_type():
+    evidence = complete_evidence()
+
+    assert isinstance(evidence.vehicle_contract, VehicleContract)
+    assert evidence.vehicle_contract.__class__.__module__ == (
+        "vda_rhp_core.vehicle_contract"
+    )
+
+
+def test_complete_typed_evidence_passes_all_explicit_thresholds():
+    verdict = evaluate_case(complete_evidence(), foundation_gates())
+
+    assert verdict.passed
+    assert verdict.failed_gates == ()
+    assert all(result.passed for result in verdict.results)
+
+
+def test_zero_command_profile_does_not_invent_future_debug_requirements():
+    samples = metric_samples()
+    for field in (
+        "candidate_feasible",
+        "candidate_total",
+        "committed_valid",
+        "fallback",
+        "emergency_brake",
+        "planner_elapsed_s",
+        "planner_deadline_s",
+    ):
+        samples.pop(field)
+    metrics = compute_case_metrics(samples)
+    gates = GateSet.from_mapping(
+        {"minimum_clearance_m": {"minimum": 0.43, "required": True}},
+        method="zero_command",
+        required_topics=REQUIRED_TOPICS,
+    )
+
+    verdict = evaluate_case(complete_evidence(metrics), gates)
+
+    assert verdict.passed
+    assert "candidate_feasible_rate" not in {
+        result.name for result in verdict.results
+    }
+
+
+@pytest.mark.parametrize("missing", ["bag", "graph", "metrics", "vehicle_contract"])
+def test_verdict_fails_closed_when_typed_evidence_is_missing(missing):
+    evidence = replace(complete_evidence(), **{missing: None})
+
+    verdict = evaluate_case(evidence, foundation_gates())
+
+    assert not verdict.passed
+    assert "missing_{}".format(missing) in verdict.failed_gates
+
+
+def test_bag_graph_and_vehicle_contract_are_hard_gates_before_thresholds():
+    invalid_bag = replace(valid_bag(), valid=False, violations=("corrupt",))
+    verdict = evaluate_case(
+        replace(complete_evidence(), bag=invalid_bag), foundation_gates()
+    )
+    assert "bag_invalid" in verdict.failed_gates
+
+    missing_topic = replace(valid_bag(), topics=valid_bag().topics[:-1])
+    verdict = evaluate_case(
+        replace(complete_evidence(), bag=missing_topic), foundation_gates()
+    )
+    assert "bag_required_topics" in verdict.failed_gates
+
+    forged_contract = replace(
+        valid_bag(),
+        required_topics=(("/forged", "std_msgs/msg/String"),),
+    )
+    verdict = evaluate_case(
+        replace(complete_evidence(), bag=forged_contract), foundation_gates()
+    )
+    assert "bag_required_topics" in verdict.failed_gates
+
+    rejected_graph = replace(
+        valid_graph(), accepted=False, violations=("forbidden subscription",)
+    )
+    verdict = evaluate_case(
+        replace(complete_evidence(), graph=rejected_graph), foundation_gates()
+    )
+    assert "graph_rejected" in verdict.failed_gates
+
+    forged_graph = replace(
+        valid_graph(),
+        accepted=True,
+        violations=(),
+        inspected_nodes=(
+            InspectedNode(
+                node_name="planner",
+                role="controller",
+                subscriptions=("/map",),
+                publishers=("/drive_vda_shadow",),
+            ),
+        ),
+        inspected_edges=(
+            GraphEdge("planner", "controller", "subscription", "/map"),
+            GraphEdge(
+                "planner",
+                "controller",
+                "publisher",
+                "/drive_vda_shadow",
+            ),
+        ),
+    )
+    verdict = evaluate_case(
+        replace(complete_evidence(), graph=forged_graph), foundation_gates()
+    )
+    assert "graph_rejected" in verdict.failed_gates
+
+    verdict = evaluate_case(
+        replace(complete_evidence(), vehicle_contract=object()),
+        foundation_gates(),
+    )
+    assert "vehicle_contract_mismatch" in verdict.failed_gates
+
+
+def test_corrupt_graph_node_evidence_fails_closed_without_attribute_errors():
+    corrupt_graph = replace(
+        valid_graph(),
+        accepted=True,
+        violations=(),
+        inspected_nodes=(object(),),
+        inspected_edges=(),
+    )
+
+    verdict = evaluate_case(
+        replace(complete_evidence(), graph=corrupt_graph), foundation_gates()
+    )
+
+    assert not verdict.passed
+    assert "graph_rejected" in verdict.failed_gates
+
+
+def test_corrupt_bag_field_types_fail_closed_without_comparison_errors():
+    corrupt_bag = replace(
+        valid_bag(),
+        message_count="five",
+        required_topics=("not-a-pair",),
+        topics=(object(),),
+        messages=(object(),),
+    )
+
+    verdict = evaluate_case(
+        replace(complete_evidence(), bag=corrupt_bag), foundation_gates()
+    )
+
+    assert not verdict.passed
+    assert "bag_invalid" in verdict.failed_gates
+    assert "bag_required_topics" in verdict.failed_gates
+
+
+def test_corrupt_metric_field_types_fail_closed_without_comparison_errors():
+    corrupt_metrics = replace(
+        compute_case_metrics(metric_samples()),
+        sample_count="two",
+        collision_count="zero",
+        real_time_factor="fast",
+    )
+
+    verdict = evaluate_case(complete_evidence(corrupt_metrics), foundation_gates())
+
+    assert not verdict.passed
+    assert "metrics_invalid" in verdict.failed_gates
+
+
+@pytest.mark.parametrize(
+    "sample_change,failed_gate",
+    [
+        ({"collision_count": [0, 1]}, "collision_count"),
+        ({"reset_count": [0, 1]}, "reset_count"),
+        ({"command_finite": [True, False]}, "command_finite"),
+    ],
+)
+def test_collision_reset_and_nonfinite_command_are_unconditional_hard_failures(
+    sample_change, failed_gate
+):
+    metrics = compute_case_metrics(metric_samples(**sample_change))
+
+    verdict = evaluate_case(complete_evidence(metrics), foundation_gates())
+
+    assert not verdict.passed
+    assert failed_gate in verdict.failed_gates
+
+
+def test_unavailable_required_metric_fails_instead_of_becoming_zero():
+    samples = metric_samples()
+    samples.pop("candidate_feasible")
+    samples.pop("candidate_total")
+    metrics = compute_case_metrics(samples)
+
+    verdict = evaluate_case(complete_evidence(metrics), foundation_gates())
+
+    assert not verdict.passed
+    assert "candidate_feasible_rate" in verdict.failed_gates
+    result = next(
+        item for item in verdict.results if item.name == "candidate_feasible_rate"
+    )
+    assert result.value is None
+    assert not result.passed
+
+
+@pytest.mark.parametrize(
+    "field,value",
+    [
+        ("planner_latency_p99_s", 0.05),
+        ("deadline_miss_rate", 0.01),
+    ],
+)
+def test_strict_future_deadline_thresholds_reject_equality(field, value):
+    metrics = replace(compute_case_metrics(metric_samples()), **{field: value})
+
+    verdict = evaluate_case(complete_evidence(metrics), foundation_gates())
+
+    assert not verdict.passed
+    assert field in verdict.failed_gates
+
+
+def test_zero_age_slope_and_inclusive_bounds_pass():
+    metrics = replace(
+        compute_case_metrics(metric_samples()),
+        scan_age_slope_s_per_s=0.01,
+        odom_age_slope_s_per_s=-0.01,
+    )
+
+    verdict = evaluate_case(complete_evidence(metrics), foundation_gates())
+
+    assert verdict.passed
+
+
+def test_planner_self_report_cannot_satisfy_independent_clearance_gate():
+    metrics = compute_case_metrics(
+        metric_samples(
+            independent_map_clearance_m=[0.42, 0.60],
+            independent_scan_clearance_m=[0.50, 0.50],
+            planner_reported_clearance_m=[100.0, 100.0],
+        )
+    )
+
+    verdict = evaluate_case(complete_evidence(metrics), foundation_gates())
+
+    assert not verdict.passed
+    assert "minimum_clearance_m" in verdict.failed_gates
+
+
+def test_gate_definitions_reject_planner_reported_clearance_as_acceptance_input():
+    with pytest.raises(ValueError, match="planner.*self-report"):
+        GateSet.from_mapping(
+            {
+                "planner_reported_clearance_m": {
+                    "minimum": 0.43,
+                    "required": True,
+                }
+            }
+        )
+
+
+def test_case_outputs_are_atomic_deterministic_and_machine_readable(tmp_path):
+    evidence = complete_evidence()
+    verdict = evaluate_case(evidence, foundation_gates())
+
+    paths = write_case_outputs(tmp_path, evidence.metrics, verdict)
+    first_contents = {name: path.read_bytes() for name, path in paths.items()}
+    paths = write_case_outputs(tmp_path, evidence.metrics, verdict)
+
+    assert set(paths) == {"metrics_json", "metrics_csv", "verdict_markdown"}
+    assert first_contents == {name: path.read_bytes() for name, path in paths.items()}
+    assert not list(tmp_path.glob("*.tmp"))
+    metrics_payload = json.loads((tmp_path / "metrics.json").read_text())
+    assert metrics_payload["minimum_clearance_m"] == 0.55
+    with (tmp_path / "metrics.csv").open(newline="") as stream:
+        rows = list(csv.DictReader(stream))
+    assert len(rows) == 1
+    assert float(rows[0]["minimum_clearance_m"]) == 0.55
+    verdict_text = (tmp_path / "verdict.md").read_text()
+    assert "PASS" in verdict_text
+    assert "minimum_clearance_m" in verdict_text
+
+
+def test_case_evidence_and_gate_set_are_immutable():
+    evidence = complete_evidence()
+    gates = foundation_gates()
+
+    with pytest.raises(Exception) as evidence_error:
+        evidence.bag = None
+    assert evidence_error.type.__name__ == "FrozenInstanceError"
+    with pytest.raises(Exception) as gates_error:
+        gates.metric_gates = ()
+    assert gates_error.type.__name__ == "FrozenInstanceError"

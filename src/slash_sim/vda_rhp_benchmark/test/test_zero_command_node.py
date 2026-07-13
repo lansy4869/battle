@@ -90,13 +90,17 @@ def test_package_declares_required_runtime_and_test_dependencies():
     package_xml = (PACKAGE_ROOT / "package.xml").read_text(encoding="utf-8")
     for dependency in (
         "rclpy",
+        "vda_rhp_core",
         "vda_rhp_msgs",
-        "rosbag2_py",
         "ackermann_msgs",
         "nav_msgs",
         "sensor_msgs",
+        "rosidl_runtime_py",
+        "python3-numpy",
+        "python3-scipy",
     ):
         assert "<exec_depend>{}</exec_depend>".format(dependency) in package_xml
+    assert "rosbag2_py" not in package_xml
     assert "<buildtool_depend>ament_python</buildtool_depend>" in package_xml
     assert "<test_depend>python3-pytest</test_depend>" in package_xml
     assert "<test_depend>python3-yaml</test_depend>" in package_xml

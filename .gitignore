@@ -5,3 +5,7 @@ log/
 chassis_test/
 rosbag2_*/
 .worktrees/
+results/vda_rhp/**/bag/
+results/vda_rhp/**/*.db3
+results/vda_rhp/**/stdout.log
+results/vda_rhp/**/stderr.log

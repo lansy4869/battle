@@ -1,0 +1,27 @@
+version: 1
+methods:
+  zero_command:
+    /scan: sensor_msgs/msg/LaserScan
+    /odom: nav_msgs/msg/Odometry
+    /drive_vda_shadow: ackermann_msgs/msg/AckermannDriveStamped
+    /f1tenth_gym/experiment_status: vda_rhp_msgs/msg/ExperimentStatus
+    /vda_benchmark/ground_truth/odom: nav_msgs/msg/Odometry
+  rhp_2025_functional:
+    /scan: sensor_msgs/msg/LaserScan
+    /odom: nav_msgs/msg/Odometry
+    /drive_vda_shadow: ackermann_msgs/msg/AckermannDriveStamped
+    /f1tenth_gym/experiment_status: vda_rhp_msgs/msg/ExperimentStatus
+    /vda_benchmark/ground_truth/odom: nav_msgs/msg/Odometry
+    /vda_rhp/planner_debug: vda_rhp_msgs/msg/PlannerDebug
+    /vda_rhp/planner_profiling: vda_rhp_msgs/msg/PlannerProfiling
+    /vda_rhp/committed_trajectory: nav_msgs/msg/Path
+  vda_rhp_full:
+    /scan: sensor_msgs/msg/LaserScan
+    /odom: nav_msgs/msg/Odometry
+    /drive_vda_shadow: ackermann_msgs/msg/AckermannDriveStamped
+    /f1tenth_gym/experiment_status: vda_rhp_msgs/msg/ExperimentStatus
+    /vda_benchmark/ground_truth/odom: nav_msgs/msg/Odometry
+    /vda_rhp/planner_debug: vda_rhp_msgs/msg/PlannerDebug
+    /vda_rhp/planner_profiling: vda_rhp_msgs/msg/PlannerProfiling
+    /vda_rhp/committed_trajectory: nav_msgs/msg/Path
+    /vda_rhp/temporal_corridor: vda_rhp_msgs/msg/TemporalCorridor

@@ -1,0 +1,690 @@
+"""Typed, fail-closed benchmark verdicts and deterministic case artifacts."""
+
+from collections import Counter
+from collections.abc import Mapping
+import csv
+from dataclasses import asdict, dataclass, fields
+import io
+import json
+import math
+import os
+from pathlib import Path
+import tempfile
+from typing import Optional
+
+from vda_rhp_core.vehicle_contract import VehicleContract, make_vehicle_contract
+
+from .bag_reader import BagEvidence, BagMessage, BagTopicEvidence
+from .graph_guard import (
+    GraphEdge,
+    GraphVerdict,
+    InspectedNode,
+    validate_controller_graph,
+)
+from .metrics import CaseMetrics
+
+
+_CASE_METRIC_NAMES = {field.name for field in fields(CaseMetrics)}
+
+
+def _canonical_vehicle_contract():
+    return make_vehicle_contract(
+        length_m=0.50,
+        width_m=0.29,
+        wheelbase_m=0.25,
+        lf_m=0.125,
+        lr_m=0.125,
+        lidar_dist_m=0.12,
+    )
+
+
+def _finite_number(value, label, allow_none=False):
+    if value is None and allow_none:
+        return None
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise TypeError("{} must be numeric".format(label))
+    value = float(value)
+    if not math.isfinite(value):
+        raise ValueError("{} must be finite".format(label))
+    return value
+
+
+def _normalize_required_topics(required_topics):
+    if required_topics is None:
+        return ()
+    if not isinstance(required_topics, Mapping):
+        raise TypeError("required_topics must be a topic-to-type mapping")
+    normalized = []
+    for name, type_name in required_topics.items():
+        if (
+            not isinstance(name, str)
+            or not name.startswith("/")
+            or not isinstance(type_name, str)
+            or "/msg/" not in type_name
+        ):
+            raise ValueError("required_topics contains an invalid topic contract")
+        normalized.append((name, type_name))
+    return tuple(normalized)
+
+
+@dataclass(frozen=True)
+class CaseEvidence:
+    bag: Optional[BagEvidence]
+    graph: Optional[GraphVerdict]
+    metrics: Optional[CaseMetrics]
+    vehicle_contract: Optional[VehicleContract]
+
+
+@dataclass(frozen=True)
+class MetricGate:
+    name: str
+    minimum: float = None
+    maximum: float = None
+    required: bool = True
+    minimum_inclusive: bool = True
+    maximum_inclusive: bool = True
+
+    def __post_init__(self):
+        if "planner_reported" in self.name:
+            raise ValueError(
+                "planner self-report cannot be used as an acceptance gate"
+            )
+        if self.name not in _CASE_METRIC_NAMES:
+            raise ValueError("unknown case metric gate {}".format(self.name))
+        if type(self.required) is not bool:
+            raise TypeError("gate required flag must be boolean")
+        if type(self.minimum_inclusive) is not bool:
+            raise TypeError("minimum_inclusive must be boolean")
+        if type(self.maximum_inclusive) is not bool:
+            raise TypeError("maximum_inclusive must be boolean")
+        minimum = _finite_number(
+            self.minimum, "{} minimum".format(self.name), allow_none=True
+        )
+        maximum = _finite_number(
+            self.maximum, "{} maximum".format(self.name), allow_none=True
+        )
+        if minimum is None and maximum is None:
+            raise ValueError("gate {} requires a minimum or maximum".format(self.name))
+        if minimum is not None and maximum is not None and minimum > maximum:
+            raise ValueError("gate {} has minimum above maximum".format(self.name))
+
+    @classmethod
+    def from_mapping(cls, name, values):
+        if not isinstance(values, Mapping):
+            raise TypeError("gate {} must be a mapping".format(name))
+        allowed = {
+            "minimum",
+            "maximum",
+            "required",
+            "minimum_inclusive",
+            "maximum_inclusive",
+        }
+        unknown = sorted(set(values) - allowed)
+        if unknown:
+            raise ValueError("gate {} has unknown keys {}".format(name, unknown))
+        return cls(name=name, **dict(values))
+
+
+@dataclass(frozen=True)
+class GateSet:
+    method: str
+    required_topics: tuple
+    metric_gates: tuple
+
+    def __post_init__(self):
+        if not isinstance(self.method, str) or not self.method:
+            raise ValueError("gate method must be a non-empty string")
+        if len({gate.name for gate in self.metric_gates}) != len(self.metric_gates):
+            raise ValueError("metric gates contain duplicate names")
+
+    @classmethod
+    def from_mapping(
+        cls,
+        values,
+        method="unspecified",
+        required_topics=None,
+    ):
+        if not isinstance(values, Mapping):
+            raise TypeError("gates must be a mapping")
+        if "metrics" in values:
+            metric_values = values["metrics"]
+            if method == "unspecified" and isinstance(values.get("method"), str):
+                method = values["method"]
+        else:
+            metric_values = values
+        if not isinstance(metric_values, Mapping):
+            raise TypeError("gate metrics must be a mapping")
+        metric_gates = tuple(
+            MetricGate.from_mapping(name, metric_values[name])
+            for name in sorted(metric_values)
+        )
+        return cls(
+            method=method,
+            required_topics=_normalize_required_topics(required_topics),
+            metric_gates=metric_gates,
+        )
+
+
+@dataclass(frozen=True)
+class GateResult:
+    name: str
+    value: object
+    passed: bool
+    reason: str
+    minimum: float = None
+    maximum: float = None
+    required: bool = True
+
+    def to_dict(self):
+        return asdict(self)
+
+
+@dataclass(frozen=True)
+class Verdict:
+    passed: bool
+    failed_gates: tuple
+    results: tuple
+    method: str
+
+    def to_dict(self):
+        return {
+            "passed": self.passed,
+            "failed_gates": list(self.failed_gates),
+            "method": self.method,
+            "results": [result.to_dict() for result in self.results],
+        }
+
+
+def _append_once(items, value):
+    if value not in items:
+        items.append(value)
+
+
+def _audit_bag(bag, expected_topics):
+    failures = []
+    if not isinstance(bag, BagEvidence):
+        return ["bag_invalid"]
+    if (
+        type(bag.valid) is not bool
+        or not bag.valid
+        or not isinstance(bag.violations, tuple)
+        or bag.violations
+    ):
+        _append_once(failures, "bag_invalid")
+    valid_storage_files = (
+        isinstance(bag.storage_files, tuple)
+        and bool(bag.storage_files)
+        and all(
+            isinstance(path, str) and path.endswith(".db3")
+            for path in bag.storage_files
+        )
+        and len(set(bag.storage_files)) == len(bag.storage_files)
+    )
+    valid_integer_evidence = all(
+        not isinstance(value, bool) and isinstance(value, int)
+        for value in (
+            bag.message_count,
+            bag.start_time_ns,
+            bag.end_time_ns,
+            bag.duration_ns,
+        )
+    )
+    if bag.storage_id != "sqlite3" or not valid_storage_files:
+        _append_once(failures, "bag_invalid")
+    if not valid_integer_evidence:
+        _append_once(failures, "bag_invalid")
+    elif (
+        bag.message_count <= 0
+        or bag.duration_ns <= 0
+        or bag.end_time_ns - bag.start_time_ns != bag.duration_ns
+    ):
+        _append_once(failures, "bag_invalid")
+
+    valid_required_items = isinstance(bag.required_topics, tuple)
+    valid_required_items = valid_required_items and all(
+        isinstance(item, tuple)
+        and len(item) == 2
+        and isinstance(item[0], str)
+        and item[0].startswith("/")
+        and isinstance(item[1], str)
+        and "/msg/" in item[1]
+        for item in bag.required_topics
+    )
+    if not valid_required_items:
+        required_items = ()
+        required_map = {}
+    else:
+        required_items = bag.required_topics
+        required_map = dict(required_items)
+    if (
+        not required_items
+        or len(required_map) != len(required_items)
+    ):
+        _append_once(failures, "bag_required_topics")
+    if expected_topics and required_map != dict(expected_topics):
+        _append_once(failures, "bag_required_topics")
+
+    topic_map = {}
+    topics = bag.topics if isinstance(bag.topics, tuple) else ()
+    if not isinstance(bag.topics, tuple):
+        _append_once(failures, "bag_invalid")
+    for topic in topics:
+        valid_topic = isinstance(topic, BagTopicEvidence)
+        valid_topic = valid_topic and isinstance(topic.name, str)
+        valid_topic = valid_topic and topic.name.startswith("/")
+        valid_topic = valid_topic and isinstance(topic.type_name, str)
+        valid_topic = valid_topic and "/msg/" in topic.type_name
+        if not valid_topic:
+            _append_once(failures, "bag_invalid")
+            continue
+        if topic.name in topic_map:
+            _append_once(failures, "bag_invalid")
+            continue
+        topic_map[topic.name] = topic
+        integer_topic_evidence = all(
+            not isinstance(value, bool) and isinstance(value, int)
+            for value in (
+                topic.metadata_count,
+                topic.sql_count,
+                topic.first_timestamp_ns,
+                topic.last_timestamp_ns,
+            )
+        )
+        if not integer_topic_evidence:
+            _append_once(failures, "bag_invalid")
+            continue
+        if (
+            topic.serialization_format != "cdr"
+            or topic.metadata_count <= 0
+            or topic.sql_count <= 0
+            or topic.metadata_count != topic.sql_count
+            or topic.first_timestamp_ns > topic.last_timestamp_ns
+        ):
+            _append_once(failures, "bag_invalid")
+
+    if valid_integer_evidence and sum(
+        topic.sql_count
+        for topic in topic_map.values()
+        if isinstance(topic.sql_count, int) and not isinstance(topic.sql_count, bool)
+    ) != bag.message_count:
+        _append_once(failures, "bag_invalid")
+    valid_bound_topics = tuple(
+        topic
+        for topic in topic_map.values()
+        if all(
+            isinstance(value, int) and not isinstance(value, bool)
+            for value in (topic.first_timestamp_ns, topic.last_timestamp_ns)
+        )
+    )
+    if valid_integer_evidence and valid_bound_topics:
+        if min(topic.first_timestamp_ns for topic in valid_bound_topics) != bag.start_time_ns:
+            _append_once(failures, "bag_invalid")
+        if max(topic.last_timestamp_ns for topic in valid_bound_topics) != bag.end_time_ns:
+            _append_once(failures, "bag_invalid")
+
+    selected_counts = Counter()
+    messages = bag.messages if isinstance(bag.messages, tuple) else ()
+    if not isinstance(bag.messages, tuple):
+        _append_once(failures, "bag_invalid")
+    for message in messages:
+        if not isinstance(message, BagMessage):
+            _append_once(failures, "bag_invalid")
+            continue
+        valid_message = (
+            isinstance(message.topic_name, str)
+            and message.topic_name.startswith("/")
+            and isinstance(message.type_name, str)
+            and "/msg/" in message.type_name
+            and isinstance(message.timestamp_ns, int)
+            and not isinstance(message.timestamp_ns, bool)
+            and isinstance(message.serialized_data, bytes)
+            and bool(message.serialized_data)
+            and isinstance(message.storage_file, str)
+        )
+        if not valid_message:
+            _append_once(failures, "bag_invalid")
+            continue
+        if not valid_storage_files or message.storage_file not in bag.storage_files:
+            _append_once(failures, "bag_invalid")
+        if message.topic_name in required_map:
+            selected_counts[message.topic_name] += 1
+            if message.type_name != required_map[message.topic_name]:
+                _append_once(failures, "bag_required_topics")
+
+    for name, type_name in required_map.items():
+        topic = topic_map.get(name)
+        if (
+            topic is None
+            or topic.type_name != type_name
+            or selected_counts[name] != topic.sql_count
+        ):
+            _append_once(failures, "bag_required_topics")
+    return failures
+
+
+def _audit_graph(graph):
+    if not isinstance(graph, GraphVerdict):
+        return ["graph_rejected"]
+    if (
+        type(graph.accepted) is not bool
+        or not graph.accepted
+        or not isinstance(graph.violations, tuple)
+        or graph.violations
+        or not isinstance(graph.inspected_nodes, tuple)
+        or not graph.inspected_nodes
+        or not isinstance(graph.inspected_edges, tuple)
+    ):
+        return ["graph_rejected"]
+    if any(not isinstance(node, InspectedNode) for node in graph.inspected_nodes):
+        return ["graph_rejected"]
+    if any(not isinstance(edge, GraphEdge) for edge in graph.inspected_edges):
+        return ["graph_rejected"]
+    if any(node.role not in {"controller", "relay"} for node in graph.inspected_nodes):
+        return ["graph_rejected"]
+    node_names = [node.node_name for node in graph.inspected_nodes]
+    if len(set(node_names)) != len(node_names):
+        return ["graph_rejected"]
+    process_roles = {node.node_name: node.role for node in graph.inspected_nodes}
+    node_infos = {
+        node.node_name: {
+            "subscriptions": node.subscriptions,
+            "publishers": node.publishers,
+        }
+        for node in graph.inspected_nodes
+    }
+    try:
+        revalidated = validate_controller_graph(process_roles, node_infos)
+    except (TypeError, ValueError):
+        return ["graph_rejected"]
+    if (
+        not revalidated.accepted
+        or revalidated.inspected_nodes != graph.inspected_nodes
+        or revalidated.inspected_edges != graph.inspected_edges
+    ):
+        return ["graph_rejected"]
+    return []
+
+
+def _audit_metrics(metrics):
+    failures = []
+    if not isinstance(metrics, CaseMetrics):
+        return ["missing_metrics"]
+    if isinstance(metrics.sample_count, bool) or not isinstance(
+        metrics.sample_count, int
+    ):
+        return ["metrics_invalid"]
+    if metrics.sample_count < 2:
+        _append_once(failures, "sample_count")
+    integer_fields = {
+        "collision_count",
+        "reset_count",
+        "command_finite_violations",
+        "lap_count",
+    }
+    for field in fields(CaseMetrics):
+        if field.name == "sample_count":
+            continue
+        value = getattr(metrics, field.name)
+        if value is None:
+            continue
+        if field.name in integer_fields:
+            valid_type = not isinstance(value, bool) and isinstance(value, int)
+            if not valid_type or value < 0:
+                _append_once(failures, "metrics_invalid")
+        elif (
+            isinstance(value, bool)
+            or not isinstance(value, (int, float))
+            or not math.isfinite(float(value))
+        ):
+            _append_once(failures, "metrics_invalid")
+    for name, missing_name, failure_name in (
+        ("collision_count", "missing_collision_count", "collision_count"),
+        ("reset_count", "missing_reset_count", "reset_count"),
+        (
+            "command_finite_violations",
+            "missing_command_finite",
+            "command_finite",
+        ),
+    ):
+        value = getattr(metrics, name)
+        if value is None:
+            _append_once(failures, missing_name)
+        elif (
+            isinstance(value, bool)
+            or not isinstance(value, int)
+            or value < 0
+        ):
+            _append_once(failures, "metrics_invalid")
+        elif value != 0:
+            _append_once(failures, failure_name)
+    if metrics.real_time_factor is None:
+        _append_once(failures, "missing_real_time_factor")
+    elif (
+        isinstance(metrics.real_time_factor, bool)
+        or not isinstance(metrics.real_time_factor, (int, float))
+        or not math.isfinite(float(metrics.real_time_factor))
+    ):
+        _append_once(failures, "metrics_invalid")
+    elif metrics.real_time_factor <= 0.0:
+        _append_once(failures, "real_time_factor")
+    return failures
+
+
+def _evaluate_metric_gate(metrics, gate):
+    value = getattr(metrics, gate.name) if isinstance(metrics, CaseMetrics) else None
+    if value is None:
+        passed = not gate.required
+        reason = "unavailable" if gate.required else "optional unavailable"
+        return GateResult(
+            name=gate.name,
+            value=None,
+            passed=passed,
+            reason=reason,
+            minimum=gate.minimum,
+            maximum=gate.maximum,
+            required=gate.required,
+        )
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return GateResult(
+            gate.name,
+            value,
+            False,
+            "metric is not numeric",
+            gate.minimum,
+            gate.maximum,
+            gate.required,
+        )
+    value = float(value)
+    if not math.isfinite(value):
+        return GateResult(
+            gate.name,
+            value,
+            False,
+            "metric is non-finite",
+            gate.minimum,
+            gate.maximum,
+            gate.required,
+        )
+
+    passed = True
+    reasons = []
+    if gate.minimum is not None:
+        minimum_ok = (
+            value >= gate.minimum
+            if gate.minimum_inclusive
+            else value > gate.minimum
+        )
+        if not minimum_ok:
+            passed = False
+            operator = ">=" if gate.minimum_inclusive else ">"
+            reasons.append("requires {} {}".format(operator, gate.minimum))
+    if gate.maximum is not None:
+        maximum_ok = (
+            value <= gate.maximum
+            if gate.maximum_inclusive
+            else value < gate.maximum
+        )
+        if not maximum_ok:
+            passed = False
+            operator = "<=" if gate.maximum_inclusive else "<"
+            reasons.append("requires {} {}".format(operator, gate.maximum))
+    return GateResult(
+        name=gate.name,
+        value=value,
+        passed=passed,
+        reason="within threshold" if passed else "; ".join(reasons),
+        minimum=gate.minimum,
+        maximum=gate.maximum,
+        required=gate.required,
+    )
+
+
+def evaluate_case(evidence, gates):
+    """Evaluate typed evidence, applying hard failures before scalar gates."""
+
+    if not isinstance(evidence, CaseEvidence):
+        raise TypeError("evidence must be CaseEvidence")
+    if not isinstance(gates, GateSet):
+        if isinstance(gates, Mapping):
+            gates = GateSet.from_mapping(gates)
+        else:
+            raise TypeError("gates must be GateSet or a gate mapping")
+
+    failures = []
+    if evidence.bag is None:
+        _append_once(failures, "missing_bag")
+    else:
+        for failure in _audit_bag(evidence.bag, gates.required_topics):
+            _append_once(failures, failure)
+    if evidence.graph is None:
+        _append_once(failures, "missing_graph")
+    else:
+        for failure in _audit_graph(evidence.graph):
+            _append_once(failures, failure)
+    if evidence.metrics is None:
+        _append_once(failures, "missing_metrics")
+    else:
+        for failure in _audit_metrics(evidence.metrics):
+            _append_once(failures, failure)
+    if evidence.vehicle_contract is None:
+        _append_once(failures, "missing_vehicle_contract")
+    elif (
+        not isinstance(evidence.vehicle_contract, VehicleContract)
+        or evidence.vehicle_contract != _canonical_vehicle_contract()
+    ):
+        _append_once(failures, "vehicle_contract_mismatch")
+
+    results = tuple(
+        _evaluate_metric_gate(evidence.metrics, gate) for gate in gates.metric_gates
+    )
+    for result in results:
+        if not result.passed:
+            _append_once(failures, result.name)
+    return Verdict(
+        passed=not failures,
+        failed_gates=tuple(failures),
+        results=results,
+        method=gates.method,
+    )
+
+
+def _atomic_write(path, payload):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    descriptor, temporary_name = tempfile.mkstemp(
+        prefix=".{}-".format(path.name), suffix=".tmp", dir=str(path.parent)
+    )
+    try:
+        with os.fdopen(descriptor, "wb") as stream:
+            stream.write(payload)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temporary_name, str(path))
+    except Exception:
+        try:
+            os.unlink(temporary_name)
+        except FileNotFoundError:
+            pass
+        raise
+
+
+def _csv_payload(metrics):
+    values = metrics.to_dict()
+    field_names = sorted(values)
+    stream = io.StringIO(newline="")
+    writer = csv.DictWriter(stream, fieldnames=field_names, lineterminator="\n")
+    writer.writeheader()
+    writer.writerow(
+        {name: "" if values[name] is None else values[name] for name in field_names}
+    )
+    return stream.getvalue().encode("utf-8")
+
+
+def _markdown_payload(verdict):
+    lines = [
+        "# Verdict: {}".format("PASS" if verdict.passed else "FAIL"),
+        "",
+        "Method: `{}`".format(verdict.method),
+        "",
+        "| Gate | Value | Result | Reason |",
+        "| --- | ---: | :---: | --- |",
+    ]
+    for result in verdict.results:
+        value = "unavailable" if result.value is None else repr(result.value)
+        lines.append(
+            "| {} | {} | {} | {} |".format(
+                result.name,
+                value,
+                "PASS" if result.passed else "FAIL",
+                result.reason,
+            )
+        )
+    if verdict.failed_gates:
+        lines.extend(
+            [
+                "",
+                "Failed gates: {}".format(
+                    ", ".join("`{}`".format(name) for name in verdict.failed_gates)
+                ),
+            ]
+        )
+    return ("\n".join(lines) + "\n").encode("utf-8")
+
+
+def write_case_outputs(output_directory, metrics, verdict):
+    """Atomically render deterministic JSON, CSV, and Markdown evidence."""
+
+    if not isinstance(metrics, CaseMetrics):
+        raise TypeError("metrics must be CaseMetrics")
+    if not isinstance(verdict, Verdict):
+        raise TypeError("verdict must be Verdict")
+    output_directory = Path(output_directory)
+    paths = {
+        "metrics_json": output_directory / "metrics.json",
+        "metrics_csv": output_directory / "metrics.csv",
+        "verdict_markdown": output_directory / "verdict.md",
+    }
+    json_payload = (
+        json.dumps(
+            metrics.to_dict(),
+            allow_nan=False,
+            indent=2,
+            sort_keys=True,
+            separators=(",", ": "),
+        )
+        + "\n"
+    ).encode("utf-8")
+    _atomic_write(paths["metrics_json"], json_payload)
+    _atomic_write(paths["metrics_csv"], _csv_payload(metrics))
+    _atomic_write(paths["verdict_markdown"], _markdown_payload(verdict))
+    return paths
+
+
+__all__ = (
+    "CaseEvidence",
+    "GateResult",
+    "GateSet",
+    "MetricGate",
+    "Verdict",
+    "evaluate_case",
+    "write_case_outputs",
+)
