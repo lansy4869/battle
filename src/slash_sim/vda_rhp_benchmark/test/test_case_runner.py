@@ -248,16 +248,18 @@ def post_guard_evidence_sleeper(clock, events, guard_generations):
         ):
             return
         try:
-            status_generation, graph_generation = next(pending)
+            sample = next(pending)
         except StopIteration:
             return
+        status_generation, graph_generation = sample[:2]
+        ready, graph_safe = sample[2:] if len(sample) == 4 else (True, True)
         append_monitor_event(
             events,
             "relay_guard_evidence",
             status_generation=status_generation,
             graph_generation=graph_generation,
-            ready=True,
-            graph_safe=True,
+            ready=ready,
+            graph_safe=graph_safe,
         )
 
     return sleep_and_emit
@@ -1357,6 +1359,72 @@ def test_production_relay_guard_rejects_safe_backlog_followed_by_unsafe_state(
         event for event in events if event["event"] == "relay_guard_timeout"
     )
     assert timeout["streak"] == 0
+
+
+def test_production_relay_guard_resets_on_asymmetric_unsafe_graph_generation(
+    tmp_path,
+):
+    manifest = production_relay_manifest(startup_timeout_s=1.0)
+    target = result_directory(tmp_path / "results", manifest)
+    factory = FakeProcessFactory()
+    evidence = [
+        (1, 1, True, True),
+        (1, 2, True, False),
+        (2, 3, True, True),
+        (3, 4, True, True),
+        (4, 5, True, True),
+        (5, 6, True, True),
+    ]
+
+    def process_factory(argv, **kwargs):
+        process = factory(argv, **kwargs)
+        events = target / "events.jsonl"
+        if kwargs["name"] == "monitor":
+            append_ready_monitor_evidence(events)
+        elif kwargs["name"] == "recorder":
+            recording = target / "bag/recording"
+            recording.mkdir(parents=True)
+            (recording / "recording_0.db3").touch()
+        elif kwargs["name"] == "relay":
+            append_monitor_event(events, "relay_ready")
+        return process
+
+    clock = FakeClock()
+    sleep_and_emit = post_guard_evidence_sleeper(
+        clock, target / "events.jsonl", evidence
+    )
+
+    def reap_fixture(pgid, sig):
+        if sig == signal.SIGKILL:
+            mark_fake_process_killed(factory, pgid, sig)
+
+    runner = build_production_runner(
+        manifest,
+        tmp_path / "results",
+        ROOT,
+        process_factory=process_factory,
+        signal_process_group=reap_fixture,
+        clock=clock.now,
+        sleeper=sleep_and_emit,
+        provenance_collector=complete_provenance,
+        recorder_spec=auxiliary_spec("recorder"),
+        parent_environment={},
+    )
+    with pytest.raises(TimeoutError, match="relay readiness"):
+        runner.run()
+    assert "relay" not in [call["name"] for call in factory.calls]
+    events = [
+        json.loads(line)
+        for line in (target / "events.jsonl").read_text().splitlines()
+    ]
+    samples = [
+        event
+        for event in events
+        if event["event"] == "relay_guard_sample"
+        and event.get("status_generation") is not None
+    ]
+    assert [event["streak"] for event in samples] == [1, 0, 1, 2, 3, 4]
+    assert not any(event["event"] == "relay_guard_passed" for event in events)
 
 
 def test_production_relay_guard_accepts_five_distinct_evidence_generations(

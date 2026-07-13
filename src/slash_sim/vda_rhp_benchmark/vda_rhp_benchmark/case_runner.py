@@ -1248,6 +1248,8 @@ class CaseRunner:
         streak = 0
         status_generation = 0
         graph_generation = 0
+        last_seen_status_generation = 0
+        last_seen_graph_generation = 0
         if (
             self._relay_guard_evidence is not None
             and self._relay_guard_baseline is not None
@@ -1256,6 +1258,8 @@ class CaseRunner:
             if baseline is not None:
                 status_generation = baseline.status_generation
                 graph_generation = baseline.graph_generation
+                last_seen_status_generation = baseline.status_generation
+                last_seen_graph_generation = baseline.graph_generation
                 self._append_event(
                     "relay_guard_baseline",
                     ready=baseline.ready,
@@ -1275,17 +1279,44 @@ class CaseRunner:
                 evidence = self._relay_guard_evidence()
                 ready = evidence.ready if evidence is not None else False
                 graph_safe = evidence.graph_safe if evidence is not None else False
-                fresh = (
+                status_fresh = (
                     evidence is not None
+                    and evidence.status_generation > last_seen_status_generation
+                )
+                graph_fresh = (
+                    evidence is not None
+                    and evidence.graph_generation > last_seen_graph_generation
+                )
+                paired_fresh = (
+                    evidence is not None
+                    and status_fresh
+                    and graph_fresh
                     and evidence.status_generation > status_generation
                     and evidence.graph_generation > graph_generation
                 )
-                if fresh:
+                unsafe_status = status_fresh and not ready
+                unsafe_graph = graph_fresh and not graph_safe
+                graph_without_fresh_readiness = graph_fresh and not status_fresh
+                if (
+                    unsafe_status
+                    or unsafe_graph
+                    or graph_without_fresh_readiness
+                ):
+                    streak = 0
+                elif paired_fresh and ready and graph_safe:
                     status_generation = evidence.status_generation
                     graph_generation = evidence.graph_generation
-                    streak = streak + 1 if ready and graph_safe else 0
+                    streak += 1
+                if status_fresh:
+                    last_seen_status_generation = evidence.status_generation
+                if graph_fresh:
+                    last_seen_graph_generation = evidence.graph_generation
                 details = {
-                    "fresh": fresh,
+                    "fresh": paired_fresh,
+                    "status_fresh": status_fresh,
+                    "graph_fresh": graph_fresh,
+                    "unsafe_status": unsafe_status,
+                    "unsafe_graph": unsafe_graph,
                     "status_generation": (
                         evidence.status_generation if evidence is not None else None
                     ),
