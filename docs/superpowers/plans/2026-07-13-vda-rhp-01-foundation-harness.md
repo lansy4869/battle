@@ -663,7 +663,7 @@ Import `math`, export all model names in the core `__init__.py`, and declare onl
 
 Create the empty ROS adapter package with dependencies on `rclpy`, `vda_rhp_core`, `vda_rhp_msgs`, `ackermann_msgs`, `nav_msgs`, and `sensor_msgs`. Install `config/vehicle.yaml` through `setup.py`. Register no planner executable until Plan 02.
 
-Add `__post_init__` validation to every aggregate model: finite/non-negative horizon, clearance, cost, reference stamp, speed, steering, and yaw rate; non-empty trajectory frame; paired left/right lengths; strictly increasing matching station values; non-negative history/tier/candidate counts; and `candidate_feasible <= candidate_total`. Add `test_package_boundary.py` to assert the Phase-1 adapter package has no console script and that the dependency direction is `vda_rhp_planner -> vda_rhp_core`, never the reverse.
+Add `__post_init__` validation to every aggregate model: finite/non-negative horizon, clearance, cost, reference stamp, and speed; finite signed steering and yaw rate; non-empty trajectory frame; paired left/right lengths; strictly increasing matching station values; non-negative history/tier/candidate counts; and `candidate_feasible <= candidate_total`. Add `test_package_boundary.py` to assert the Phase-1 adapter package has no console script and that the dependency direction is `vda_rhp_planner -> vda_rhp_core`, never the reverse.
 
 Freeze this initial simulation vehicle contract in `vehicle.yaml` and require a `source` and `validation_status` alongside each group:
 
