@@ -576,6 +576,15 @@ class MonitorEvidence:
             return None
         return self._relay_guard_evidence.pop(0)
 
+    def begin_relay_guard(self) -> Optional[RelayGuardEvidence]:
+        """Discard pre-guard samples while retaining their newest state."""
+        self._refresh()
+        if not self._relay_guard_evidence:
+            return None
+        baseline = self._relay_guard_evidence[-1]
+        self._relay_guard_evidence.clear()
+        return baseline
+
     def simulator_ready(self) -> bool:
         self._refresh()
         return (
@@ -841,6 +850,9 @@ class CaseRunner:
         monitor_spec: Optional[ProcessSpec] = None,
         sample_period_s: float = 0.1,
         parent_environment: Optional[Mapping[str, str]] = None,
+        relay_guard_baseline: Optional[
+            Callable[[], Optional[RelayGuardEvidence]]
+        ] = None,
     ) -> None:
         if not isinstance(sample_period_s, (int, float)) or isinstance(
             sample_period_s, bool
@@ -849,6 +861,10 @@ class CaseRunner:
         resolved_sample_period = float(sample_period_s)
         if not math.isfinite(resolved_sample_period) or resolved_sample_period <= 0.0:
             raise ValueError("sample_period_s must be finite and positive")
+        if (relay_guard_evidence is None) != (relay_guard_baseline is None):
+            raise ValueError(
+                "relay guard evidence and guard-entry baseline must be configured together"
+            )
         self.manifest = manifest
         self.results_root = Path(results_root).expanduser().resolve()
         self.repository_root = Path(repository_root).expanduser().resolve()
@@ -860,6 +876,7 @@ class CaseRunner:
         self._readiness_predicate = readiness_predicate
         self._graph_predicate = graph_predicate
         self._relay_guard_evidence = relay_guard_evidence
+        self._relay_guard_baseline = relay_guard_baseline
         self._provenance_collector = provenance_collector or self._collect_provenance
         self._sample_period_s = resolved_sample_period
         inherited_environment = (
@@ -1231,6 +1248,21 @@ class CaseRunner:
         streak = 0
         status_generation = 0
         graph_generation = 0
+        if (
+            self._relay_guard_evidence is not None
+            and self._relay_guard_baseline is not None
+        ):
+            baseline = self._relay_guard_baseline()
+            if baseline is not None:
+                status_generation = baseline.status_generation
+                graph_generation = baseline.graph_generation
+                self._append_event(
+                    "relay_guard_baseline",
+                    ready=baseline.ready,
+                    graph_safe=baseline.graph_safe,
+                    status_generation=status_generation,
+                    graph_generation=graph_generation,
+                )
         while streak < 5:
             self._check_required_processes()
             self._observe_collision()
@@ -1618,6 +1650,7 @@ def build_production_runner(
         "readiness_predicate",
         "graph_predicate",
         "relay_guard_evidence",
+        "relay_guard_baseline",
         "collision_predicate",
         "startup_probe",
     }
@@ -1638,6 +1671,7 @@ def build_production_runner(
         readiness_predicate=evidence.relay_guard_ready,
         graph_predicate=evidence.graph_safe,
         relay_guard_evidence=evidence.next_relay_guard_evidence,
+        relay_guard_baseline=evidence.begin_relay_guard,
         collision_predicate=evidence.collision_observed,
         startup_probe=ProductionStartupProbe(evidence),
         **case_runner_options

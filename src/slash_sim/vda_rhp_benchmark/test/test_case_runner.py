@@ -237,6 +237,32 @@ def append_ready_monitor_evidence(events, guard_generations=()):
         )
 
 
+def post_guard_evidence_sleeper(clock, events, guard_generations):
+    pending = iter(guard_generations)
+
+    def sleep_and_emit(duration):
+        clock.sleep(duration)
+        if not events.is_file() or not any(
+            json.loads(line).get("event") == "relay_guard_sample"
+            for line in events.read_text().splitlines()
+        ):
+            return
+        try:
+            status_generation, graph_generation = next(pending)
+        except StopIteration:
+            return
+        append_monitor_event(
+            events,
+            "relay_guard_evidence",
+            status_generation=status_generation,
+            graph_generation=graph_generation,
+            ready=True,
+            graph_safe=True,
+        )
+
+    return sleep_and_emit
+
+
 def auxiliary_spec(name, role="infrastructure", timeout=0.2):
     if name == "recorder":
         argv = ["ros2", "bag", "record", "-o", "/tmp/test-bag", "/scan"]
@@ -1265,19 +1291,28 @@ def test_production_relay_guard_does_not_reuse_one_latched_evidence_generation(
     assert "relay" not in [call["name"] for call in factory.calls]
 
 
-def test_production_relay_guard_accepts_five_distinct_evidence_generations(
+def test_production_relay_guard_rejects_safe_backlog_followed_by_unsafe_state(
     tmp_path,
 ):
     manifest = production_relay_manifest(startup_timeout_s=0.5)
     target = result_directory(tmp_path / "results", manifest)
     factory = FakeProcessFactory()
-    generations = [(value, value) for value in range(1, 6)]
 
     def process_factory(argv, **kwargs):
         process = factory(argv, **kwargs)
         events = target / "events.jsonl"
         if kwargs["name"] == "monitor":
-            append_ready_monitor_evidence(events, generations)
+            append_ready_monitor_evidence(
+                events, [(value, value) for value in range(1, 6)]
+            )
+            append_monitor_event(
+                events,
+                "relay_guard_evidence",
+                status_generation=6,
+                graph_generation=6,
+                ready=False,
+                graph_safe=False,
+            )
         elif kwargs["name"] == "recorder":
             recording = target / "bag/recording"
             recording.mkdir(parents=True)
@@ -1300,6 +1335,68 @@ def test_production_relay_guard_accepts_five_distinct_evidence_generations(
         signal_process_group=reap_fixture,
         clock=clock.now,
         sleeper=clock.sleep,
+        provenance_collector=complete_provenance,
+        recorder_spec=auxiliary_spec("recorder"),
+        parent_environment={},
+    )
+    with pytest.raises(TimeoutError, match="relay readiness"):
+        runner.run()
+    assert "relay" not in [call["name"] for call in factory.calls]
+    events = [
+        json.loads(line)
+        for line in (target / "events.jsonl").read_text().splitlines()
+    ]
+    baseline = next(
+        event for event in events if event["event"] == "relay_guard_baseline"
+    )
+    assert baseline["ready"] is False
+    assert baseline["graph_safe"] is False
+    assert (baseline["status_generation"], baseline["graph_generation"]) == (6, 6)
+    assert not any(event["event"] == "relay_guard_passed" for event in events)
+    timeout = next(
+        event for event in events if event["event"] == "relay_guard_timeout"
+    )
+    assert timeout["streak"] == 0
+
+
+def test_production_relay_guard_accepts_five_distinct_evidence_generations(
+    tmp_path,
+):
+    manifest = production_relay_manifest(startup_timeout_s=0.5)
+    target = result_directory(tmp_path / "results", manifest)
+    factory = FakeProcessFactory()
+    generations = [(value, value) for value in range(1, 6)]
+
+    def process_factory(argv, **kwargs):
+        process = factory(argv, **kwargs)
+        events = target / "events.jsonl"
+        if kwargs["name"] == "monitor":
+            append_ready_monitor_evidence(events)
+        elif kwargs["name"] == "recorder":
+            recording = target / "bag/recording"
+            recording.mkdir(parents=True)
+            (recording / "recording_0.db3").touch()
+        elif kwargs["name"] == "relay":
+            append_monitor_event(events, "relay_ready")
+        return process
+
+    clock = FakeClock()
+    sleep_and_emit = post_guard_evidence_sleeper(
+        clock, target / "events.jsonl", generations
+    )
+
+    def reap_fixture(pgid, sig):
+        if sig == signal.SIGKILL:
+            mark_fake_process_killed(factory, pgid, sig)
+
+    runner = build_production_runner(
+        manifest,
+        tmp_path / "results",
+        ROOT,
+        process_factory=process_factory,
+        signal_process_group=reap_fixture,
+        clock=clock.now,
+        sleeper=sleep_and_emit,
         provenance_collector=complete_provenance,
         recorder_spec=auxiliary_spec("recorder"),
         parent_environment={},
@@ -1350,9 +1447,7 @@ def test_production_relay_is_manifest_owned_and_gets_case_event_channel(tmp_path
         process = factory(argv, **kwargs)
         events = target / "events.jsonl"
         if kwargs["name"] == "monitor":
-            append_ready_monitor_evidence(
-                events, [(value, value) for value in range(1, 6)]
-            )
+            append_ready_monitor_evidence(events)
         elif kwargs["name"] == "recorder":
             recording = target / "bag/recording"
             recording.mkdir(parents=True)
@@ -1363,6 +1458,11 @@ def test_production_relay_is_manifest_owned_and_gets_case_event_channel(tmp_path
         return process
 
     clock = FakeClock()
+    sleep_and_emit = post_guard_evidence_sleeper(
+        clock,
+        target / "events.jsonl",
+        [(value, value) for value in range(1, 6)],
+    )
 
     def reap_relay_fixture(pgid, sig):
         if sig == signal.SIGKILL:
@@ -1375,7 +1475,7 @@ def test_production_relay_is_manifest_owned_and_gets_case_event_channel(tmp_path
         process_factory=process_factory,
         signal_process_group=reap_relay_fixture,
         clock=clock.now,
-        sleeper=clock.sleep,
+        sleeper=sleep_and_emit,
         provenance_collector=complete_provenance,
         recorder_spec=auxiliary_spec("recorder"),
         parent_environment={},
@@ -1573,6 +1673,15 @@ def test_relay_enabled_fails_closed_without_supplied_guard_predicates(tmp_path):
             recorder_spec=auxiliary_spec("recorder"),
             monitor_spec=auxiliary_spec("monitor", "evaluator"),
             parent_environment={},
+        )
+
+
+def test_relay_guard_generation_reader_requires_guard_entry_baseline(tmp_path):
+    with pytest.raises(ValueError, match="baseline"):
+        make_runner(
+            tmp_path,
+            manifest=manifest_with_relay(),
+            relay_guard_evidence=lambda: None,
         )
 
 
