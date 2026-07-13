@@ -1,0 +1,1888 @@
+"""Owned-process lifecycle runner for one isolated benchmark case."""
+
+import argparse
+from dataclasses import dataclass
+import fcntl
+import hashlib
+import importlib.util
+import json
+import math
+import os
+from pathlib import Path
+import platform
+import re
+import shlex
+import signal
+import subprocess
+import sys
+import time
+from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
+
+import yaml
+
+from .manifest import (
+    CaseManifest,
+    HostRunOptions,
+    ProcessSpec,
+    contains_credential_url,
+    ros_parameters,
+    sanitize_credential_urls,
+    safe_environment_evidence,
+    split_and_validate_ros_arguments,
+    validate_process_payload,
+)
+
+
+ARTIFACT_NAMES = frozenset(
+    {
+        "manifest.yaml",
+        "commands.sh",
+        "params.yaml",
+        "graph.json",
+        "processes.json",
+        "events.jsonl",
+        "bag",
+        "stdout.log",
+        "stderr.log",
+        "metrics.json",
+        "metrics.csv",
+        "verdict.md",
+    }
+)
+REQUIRED_PROVENANCE = frozenset(
+    {
+        "repository_commit",
+        "dirty_diff_sha256",
+        "host",
+        "kernel",
+        "python_package_lock",
+        "f1tenth_gym_path",
+        "f1tenth_gym_commit",
+        "track_sha256",
+        "track_assets",
+        "cpu_governor",
+    }
+)
+_EXTERNAL_COLLISION_EVENT = "experiment_collision_observed"
+
+
+class RequiredProcessExited(RuntimeError):
+    """Raised as soon as a required owned child exits unexpectedly."""
+
+
+class RunnerTermination(RuntimeError):
+    """Controlled unwind requested by a host termination signal."""
+
+    def __init__(self, signum: int) -> None:
+        super().__init__("runner received signal {}".format(signum))
+        self.signum = signum
+
+
+class CleanupIncomplete(RuntimeError):
+    """Raised when an owned process group cannot be proven absent."""
+
+    def __init__(self, pgids: Sequence[int]) -> None:
+        self.pgids = tuple(int(pgid) for pgid in pgids)
+        super().__init__(
+            "owned process groups remain after cleanup: {}".format(
+                ", ".join(str(pgid) for pgid in self.pgids)
+            )
+        )
+
+
+class _CollisionObserved(RuntimeError):
+    pass
+
+
+@dataclass(frozen=True)
+class CaseResult:
+    status: str
+    reason: str
+    result_path: Path
+
+
+@dataclass
+class _OwnedProcess:
+    spec: ProcessSpec
+    process: Any
+    pgid: int
+    record: Dict[str, Any]
+    group_absent: bool = False
+    signal_failed: bool = False
+
+
+def result_directory(results_root: Path, manifest: CaseManifest) -> Path:
+    """Return the stable case hierarchy without touching the filesystem."""
+    return (
+        Path(results_root)
+        / manifest.run_id
+        / manifest.method
+        / manifest.track
+        / "seed_{:03d}".format(manifest.seed)
+    )
+
+
+def _default_process_factory(argv: Sequence[str], name: str, **kwargs: Any) -> Any:
+    del name
+    return subprocess.Popen(argv, **kwargs)
+
+
+def _command_output(argv: Sequence[str], cwd: Optional[Path] = None) -> str:
+    try:
+        completed = subprocess.run(
+            list(argv),
+            cwd=str(cwd) if cwd is not None else None,
+            check=False,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            universal_newlines=True,
+        )
+    except (OSError, ValueError):
+        return ""
+    if completed.returncode != 0:
+        return ""
+    return completed.stdout.strip()
+
+
+def sanitize_package_lock(lines: Sequence[str]) -> List[str]:
+    """Redact URL user-info from reproducibility evidence deterministically."""
+    sanitized = []
+    for line in lines:
+        if not isinstance(line, str):
+            raise TypeError("python package lock entries must be strings")
+        sanitized.append(sanitize_credential_urls(line))
+    return sanitized
+
+
+def _sha256_file(path: Optional[Path]) -> str:
+    if path is None or not path.is_file():
+        return "UNAVAILABLE"
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        while True:
+            block = stream.read(1024 * 1024)
+            if not block:
+                break
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def _git_bytes(repository_root: Path, arguments: Sequence[str]) -> bytes:
+    try:
+        completed = subprocess.run(
+            ["git", "-C", str(repository_root)] + list(arguments),
+            check=False,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+        )
+    except OSError as error:
+        raise RuntimeError("cannot inspect repository: {}".format(error))
+    if completed.returncode != 0:
+        raise RuntimeError(
+            "git {} failed: {}".format(
+                " ".join(arguments),
+                completed.stderr.decode("utf-8", errors="replace").strip(),
+            )
+        )
+    return completed.stdout
+
+
+def discover_repository_root(start: Path) -> Path:
+    """Resolve the Git top-level independently of the caller's CWD."""
+    output = _git_bytes(Path(start).resolve(), ("rev-parse", "--show-toplevel"))
+    value = output.decode("utf-8", errors="strict").strip()
+    if not value:
+        raise RuntimeError("git repository root is empty")
+    return Path(value).resolve()
+
+
+def resolve_module_origin(
+    module_name: str,
+    finder: Callable[[str], Any] = importlib.util.find_spec,
+) -> str:
+    """Return one canonical module-origin identity for runner and wrapper hints."""
+    try:
+        spec = finder(module_name)
+    except (ImportError, ValueError):
+        return "UNAVAILABLE"
+    origin = getattr(spec, "origin", None)
+    if not origin:
+        return "UNAVAILABLE"
+    return str(Path(origin).expanduser().resolve())
+
+
+def repository_dirty_sha256(repository_root: Path) -> str:
+    """Hash tracked, staged, deleted, and untracked repository state and content."""
+    root = Path(repository_root).resolve()
+    status = _git_bytes(root, ("status", "--porcelain=v1", "-z", "--untracked-files=all"))
+    tracked_diff = _git_bytes(root, ("diff", "--binary", "HEAD"))
+    staged_diff = _git_bytes(root, ("diff", "--binary", "--cached", "HEAD"))
+    untracked = _git_bytes(
+        root, ("ls-files", "--others", "--exclude-standard", "-z")
+    ).split(b"\0")
+
+    digest = hashlib.sha256()
+    for label, value in (
+        (b"status", status),
+        (b"tracked", tracked_diff),
+        (b"staged", staged_diff),
+    ):
+        digest.update(label + b"\0" + str(len(value)).encode("ascii") + b"\0")
+        digest.update(value)
+    for encoded_path in sorted(item for item in untracked if item):
+        relative_path = Path(os.fsdecode(encoded_path))
+        path = root / relative_path
+        digest.update(b"untracked\0" + encoded_path + b"\0")
+        if path.is_symlink():
+            digest.update(b"symlink\0" + os.fsencode(os.readlink(str(path))))
+        elif path.is_file():
+            with path.open("rb") as stream:
+                while True:
+                    block = stream.read(1024 * 1024)
+                    if not block:
+                        break
+                    digest.update(block)
+        else:
+            digest.update(b"non-file")
+        digest.update(b"\0")
+    return digest.hexdigest()
+
+
+def _append_framed_event(events_path: Path, payload_data: Mapping[str, Any]) -> None:
+    payload = (json.dumps(dict(payload_data), sort_keys=True) + "\n").encode("utf-8")
+    descriptor = os.open(str(events_path), os.O_WRONLY | os.O_APPEND)
+    try:
+        fcntl.flock(descriptor, fcntl.LOCK_EX)
+        offset = 0
+        while offset < len(payload):
+            written = os.write(descriptor, payload[offset:])
+            if written <= 0:
+                raise OSError("event append made no progress")
+            offset += written
+        os.fsync(descriptor)
+    finally:
+        try:
+            fcntl.flock(descriptor, fcntl.LOCK_UN)
+        finally:
+            os.close(descriptor)
+
+
+def append_monitor_event(events_path: Path, event: str, **details: Any) -> None:
+    """Atomically and durably append one event emitted by a monitor child."""
+    payload_data = {
+        "event": str(event),
+        "source": "experiment_status_monitor",
+        "time_s": float(details.pop("time_s", time.monotonic())),
+    }
+    payload_data.update(details)
+    _append_framed_event(events_path, payload_data)
+
+
+def append_external_collision_event(events_path: Path, time_s: float) -> None:
+    """Atomically append the collision marker emitted by the ROS monitor child."""
+    append_monitor_event(
+        events_path,
+        _EXTERNAL_COLLISION_EVENT,
+        time_s=float(time_s),
+    )
+
+
+class EventCollisionPredicate:
+    """Latch a collision from append-only monitor events without rewriting state."""
+
+    def __init__(self, events_path: Path) -> None:
+        self._events_path = Path(events_path)
+        self._offset = 0
+        self._partial = b""
+        self._latched = False
+
+    def __call__(self) -> bool:
+        if self._latched:
+            return True
+        if not self._events_path.is_file():
+            return False
+        with self._events_path.open("rb") as stream:
+            stream.seek(self._offset)
+            chunk = stream.read()
+            self._offset += len(chunk)
+        frames = self._partial + chunk
+        lines = frames.split(b"\n")
+        self._partial = lines.pop()
+        for line in lines:
+            if not line:
+                continue
+            try:
+                event = json.loads(line.decode("utf-8"))
+            except (UnicodeDecodeError, json.JSONDecodeError):
+                continue
+            if event.get("event") == _EXTERNAL_COLLISION_EVENT:
+                self._latched = True
+        return self._latched
+
+
+class StatusTransitionFilter:
+    """Retain the first status ACK and only safety-relevant transitions."""
+
+    def __init__(self) -> None:
+        self._previous: Optional[Tuple[bool, int, int]] = None
+
+    def observe(
+        self,
+        collision: bool,
+        collision_count: int,
+        reset_count: int,
+        sim_step: int,
+        sim_time_s: float,
+        wall_elapsed_s: float,
+        real_time_factor: float,
+    ) -> Optional[Dict[str, Any]]:
+        current = (bool(collision), int(collision_count), int(reset_count))
+        if min(current[1:]) < 0:
+            raise ValueError("status counters must be non-negative")
+        if not isinstance(sim_step, int) or isinstance(sim_step, bool) or sim_step < 0:
+            raise ValueError("status sim_step must be a non-negative integer")
+        timing = (
+            float(sim_time_s),
+            float(wall_elapsed_s),
+            float(real_time_factor),
+        )
+        if not all(math.isfinite(value) and value >= 0.0 for value in timing):
+            raise ValueError("status timing values must be finite and non-negative")
+        if self._previous == current:
+            return None
+        first = self._previous is None
+        self._previous = current
+        return {
+            "collision": current[0],
+            "collision_count": current[1],
+            "reset_count": current[2],
+            "sim_step": int(sim_step),
+            "sim_time_s": timing[0],
+            "wall_elapsed_s": timing[1],
+            "real_time_factor": timing[2],
+            "first_valid_ack": first,
+        }
+
+
+class GraphTransitionFilter:
+    """Retain the first graph sample and subsequent state changes only."""
+
+    def __init__(self) -> None:
+        self._previous: Optional[Dict[str, bool]] = None
+
+    def observe(self, sample: Mapping[str, Any]) -> Optional[Dict[str, bool]]:
+        current = {str(key): value is True for key, value in sample.items()}
+        if self._previous == current:
+            return None
+        self._previous = dict(current)
+        return current
+
+
+class PrivateDriveRelayIO:
+    """Dependency-injected private-topic relay with observable readiness."""
+
+    def __init__(
+        self,
+        node: Any,
+        message_type: Any,
+        input_topic: str,
+        output_topic: str,
+        ready_callback: Callable[[], None],
+    ) -> None:
+        for name, topic in (
+            ("input_topic", input_topic),
+            ("output_topic", output_topic),
+        ):
+            if not isinstance(topic, str) or not topic.startswith("/") or topic == "/drive":
+                raise ValueError("{} must be a private absolute topic".format(name))
+        if input_topic == output_topic:
+            raise ValueError("relay input and output topics must differ")
+        if not callable(ready_callback):
+            raise TypeError("ready_callback must be callable")
+        self.publisher = node.create_publisher(message_type, output_topic, 10)
+        self.subscription = node.create_subscription(
+            message_type, input_topic, self.forward, 10
+        )
+        ready_callback()
+
+    def forward(self, message: Any) -> None:
+        self.publisher.publish(message)
+
+
+def controller_subscriptions_safe(topics: Sequence[str]) -> bool:
+    """Conservatively reject privileged or unknown controller data inputs."""
+    allowed_exact = {"/scan", "/odom", "/parameter_events"}
+    allowed_prefixes = ("/vda_rhp/",)
+    forbidden_fragments = (
+        "ground_truth",
+        "centerline",
+        "raceline",
+        "experiment_status",
+    )
+    for topic in topics:
+        if not isinstance(topic, str) or not topic.startswith("/"):
+            return False
+        if topic in ("/map", "/tf", "/tf_static", "/clock", "/drive"):
+            return False
+        if any(fragment in topic.lower() for fragment in forbidden_fragments):
+            return False
+        if topic not in allowed_exact and not topic.startswith(allowed_prefixes):
+            return False
+    return True
+
+
+class MonitorEvidence:
+    """Incrementally consume monitor evidence and expose fail-closed probes."""
+
+    def __init__(self, events_path: Path) -> None:
+        self._events_path = Path(events_path)
+        self._offset = 0
+        self._partial = b""
+        self._status_received = False
+        self._collision_latched = False
+        self._relay_ready = False
+        self._graph = {
+            "scan_publisher": False,
+            "odom_publisher": False,
+            "status_publisher": False,
+            "planner_output_publisher": False,
+            "forbidden_drive_publisher": True,
+            "controller_nodes_found": False,
+            "controller_subscription_safe": False,
+        }
+
+    def _refresh(self) -> None:
+        if not self._events_path.is_file():
+            return
+        with self._events_path.open("rb") as stream:
+            stream.seek(self._offset)
+            chunk = stream.read()
+            self._offset += len(chunk)
+        frames = self._partial + chunk
+        lines = frames.split(b"\n")
+        self._partial = lines.pop()
+        for line in lines:
+            if not line:
+                continue
+            try:
+                event = json.loads(line.decode("utf-8"))
+            except (UnicodeDecodeError, json.JSONDecodeError):
+                continue
+            kind = event.get("event")
+            if kind == "experiment_status_sample":
+                timing = (
+                    event.get("sim_time_s"),
+                    event.get("wall_elapsed_s"),
+                    event.get("real_time_factor"),
+                )
+                counters = (
+                    event.get("collision_count"),
+                    event.get("reset_count"),
+                    event.get("sim_step"),
+                )
+                if (
+                    not isinstance(event.get("collision"), bool)
+                    or not all(
+                        isinstance(value, int)
+                        and not isinstance(value, bool)
+                        and value >= 0
+                        for value in counters
+                    )
+                    or not all(
+                        isinstance(value, (int, float))
+                        and not isinstance(value, bool)
+                        and math.isfinite(float(value))
+                        and float(value) >= 0.0
+                        for value in timing
+                    )
+                ):
+                    continue
+                self._status_received = True
+                collision_count = event["collision_count"]
+                reset_count = event["reset_count"]
+                if (
+                    event.get("collision") is True
+                    or isinstance(collision_count, int) and collision_count > 0
+                    or isinstance(reset_count, int) and reset_count > 0
+                ):
+                    self._collision_latched = True
+            elif kind == _EXTERNAL_COLLISION_EVENT:
+                self._collision_latched = True
+            elif kind == "experiment_graph_sample":
+                for key in self._graph:
+                    self._graph[key] = event.get(key) is True
+            elif kind == "relay_ready":
+                self._relay_ready = True
+
+    def status_received(self) -> bool:
+        self._refresh()
+        return self._status_received
+
+    def collision_observed(self) -> bool:
+        self._refresh()
+        return self._collision_latched
+
+    def relay_guard_ready(self) -> bool:
+        self._refresh()
+        return self._status_received
+
+    def simulator_ready(self) -> bool:
+        self._refresh()
+        return (
+            self._status_received
+            and self._graph["scan_publisher"]
+            and self._graph["odom_publisher"]
+            and self._graph["status_publisher"]
+        )
+
+    def controller_ready(self) -> bool:
+        self._refresh()
+        return (
+            self._graph["planner_output_publisher"]
+            and self._graph["controller_nodes_found"]
+            and self._graph["controller_subscription_safe"]
+        )
+
+    def graph_safe(self) -> bool:
+        self._refresh()
+        return (
+            self._graph["scan_publisher"]
+            and self._graph["odom_publisher"]
+            and self._graph["status_publisher"]
+            and self._graph["planner_output_publisher"]
+            and self._graph["controller_nodes_found"]
+            and self._graph["controller_subscription_safe"]
+            and not self._graph["forbidden_drive_publisher"]
+        )
+
+    def relay_ready(self) -> bool:
+        self._refresh()
+        return self._relay_ready
+
+
+class ProductionStartupProbe:
+    """Map each lifecycle role to observable runtime evidence."""
+
+    def __init__(self, evidence: MonitorEvidence) -> None:
+        self._evidence = evidence
+
+    def __call__(self, spec: ProcessSpec, case_directory: Path) -> bool:
+        if spec.role == "simulator":
+            return self._evidence.simulator_ready()
+        if spec.role == "controller":
+            return self._evidence.controller_ready()
+        if spec.role == "evaluator" and spec.name == "monitor":
+            return self._evidence.status_received()
+        if spec.role == "infrastructure" and spec.name == "recorder":
+            recording = Path(case_directory) / "bag/recording"
+            return any(
+                path.is_file()
+                for pattern in ("metadata.yaml", "*.db3", "*.mcap")
+                for path in recording.glob(pattern)
+            )
+        if spec.role == "relay":
+            return self._evidence.relay_ready()
+        return False
+
+
+def _validate_provenance(provenance: Mapping[str, Any]) -> None:
+    missing = REQUIRED_PROVENANCE - set(provenance)
+    if missing:
+        raise ValueError(
+            "provenance collector omitted required keys: {}".format(sorted(missing))
+        )
+    for key in (
+        "repository_commit",
+        "dirty_diff_sha256",
+        "host",
+        "kernel",
+        "f1tenth_gym_path",
+        "f1tenth_gym_commit",
+        "track_sha256",
+        "cpu_governor",
+    ):
+        value = provenance[key]
+        if not isinstance(value, str) or not value.strip() or value == "UNAVAILABLE":
+            raise ValueError("{} provenance is unavailable".format(key))
+    if not re.fullmatch(r"[0-9a-fA-F]{40}|[0-9a-fA-F]{64}", provenance["repository_commit"]):
+        raise ValueError("repository_commit provenance must be a Git digest")
+    if not re.fullmatch(r"[0-9a-fA-F]{64}", provenance["dirty_diff_sha256"]):
+        raise ValueError("dirty_diff_sha256 provenance must be a SHA256 digest")
+    package_lock = provenance["python_package_lock"]
+    if (
+        not isinstance(package_lock, (list, tuple))
+        or not package_lock
+        or not all(isinstance(item, str) and item for item in package_lock)
+    ):
+        raise ValueError("python_package_lock provenance must be a non-empty list")
+    if any(contains_credential_url(item) for item in package_lock):
+        raise ValueError(
+            "python_package_lock provenance contains a credential-bearing URL"
+        )
+    if contains_credential_url(provenance["f1tenth_gym_path"]):
+        raise ValueError(
+            "f1tenth_gym_path provenance contains a credential-bearing URL"
+        )
+    if not re.fullmatch(r"[0-9a-fA-F]{40}|[0-9a-fA-F]{64}", provenance["f1tenth_gym_commit"]):
+        raise ValueError("f1tenth_gym_commit provenance must be a Git digest")
+    track_hash = provenance["track_sha256"]
+    if not re.fullmatch(r"[0-9a-fA-F]{64}", track_hash):
+        raise ValueError("track_sha256 provenance must be a SHA256 digest")
+    track_assets = provenance["track_assets"]
+    if not isinstance(track_assets, Mapping) or set(track_assets) != {
+        "map_yaml",
+        "map_image",
+        "centerline_csv",
+    }:
+        raise ValueError("track_assets provenance must contain every track asset")
+    for name, record in track_assets.items():
+        if (
+            not isinstance(record, Mapping)
+            or not isinstance(record.get("path"), str)
+            or not record["path"]
+            or not isinstance(record.get("sha256"), str)
+            or re.fullmatch(r"[0-9a-fA-F]{64}", record["sha256"]) is None
+        ):
+            raise ValueError("track_assets provenance is invalid for {}".format(name))
+        if contains_credential_url(record["path"]):
+            raise ValueError(
+                "track_assets provenance contains a credential-bearing URL"
+            )
+
+
+def collect_cpu_governor(cpu_root: Path = Path("/sys/devices/system/cpu")) -> str:
+    """Capture every Linux CPU policy governor in deterministic order."""
+    root = Path(cpu_root)
+    paths = set(root.glob("cpu[0-9]*/cpufreq/scaling_governor"))
+    paths.update(root.glob("cpufreq/policy*/scaling_governor"))
+    values = []
+    for path in sorted(paths):
+        try:
+            governor = path.read_text(encoding="utf-8").strip()
+        except OSError:
+            continue
+        if governor:
+            relative_parts = path.relative_to(root).parts
+            label = (
+                relative_parts[0]
+                if relative_parts[0].startswith("cpu")
+                and relative_parts[0] != "cpufreq"
+                else relative_parts[1]
+            )
+            values.append("{}={}".format(label, governor))
+    return ",".join(values) if values else "UNAVAILABLE"
+
+
+def collect_track_assets(extra: Mapping[str, Any]) -> Tuple[Dict[str, Any], str]:
+    """Hash the map metadata, referenced image, and committed centerline."""
+    map_base = extra.get("map_base")
+    centerline_value = extra.get("centerline_csv")
+    if not isinstance(map_base, str) or not map_base:
+        raise ValueError("map image/YAML track asset base is unavailable")
+    if not isinstance(centerline_value, str) or not centerline_value:
+        raise ValueError("centerline track asset is unavailable")
+    map_yaml = Path(map_base + ".yaml").resolve()
+    if not map_yaml.is_file():
+        raise ValueError("map image/YAML track asset is unavailable: {}".format(map_yaml))
+    try:
+        metadata = yaml.safe_load(map_yaml.read_text(encoding="utf-8"))
+    except (OSError, yaml.YAMLError) as error:
+        raise ValueError("map YAML track asset is invalid: {}".format(error))
+    image_value = metadata.get("image") if isinstance(metadata, Mapping) else None
+    if not isinstance(image_value, str) or not image_value:
+        raise ValueError("map image track asset reference is unavailable")
+    map_image = Path(image_value)
+    if not map_image.is_absolute():
+        map_image = map_yaml.parent / map_image
+    map_image = map_image.resolve()
+    centerline = Path(centerline_value).resolve()
+    for label, path in (("map image", map_image), ("centerline", centerline)):
+        if not path.is_file():
+            raise ValueError("{} track asset is unavailable: {}".format(label, path))
+    assets = {}
+    for label, path in (
+        ("map_yaml", map_yaml),
+        ("map_image", map_image),
+        ("centerline_csv", centerline),
+    ):
+        assets[label] = {"path": str(path), "sha256": _sha256_file(path)}
+    content_hashes = {
+        label: record["sha256"] for label, record in assets.items()
+    }
+    canonical = json.dumps(
+        content_hashes, sort_keys=True, separators=(",", ":")
+    ).encode("utf-8")
+    return assets, hashlib.sha256(canonical).hexdigest()
+
+
+def validate_provenance_hints(
+    provenance: Mapping[str, Any], environment: Mapping[str, str]
+) -> None:
+    """Treat wrapper exports as assertions, never as provenance authorities."""
+    hint_mapping = {
+        "VDA_RHP_REPOSITORY_COMMIT": "repository_commit",
+        "VDA_RHP_DIRTY_DIFF_SHA256": "dirty_diff_sha256",
+        "VDA_RHP_HOST_OS": "host",
+        "VDA_RHP_KERNEL": "kernel",
+        "VDA_RHP_F1TENTH_GYM_PATH": "f1tenth_gym_path",
+        "VDA_RHP_F1TENTH_GYM_COMMIT": "f1tenth_gym_commit",
+        "VDA_RHP_TRACK_SHA256": "track_sha256",
+        "VDA_RHP_CPU_GOVERNOR": "cpu_governor",
+    }
+    for environment_name, provenance_name in hint_mapping.items():
+        hint = environment.get(environment_name)
+        if hint is not None and contains_credential_url(hint):
+            raise ValueError("provenance hint contains a credential-bearing URL")
+        if hint is not None and hint != provenance.get(provenance_name):
+            raise ValueError(
+                "provenance hint disagrees with {}".format(provenance_name)
+            )
+    package_hint = environment.get("VDA_RHP_PYTHON_LOCK")
+    if package_hint is not None:
+        if contains_credential_url(package_hint):
+            raise ValueError("provenance hint contains a credential-bearing URL")
+        expected = list(provenance.get("python_package_lock", ()))
+        if package_hint.splitlines() != expected:
+            raise ValueError("provenance hint disagrees with python_package_lock")
+
+
+def run_with_signal_handlers(
+    runner: "CaseRunner", signal_api: Any = signal
+) -> CaseResult:
+    """Convert TERM/HUP into an exception so CaseRunner finally can clean up."""
+    watched = (signal_api.SIGTERM, signal_api.SIGHUP, signal_api.SIGINT)
+    previous = {}
+
+    def terminate(signum: int, frame: Any) -> None:
+        del frame
+        runner.request_termination(signum)
+
+    try:
+        for signum in watched:
+            previous[signum] = signal_api.signal(signum, terminate)
+        return runner.run()
+    finally:
+        for signum, handler in previous.items():
+            signal_api.signal(signum, handler)
+
+
+class CaseRunner:
+    """Prepare, launch, guard, observe, and clean one immutable case."""
+
+    def __init__(
+        self,
+        manifest: CaseManifest,
+        results_root: Path,
+        repository_root: Path,
+        process_factory: Callable[..., Any] = _default_process_factory,
+        signal_process_group: Callable[[int, int], None] = os.killpg,
+        clock: Callable[[], float] = time.monotonic,
+        sleeper: Callable[[float], None] = time.sleep,
+        readiness_predicate: Optional[Callable[[], bool]] = None,
+        graph_predicate: Optional[Callable[[], bool]] = None,
+        collision_predicate: Optional[Callable[[], bool]] = None,
+        startup_probe: Optional[Callable[[ProcessSpec, Path], bool]] = None,
+        provenance_collector: Optional[Callable[[], Mapping[str, Any]]] = None,
+        recorder_spec: Optional[ProcessSpec] = None,
+        monitor_spec: Optional[ProcessSpec] = None,
+        sample_period_s: float = 0.1,
+        parent_environment: Optional[Mapping[str, str]] = None,
+    ) -> None:
+        if not isinstance(sample_period_s, (int, float)) or isinstance(
+            sample_period_s, bool
+        ):
+            raise TypeError("sample_period_s must be a number")
+        resolved_sample_period = float(sample_period_s)
+        if not math.isfinite(resolved_sample_period) or resolved_sample_period <= 0.0:
+            raise ValueError("sample_period_s must be finite and positive")
+        self.manifest = manifest
+        self.results_root = Path(results_root).expanduser().resolve()
+        self.repository_root = Path(repository_root).expanduser().resolve()
+        self._process_factory = process_factory
+        self._signal_process_group = signal_process_group
+        self._clock = clock
+        self._sleeper = sleeper
+        self._readiness_predicate = readiness_predicate
+        self._graph_predicate = graph_predicate
+        self._provenance_collector = provenance_collector or self._collect_provenance
+        self._sample_period_s = resolved_sample_period
+        inherited_environment = (
+            os.environ if parent_environment is None else parent_environment
+        )
+        self._parent_environment = dict(inherited_environment)
+        self.case_directory: Optional[Path] = None
+        self._prepared = False
+        self._cleaned = False
+        self._spawn_in_progress = False
+        self._cleanup_in_progress = False
+        self._pending_termination: Optional[int] = None
+        self._cleanup_evidence_failures: List[Dict[str, str]] = []
+        self._process_records: List[Dict[str, Any]] = []
+        self._owned: List[_OwnedProcess] = []
+        self._environments: Dict[str, Dict[str, str]] = {}
+        self._environment_evidence: Dict[str, Dict[str, str]] = {}
+        self._stdout_stream: Optional[Any] = None
+        self._stderr_stream: Optional[Any] = None
+
+        case_target = result_directory(self.results_root, manifest)
+        events_path = case_target / "events.jsonl"
+        self._collision_predicate = collision_predicate or EventCollisionPredicate(
+            events_path
+        )
+        self._startup_probe = startup_probe
+        if monitor_spec is None:
+            monitor_spec = ProcessSpec.from_dict(
+                {
+                    "name": "monitor",
+                    "role": "evaluator",
+                    "argv": [
+                        "ros2",
+                        "run",
+                        "vda_rhp_benchmark",
+                        "vda_rhp_run_case",
+                        "--monitor",
+                        "--events-path",
+                        str(events_path),
+                        "--status-topic",
+                        "/f1tenth_gym/experiment_status",
+                        "--planner-topic",
+                        manifest.planner_drive_topic,
+                    ],
+                    "startup_timeout_s": max(
+                        process.startup_timeout_s for process in manifest.processes
+                    ),
+                    "shutdown_timeout_s": max(
+                        process.shutdown_timeout_s for process in manifest.processes
+                    ),
+                    "required": True,
+                }
+            )
+        self._monitor_spec = monitor_spec
+
+        manifest_relays = tuple(
+            process for process in manifest.processes if process.role == "relay"
+        )
+        if len(manifest_relays) > 1:
+            raise ValueError("manifest must define at most one relay process")
+        if not manifest.relay_enabled and manifest_relays:
+            raise ValueError("relay process requires relay_enabled=true")
+        self._relay_spec = manifest_relays[0] if manifest_relays else None
+        self._base_process_specs = tuple(
+            process for process in manifest.processes if process.role != "relay"
+        )
+        if manifest.relay_enabled:
+            if self._relay_spec is None:
+                raise ValueError("relay_enabled requires exactly one relay process spec")
+            if self._relay_spec.role != "relay":
+                raise ValueError("relay process spec must have relay role")
+            if readiness_predicate is None or graph_predicate is None:
+                raise ValueError(
+                    "relay_enabled requires real readiness and graph predicates"
+                )
+        if startup_probe is None:
+            raise ValueError("a role-specific startup_probe is required")
+
+        if recorder_spec is None:
+            bag_target = result_directory(self.results_root, manifest) / "bag/recording"
+            recorder_spec = ProcessSpec.from_dict(
+                {
+                    "name": "recorder",
+                    "role": "infrastructure",
+                    "argv": [
+                        "ros2",
+                        "bag",
+                        "record",
+                        "-o",
+                        str(bag_target),
+                    ]
+                    + list(manifest.topics),
+                    "startup_timeout_s": max(
+                        process.startup_timeout_s for process in manifest.processes
+                    ),
+                    "shutdown_timeout_s": max(
+                        process.shutdown_timeout_s for process in manifest.processes
+                    ),
+                    "required": True,
+                }
+            )
+        self._recorder_spec = recorder_spec
+
+        all_specs = self._all_configured_specs()
+        names = [spec.name for spec in all_specs]
+        if len(set(names)) != len(names):
+            raise ValueError("duplicate configured process name")
+
+    def _all_configured_specs(self) -> Tuple[ProcessSpec, ...]:
+        configured = list(self._base_process_specs)
+        if self._monitor_spec is not None:
+            configured.append(self._monitor_spec)
+        if self._recorder_spec is not None:
+            configured.append(self._recorder_spec)
+        if self.manifest.relay_enabled and self._relay_spec is not None:
+            configured.append(self._relay_spec)
+        return tuple(configured)
+
+    def prepare(self) -> Path:
+        """Create an exclusive result target and freeze provenance before launch."""
+        if self._prepared:
+            raise RuntimeError("case target has already been prepared")
+        target = result_directory(self.results_root, self.manifest)
+        if target.exists():
+            raise FileExistsError(str(target))
+        specs = self._all_configured_specs()
+        self._environments = {
+            spec.name: self.manifest.child_environment(
+                self._parent_environment, spec
+            )
+            for spec in specs
+        }
+        if self._relay_spec is not None:
+            self._environments[self._relay_spec.name]["VDA_RHP_EVENTS_PATH"] = str(
+                target / "events.jsonl"
+            )
+        self._environment_evidence = {
+            name: safe_environment_evidence(environment)
+            for name, environment in self._environments.items()
+        }
+        commands = {spec.name: list(spec.argv) for spec in specs}
+        provenance = dict(self._provenance_collector())
+        _validate_provenance(provenance)
+
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.mkdir(exist_ok=False)
+        self.case_directory = target
+        try:
+            (target / "bag").mkdir()
+            for name in {"events.jsonl", "stdout.log", "stderr.log"}:
+                (target / name).touch(exist_ok=False)
+
+            self._write_yaml_once(target / "manifest.yaml", self.manifest.to_dict())
+            self._write_text_once(
+                target / "commands.sh",
+                "\n".join(
+                    "{}: {}".format(name, " ".join(shlex.quote(token) for token in argv))
+                    for name, argv in commands.items()
+                )
+                + "\n",
+            )
+            self._write_yaml_once(
+                target / "params.yaml",
+                {
+                    "parameters": {
+                        key: self.manifest.to_dict()[key]
+                        for key in self.manifest.extra
+                    },
+                    "commands": commands,
+                    "ros_parameters": {
+                        spec.name: ros_parameters(spec.argv) for spec in specs
+                    },
+                    "child_environments": self._environment_evidence,
+                    "provenance": provenance,
+                },
+            )
+            self._write_json(target / "graph.json", {})
+            self._write_json(target / "processes.json", [])
+            self._write_json(target / "metrics.json", {})
+            self._write_text_once(target / "metrics.csv", "status,reason\n")
+            self._write_text_once(
+                target / "verdict.md",
+                "# Verdict\n\nPending Task 6 offline analysis.\n",
+            )
+            self._prepared = True
+            self._append_event("case_prepared")
+            self._stdout_stream = (target / "stdout.log").open("ab", buffering=0)
+            self._stderr_stream = (target / "stderr.log").open("ab", buffering=0)
+            return target
+        except Exception:
+            self._close_streams()
+            raise
+
+    @staticmethod
+    def _write_text_once(path: Path, text: str) -> None:
+        with path.open("x", encoding="utf-8") as stream:
+            stream.write(text)
+
+    @classmethod
+    def _write_yaml_once(cls, path: Path, value: Any) -> None:
+        cls._write_text_once(path, yaml.safe_dump(value, sort_keys=False))
+
+    @staticmethod
+    def _write_json(path: Path, value: Any) -> None:
+        with path.open("w", encoding="utf-8") as stream:
+            json.dump(value, stream, sort_keys=True, indent=2)
+            stream.write("\n")
+
+    def _append_event(self, event: str, **details: Any) -> None:
+        if self.case_directory is None:
+            raise RuntimeError("case directory is not prepared")
+        payload = {"event": event, "time_s": float(self._clock())}
+        payload.update(details)
+        _append_framed_event(self.case_directory / "events.jsonl", payload)
+
+    def _remember_cleanup_evidence_failure(
+        self, operation: str, error: Exception
+    ) -> None:
+        self._cleanup_evidence_failures.append(
+            {
+                "operation": str(operation),
+                "error_type": type(error).__name__,
+            }
+        )
+
+    def _append_cleanup_event(self, event: str, **details: Any) -> None:
+        try:
+            self._append_event(event, **details)
+        except Exception as error:
+            self._remember_cleanup_evidence_failure(
+                "append_event:{}".format(event), error
+            )
+
+    def _persist_cleanup_processes(self) -> None:
+        try:
+            self._persist_processes()
+        except Exception as error:
+            self._remember_cleanup_evidence_failure(
+                "persist_processes", error
+            )
+
+    def _persist_processes(self) -> None:
+        if self.case_directory is None:
+            raise RuntimeError("case directory is not prepared")
+        self._write_json(self.case_directory / "processes.json", self._process_records)
+
+    def _spawn(self, spec: ProcessSpec) -> _OwnedProcess:
+        if not self._prepared:
+            raise RuntimeError("provenance must be prepared before spawn")
+        environment = dict(self._environments[spec.name])
+        if environment.get("ROS_DOMAIN_ID") != str(self.manifest.ros_domain_id):
+            raise ValueError("child ROS_DOMAIN_ID does not match the case")
+        if environment.get("ROS_LOCALHOST_ONLY") != "1":
+            raise ValueError("child ROS_LOCALHOST_ONLY must equal 1")
+        self._spawn_in_progress = True
+        try:
+            process = self._process_factory(
+                list(spec.argv),
+                name=spec.name,
+                env=environment,
+                start_new_session=True,
+                stdout=self._stdout_stream,
+                stderr=self._stderr_stream,
+            )
+            pid = int(process.pid)
+            if pid <= 0:
+                raise RuntimeError("spawned process returned an invalid PID")
+            pgid = pid
+            if any(owned.pgid == pgid for owned in self._owned):
+                raise RuntimeError("spawned process group is not unique")
+            started_at = float(self._clock())
+            record = {
+                "name": spec.name,
+                "role": spec.role,
+                "pid": pid,
+                "pgid": pgid,
+                "argv": list(spec.argv),
+                "environment": dict(self._environment_evidence[spec.name]),
+                "isolation": {
+                    "ros_domain_id": self.manifest.ros_domain_id,
+                    "ros_localhost_only": True,
+                    "new_session": True,
+                },
+                "required": spec.required,
+                "started_at_s": started_at,
+                "owned_process_group": True,
+                "state_history": [{"state": "running", "time_s": started_at}],
+            }
+            owned = _OwnedProcess(
+                spec=spec, process=process, pgid=pgid, record=record
+            )
+            self._owned.append(owned)
+            self._process_records.append(record)
+            self._persist_processes()
+            self._append_event(
+                "process_spawned",
+                process=spec.name,
+                role=spec.role,
+                pid=pid,
+                pgid=pgid,
+            )
+        finally:
+            self._spawn_in_progress = False
+        if self._pending_termination is not None:
+            signum = self._pending_termination
+            self._pending_termination = None
+            raise RunnerTermination(signum)
+        self._check_required_processes()
+        return owned
+
+    def request_termination(self, signum: int) -> None:
+        """Defer host termination only across the child-ownership critical section."""
+        if self._spawn_in_progress or self._cleanup_in_progress:
+            if self._pending_termination is None:
+                self._pending_termination = int(signum)
+            return
+        raise RunnerTermination(signum)
+
+    def _check_required_processes(self) -> None:
+        for owned in self._owned:
+            returncode = owned.process.poll()
+            if owned.spec.required and returncode is not None:
+                self._transition_process(owned, "exited", returncode=int(returncode))
+                raise RequiredProcessExited(
+                    "required process {} exited with {}".format(
+                        owned.spec.name, returncode
+                    )
+                )
+
+    def _transition_process(
+        self,
+        owned: _OwnedProcess,
+        state: str,
+        _cleanup_best_effort: bool = False,
+        **details: Any
+    ) -> None:
+        previous = owned.record["state_history"][-1]["state"]
+        if previous == state:
+            return
+        transition = {"state": state, "time_s": float(self._clock())}
+        transition.update(details)
+        owned.record["state_history"].append(transition)
+        if _cleanup_best_effort:
+            self._persist_cleanup_processes()
+            self._append_cleanup_event(
+                "process_{}".format(state),
+                process=owned.spec.name,
+                pgid=owned.pgid,
+                **details,
+            )
+        else:
+            self._persist_processes()
+            self._append_event(
+                "process_{}".format(state),
+                process=owned.spec.name,
+                pgid=owned.pgid,
+                **details,
+            )
+
+    def _observe_collision(self) -> None:
+        if self._collision_predicate():
+            self._append_event("collision_observed")
+            raise _CollisionObserved("collision_observed")
+
+    def _wait_for_relay_guard(self) -> None:
+        if self._relay_spec is None:
+            raise RuntimeError("relay guard requires a relay spec")
+        deadline = self._clock() + self._relay_spec.startup_timeout_s
+        streak = 0
+        while streak < 5:
+            self._check_required_processes()
+            self._observe_collision()
+            ready = bool(self._readiness_predicate())
+            graph_safe = bool(self._graph_predicate())
+            self._check_required_processes()
+            self._observe_collision()
+            streak = streak + 1 if ready and graph_safe else 0
+            self._append_event(
+                "relay_guard_sample",
+                ready=ready,
+                graph_safe=graph_safe,
+                streak=streak,
+            )
+            if streak >= 5:
+                self._append_event("relay_guard_passed", streak=streak)
+                return
+            remaining = deadline - self._clock()
+            if remaining <= 0.0:
+                self._append_event("relay_guard_timeout", streak=streak)
+                raise TimeoutError("relay readiness timed out")
+            self._sleeper(min(self._sample_period_s, remaining))
+
+    def _wait_for_startup(self, owned_processes: Sequence[_OwnedProcess]) -> None:
+        if self.case_directory is None or self._startup_probe is None:
+            raise RuntimeError("startup probing is not configured")
+        pending = list(owned_processes)
+        while pending:
+            self._check_required_processes()
+            self._observe_collision()
+            now = float(self._clock())
+            for owned in list(pending):
+                if self._startup_probe(owned.spec, self.case_directory):
+                    self._transition_process(owned, "ready")
+                    pending.remove(owned)
+                    continue
+                deadline = (
+                    owned.record["started_at_s"] + owned.spec.startup_timeout_s
+                )
+                if now + 1.0e-9 >= deadline:
+                    self._append_event(
+                        "process_startup_timeout",
+                        process=owned.spec.name,
+                        timeout_s=owned.spec.startup_timeout_s,
+                    )
+                    raise TimeoutError(
+                        "{} startup timed out after {} seconds".format(
+                            owned.spec.name, owned.spec.startup_timeout_s
+                        )
+                    )
+            if pending:
+                next_deadline = min(
+                    owned.record["started_at_s"]
+                    + owned.spec.startup_timeout_s
+                    for owned in pending
+                )
+                delay = max(0.0, next_deadline - self._clock())
+                self._sleeper(min(self._sample_period_s, delay))
+
+    def run(self) -> CaseResult:
+        """Execute a case with bounded gates and owned-group finalization."""
+        if not self._prepared:
+            self.prepare()
+        status = "completed"
+        reason = "duration_reached"
+        try:
+            startup_processes = []
+            for spec in self._base_process_specs:
+                startup_processes.append(self._spawn(spec))
+            if self._monitor_spec is not None:
+                startup_processes.append(self._spawn(self._monitor_spec))
+            if self._recorder_spec is not None:
+                startup_processes.append(self._spawn(self._recorder_spec))
+            self._wait_for_startup(startup_processes)
+            if self.manifest.relay_enabled:
+                self._wait_for_relay_guard()
+                relay = self._spawn(self._relay_spec)
+                self._wait_for_startup((relay,))
+
+            self._append_event("case_running")
+            started_at = self._clock()
+            deadline = started_at + self.manifest.duration_s
+            while deadline - self._clock() > 1.0e-9:
+                self._check_required_processes()
+                self._observe_collision()
+                remaining = deadline - self._clock()
+                self._sleeper(min(self._sample_period_s, remaining))
+            self._check_required_processes()
+            self._observe_collision()
+            self._append_event("duration_reached")
+        except _CollisionObserved:
+            status = "collision"
+            reason = "collision_observed"
+        except Exception as error:
+            self._append_event(
+                "case_failed", error_type=type(error).__name__, reason=str(error)
+            )
+            raise
+        finally:
+            self.cleanup()
+
+        self._append_event("case_finished", status=status, reason=reason)
+        return CaseResult(status=status, reason=reason, result_path=self.case_directory)
+
+    def cleanup(self) -> None:
+        """Escalate signals only across registered owned process groups."""
+        if self._cleaned:
+            return
+        self._cleanup_in_progress = True
+        primary_error_active = sys.exc_info()[1] is not None
+        unresolved: List[int] = []
+        try:
+            ordered = sorted(
+                (owned for owned in self._owned if not owned.group_absent),
+                key=lambda item: (
+                    0 if item.spec.name == "recorder" else 1,
+                    -self._owned.index(item),
+                ),
+            )
+            interrupt_at = float(self._clock())
+            interrupted = []
+            for owned in ordered:
+                if self._signal_owned(owned, signal.SIGINT, "sigint_sent"):
+                    interrupted.append(owned)
+            pending = [
+                {
+                    "owned": owned,
+                    "phase": "interrupt",
+                    "deadline": interrupt_at + owned.spec.shutdown_timeout_s,
+                }
+                for owned in interrupted
+            ]
+            while pending:
+                now = float(self._clock())
+                for state in list(pending):
+                    owned = state["owned"]
+                    if now + 1.0e-9 < state["deadline"]:
+                        continue
+                    if state["phase"] == "interrupt":
+                        if not self._signal_owned(
+                            owned, signal.SIGTERM, "sigterm_sent"
+                        ):
+                            pending.remove(state)
+                            continue
+                        state["phase"] = "terminate"
+                        state["deadline"] = float(self._clock()) + 2.0
+                    else:
+                        if self._signal_owned(
+                            owned, signal.SIGKILL, "sigkill_sent"
+                        ):
+                            self._transition_process(
+                                owned, "killed", _cleanup_best_effort=True
+                            )
+                        pending.remove(state)
+                if pending:
+                    next_deadline = min(state["deadline"] for state in pending)
+                    delay = max(0.0, next_deadline - self._clock())
+                    self._sleeper(min(self._sample_period_s, delay))
+            self._reap_owned()
+            for owned in self._owned:
+                if (
+                    not owned.group_absent
+                    and not owned.signal_failed
+                    and owned.process.poll() is not None
+                ):
+                    owned.group_absent = True
+            unresolved = [
+                owned.pgid
+                for owned in self._owned
+                if not owned.group_absent
+            ]
+            no_alive = not unresolved
+            if self._cleanup_evidence_failures:
+                failures = tuple(self._cleanup_evidence_failures)
+                self._append_cleanup_event(
+                    "cleanup_evidence_failures",
+                    count=len(failures),
+                    operations=[item["operation"] for item in failures],
+                )
+            self._append_cleanup_event("cleanup_complete", no_alive=no_alive)
+            self._cleaned = no_alive
+        finally:
+            self._close_streams_best_effort()
+            self._cleanup_in_progress = False
+
+        if unresolved:
+            raise CleanupIncomplete(unresolved)
+        if self._pending_termination is not None:
+            signum = self._pending_termination
+            self._pending_termination = None
+            if not primary_error_active:
+                raise RunnerTermination(signum)
+
+    def _reap_owned(self) -> None:
+        for owned in self._owned:
+            wait = getattr(owned.process, "wait", None)
+            if wait is None:
+                self._append_cleanup_event(
+                    "process_reap_unavailable", process=owned.spec.name, pgid=owned.pgid
+                )
+                continue
+            try:
+                returncode = wait(timeout=0.2)
+            except subprocess.TimeoutExpired:
+                self._append_cleanup_event(
+                    "process_reap_timeout", process=owned.spec.name, pgid=owned.pgid
+                )
+            except Exception as error:
+                self._append_cleanup_event(
+                    "process_reap_failed",
+                    process=owned.spec.name,
+                    pgid=owned.pgid,
+                    error_type=type(error).__name__,
+                    reason=str(error),
+                )
+            else:
+                self._transition_process(
+                    owned,
+                    "exited",
+                    _cleanup_best_effort=True,
+                    returncode=int(returncode),
+                )
+
+    def _signal_owned(self, owned: _OwnedProcess, sig: int, event: str) -> bool:
+        if owned not in self._owned or not owned.record["owned_process_group"]:
+            raise RuntimeError("refusing to signal an unowned process group")
+        try:
+            self._signal_process_group(owned.pgid, sig)
+        except ProcessLookupError:
+            owned.group_absent = True
+            owned.signal_failed = False
+            self._transition_process(
+                owned,
+                "exited",
+                _cleanup_best_effort=True,
+                reason="process_group_missing",
+            )
+            return False
+        except OSError as error:
+            owned.signal_failed = True
+            self._append_cleanup_event(
+                "signal_failed",
+                process=owned.spec.name,
+                pgid=owned.pgid,
+                signal=int(sig),
+                error_type=type(error).__name__,
+                reason=str(error),
+            )
+            return True
+        owned.signal_failed = False
+        self._append_cleanup_event(
+            event, process=owned.spec.name, pgid=owned.pgid
+        )
+        return True
+
+    def _close_streams(self) -> None:
+        for stream_name in ("_stdout_stream", "_stderr_stream"):
+            stream = getattr(self, stream_name)
+            if stream is not None and not stream.closed:
+                stream.close()
+            setattr(self, stream_name, None)
+
+    def _close_streams_best_effort(self) -> None:
+        for stream_name in ("_stdout_stream", "_stderr_stream"):
+            stream = getattr(self, stream_name)
+            try:
+                if stream is not None and not stream.closed:
+                    stream.close()
+            except Exception as error:
+                self._remember_cleanup_evidence_failure(
+                    "close_stream:{}".format(stream_name), error
+                )
+            finally:
+                setattr(self, stream_name, None)
+
+    def _collect_provenance(self) -> Mapping[str, Any]:
+        repository_root = discover_repository_root(self.repository_root)
+        commit = _command_output(("git", "rev-parse", "HEAD"), repository_root)
+        dirty_hash = repository_dirty_sha256(repository_root)
+        package_lock = sanitize_package_lock(
+            _command_output((sys.executable, "-m", "pip", "freeze")).splitlines()
+        )
+
+        gym_path = resolve_module_origin("f110_gym")
+        gym_commit = "UNAVAILABLE"
+        if gym_path != "UNAVAILABLE":
+            try:
+                gym_repository = discover_repository_root(Path(gym_path).parent)
+            except RuntimeError:
+                gym_repository = None
+            if gym_repository is not None:
+                gym_commit = _command_output(
+                    ("git", "rev-parse", "HEAD"), gym_repository
+                ) or "UNAVAILABLE"
+
+        track_assets, track_hash = collect_track_assets(self.manifest.extra)
+        provenance = {
+            "repository_commit": commit or "UNAVAILABLE",
+            "dirty_diff_sha256": dirty_hash,
+            "host": platform.platform(),
+            "kernel": platform.release(),
+            "python_package_lock": package_lock,
+            "f1tenth_gym_path": gym_path,
+            "f1tenth_gym_commit": gym_commit,
+            "track_sha256": track_hash,
+            "track_assets": track_assets,
+            "cpu_governor": collect_cpu_governor(),
+        }
+        validate_provenance_hints(provenance, self._parent_environment)
+        return provenance
+
+
+def build_production_runner(
+    manifest: CaseManifest,
+    results_root: Path,
+    repository_root: Path,
+    **case_runner_options: Any
+) -> CaseRunner:
+    """Wire the runner to monitor evidence instead of permissive predicates."""
+    _validate_production_manifest(manifest)
+    protected = {
+        "readiness_predicate",
+        "graph_predicate",
+        "collision_predicate",
+        "startup_probe",
+    }
+    attempted = protected.intersection(case_runner_options)
+    if attempted:
+        raise ValueError(
+            "production runner predicates cannot be overridden: {}".format(
+                sorted(attempted)
+            )
+        )
+    resolved_results_root = Path(results_root).expanduser().resolve()
+    events_path = result_directory(resolved_results_root, manifest) / "events.jsonl"
+    evidence = MonitorEvidence(events_path)
+    return CaseRunner(
+        manifest=manifest,
+        results_root=resolved_results_root,
+        repository_root=Path(repository_root),
+        readiness_predicate=evidence.relay_guard_ready,
+        graph_predicate=evidence.graph_safe,
+        collision_predicate=evidence.collision_observed,
+        startup_probe=ProductionStartupProbe(evidence),
+        **case_runner_options
+    )
+
+
+def _validate_production_manifest(manifest: CaseManifest) -> None:
+    simulators = [spec for spec in manifest.processes if spec.role == "simulator"]
+    controllers = [spec for spec in manifest.processes if spec.role == "controller"]
+    if len(simulators) != 1 or len(controllers) != 1:
+        raise ValueError(
+            "production manifest requires exactly one simulator and controller"
+        )
+    required_extra = {
+        "map_base",
+        "centerline_csv",
+        "benchmark_mode",
+        "ground_truth_odom_topic",
+        "command_timeout_s",
+        "publish_path",
+        "publish_markers",
+        "publish_map",
+    }
+    missing_extra = required_extra - set(manifest.extra)
+    if missing_extra:
+        raise ValueError(
+            "production manifest parameter values are missing: {}".format(
+                sorted(missing_extra)
+            )
+        )
+    expected_flags = {
+        "benchmark_mode": True,
+        "publish_path": False,
+        "publish_markers": False,
+        "publish_map": False,
+    }
+    for name, expected in expected_flags.items():
+        if manifest.extra[name] is not expected:
+            raise ValueError(
+                "production manifest parameter {} must be {}".format(name, expected)
+            )
+    for name in ("map_base", "centerline_csv"):
+        value = manifest.extra[name]
+        if not isinstance(value, str) or not value.startswith("/"):
+            raise ValueError(
+                "production manifest parameter {} must be an absolute path".format(name)
+            )
+    ground_truth_topic = manifest.extra["ground_truth_odom_topic"]
+    if (
+        not isinstance(ground_truth_topic, str)
+        or not ground_truth_topic.startswith("/")
+        or ground_truth_topic == "/drive"
+    ):
+        raise ValueError(
+            "production manifest parameter ground_truth_odom_topic is invalid"
+        )
+    command_timeout = manifest.extra["command_timeout_s"]
+    if (
+        not isinstance(command_timeout, (int, float))
+        or isinstance(command_timeout, bool)
+        or not math.isfinite(float(command_timeout))
+        or float(command_timeout) <= 0.0
+    ):
+        raise ValueError("production command_timeout_s parameter must be positive")
+
+    simulator_parameters = ros_parameters(simulators[0].argv)
+    expected_simulator = {
+        "benchmark_mode": "true",
+        "map_base": str(manifest.extra["map_base"]),
+        "centerline_csv": str(manifest.extra["centerline_csv"]),
+        "drive_topic": manifest.bridge_drive_topic,
+        "scan_topic": "/scan",
+        "odom_topic": "/odom",
+        "ground_truth_odom_topic": str(
+            manifest.extra["ground_truth_odom_topic"]
+        ),
+        "auto_reset_on_collision": "false",
+        "publish_path": "false",
+        "publish_markers": "false",
+        "publish_map": "false",
+        "use_sim_time": "false",
+    }
+    for name, expected in expected_simulator.items():
+        if simulator_parameters.get(name, "").lower() != expected.lower():
+            raise ValueError(
+                "production simulator parameter {} is not fully resolved".format(name)
+            )
+    try:
+        resolved_timeout = float(simulator_parameters["command_timeout_s"])
+    except (KeyError, ValueError):
+        raise ValueError(
+            "production simulator parameter command_timeout_s is not resolved"
+        )
+    if resolved_timeout != float(command_timeout):
+        raise ValueError(
+            "production simulator parameter command_timeout_s disagrees with manifest"
+        )
+
+    controller_parameters = ros_parameters(controllers[0].argv)
+    if controller_parameters.get("output_topic") != manifest.planner_drive_topic:
+        raise ValueError(
+            "production controller parameter output_topic is not fully resolved"
+        )
+    if controller_parameters.get("use_sim_time", "").lower() != "false":
+        raise ValueError("production controller parameter use_sim_time must be false")
+
+    relays = [spec for spec in manifest.processes if spec.role == "relay"]
+    if manifest.relay_enabled and len(relays) != 1:
+        raise ValueError("production relay requires exactly one manifest relay process")
+    if not manifest.relay_enabled and relays:
+        raise ValueError("production manifest contains a disabled relay process")
+    if relays:
+        relay_argv = relays[0].argv
+        if tuple(relay_argv[2:4]) != (
+            "vda_rhp_benchmark",
+            "vda_rhp_run_case",
+        ) or "--relay" not in relay_argv:
+            raise ValueError("production relay payload is not approved")
+        for option, expected in (
+            ("--input-topic", manifest.planner_drive_topic),
+            ("--output-topic", manifest.bridge_drive_topic),
+        ):
+            try:
+                index = relay_argv.index(option)
+                value = relay_argv[index + 1]
+            except (ValueError, IndexError):
+                raise ValueError("production relay parameter {} is missing".format(option))
+            if value != expected:
+                raise ValueError(
+                    "production relay parameter {} disagrees with manifest".format(
+                        option
+                    )
+                )
+
+
+def _load_case_from_cli(arguments: argparse.Namespace) -> CaseManifest:
+    with Path(arguments.manifest).open("r", encoding="utf-8") as stream:
+        raw = yaml.safe_load(stream)
+    manifest = CaseManifest.from_dict(raw)
+    options = HostRunOptions.from_mapping(
+        {
+            "run_id": arguments.run_id,
+            "method": arguments.method,
+            "track": arguments.track,
+            "seed": arguments.seed,
+            "ros_domain_id": arguments.domain,
+            "vehicle_ros_domain_id": arguments.vehicle_domain,
+            "ros_localhost_only": arguments.ros_localhost_only == "1",
+        }
+    )
+    for name, value in options.manifest_overrides().items():
+        if getattr(manifest, name) != value:
+            raise ValueError(
+                "CLI {} disagrees with registered manifest".format(name)
+            )
+    return manifest
+
+
+def _validated_internal_mode_arguments(
+    argv: Sequence[str],
+) -> Tuple[Tuple[str, ...], List[str]]:
+    payload = (
+        "ros2",
+        "run",
+        "vda_rhp_benchmark",
+        "vda_rhp_run_case",
+    ) + tuple(argv)
+    validate_process_payload(payload)
+    application, ros_tail = split_and_validate_ros_arguments(argv)
+    normalized_tail = ("-p", "use_sim_time:=false")
+    if ros_tail != normalized_tail:
+        raise ValueError(
+            "internal child ROS arguments must be normalized use_sim_time=false"
+        )
+    return application, ["--ros-args"] + list(ros_tail)
+
+
+def _monitor_main(argv: Sequence[str]) -> int:
+    application, ros_arguments = _validated_internal_mode_arguments(argv)
+    parser = argparse.ArgumentParser(add_help=False)
+    parser.add_argument("--monitor", action="store_true", required=True)
+    parser.add_argument("--events-path", required=True)
+    parser.add_argument(
+        "--status-topic", default="/f1tenth_gym/experiment_status"
+    )
+    parser.add_argument("--planner-topic", default="/drive_vda_shadow")
+    arguments = parser.parse_args(application)
+
+    import rclpy
+    from rclpy.node import Node
+    from vda_rhp_msgs.msg import ExperimentStatus
+
+    class ExperimentStatusMonitor(Node):
+        def __init__(self) -> None:
+            super().__init__("vda_rhp_experiment_status_monitor")
+            self._events_path = Path(arguments.events_path)
+            self._collision_latched = False
+            self._status_transitions = StatusTransitionFilter()
+            self._graph_transitions = GraphTransitionFilter()
+            self._subscription = self.create_subscription(
+                ExperimentStatus,
+                arguments.status_topic,
+                self._status_callback,
+                10,
+            )
+            self._graph_timer = self.create_timer(0.1, self._sample_graph)
+
+        def _status_callback(self, message: Any) -> None:
+            transition = self._status_transitions.observe(
+                bool(message.collision),
+                int(message.collision_count),
+                int(message.reset_count),
+                int(message.sim_step),
+                float(message.sim_time_s),
+                float(message.wall_elapsed_s),
+                float(message.real_time_factor),
+            )
+            if transition is not None:
+                append_monitor_event(
+                    self._events_path,
+                    "experiment_status_sample",
+                    **transition
+                )
+            unsafe = (
+                bool(message.collision)
+                or int(message.collision_count) > 0
+                or int(message.reset_count) > 0
+            )
+            if unsafe and not self._collision_latched:
+                self._collision_latched = True
+                append_external_collision_event(
+                    self._events_path, time.monotonic()
+                )
+
+        def _sample_graph(self) -> None:
+            def has_publisher(topic: str) -> bool:
+                return bool(self.get_publishers_info_by_topic(topic))
+
+            planner_publishers = self.get_publishers_info_by_topic(
+                arguments.planner_topic
+            )
+            controller_topics = []
+            controller_identity_complete = bool(planner_publishers)
+            for publisher in planner_publishers:
+                node_name = getattr(publisher, "node_name", "")
+                node_namespace = getattr(publisher, "node_namespace", "")
+                if not node_name or not node_namespace:
+                    controller_identity_complete = False
+                    continue
+                try:
+                    subscriptions = self.get_subscriber_names_and_types_by_node(
+                        node_name, node_namespace
+                    )
+                except Exception:
+                    controller_identity_complete = False
+                    continue
+                controller_topics.extend(name for name, _ in subscriptions)
+            sample = {
+                "scan_publisher": has_publisher("/scan"),
+                "odom_publisher": has_publisher("/odom"),
+                "status_publisher": has_publisher(arguments.status_topic),
+                "planner_output_publisher": bool(planner_publishers),
+                "forbidden_drive_publisher": has_publisher("/drive"),
+                "controller_nodes_found": controller_identity_complete,
+                "controller_subscription_safe": (
+                    controller_identity_complete
+                    and controller_subscriptions_safe(controller_topics)
+                ),
+            }
+            transition = self._graph_transitions.observe(sample)
+            if transition is not None:
+                append_monitor_event(
+                    self._events_path,
+                    "experiment_graph_sample",
+                    **transition
+                )
+
+    rclpy.init(args=ros_arguments)
+    node = ExperimentStatusMonitor()
+    try:
+        rclpy.spin(node)
+    finally:
+        node.destroy_node()
+        rclpy.shutdown()
+    return 0
+
+
+def _relay_main(argv: Sequence[str]) -> int:
+    if "--events-path" in argv:
+        raise ValueError("relay event channel is runner-owned")
+    application, ros_arguments = _validated_internal_mode_arguments(argv)
+    parser = argparse.ArgumentParser(add_help=False)
+    parser.add_argument("--relay", action="store_true", required=True)
+    parser.add_argument("--input-topic", required=True)
+    parser.add_argument("--output-topic", required=True)
+    arguments = parser.parse_args(application)
+    events_path_value = os.environ.get("VDA_RHP_EVENTS_PATH")
+    if not events_path_value:
+        raise ValueError("relay requires its case event channel")
+    events_path = Path(events_path_value)
+    if not events_path.is_absolute() or not events_path.is_file():
+        raise ValueError("relay case event channel must be an existing absolute file")
+    for name, topic in (
+        ("input_topic", arguments.input_topic),
+        ("output_topic", arguments.output_topic),
+    ):
+        if not topic.startswith("/") or topic == "/drive":
+            raise ValueError("{} must be a private absolute topic".format(name))
+    if arguments.input_topic == arguments.output_topic:
+        raise ValueError("relay input and output topics must differ")
+
+    import rclpy
+    from ackermann_msgs.msg import AckermannDriveStamped
+    from rclpy.node import Node
+
+    class PrivateDriveRelay(Node):
+        def __init__(self) -> None:
+            super().__init__("vda_rhp_private_drive_relay")
+            self._io = PrivateDriveRelayIO(
+                self,
+                message_type=AckermannDriveStamped,
+                input_topic=arguments.input_topic,
+                output_topic=arguments.output_topic,
+                ready_callback=lambda: append_monitor_event(
+                    events_path, "relay_ready"
+                ),
+            )
+
+    rclpy.init(args=ros_arguments)
+    node = PrivateDriveRelay()
+    try:
+        rclpy.spin(node)
+    finally:
+        node.destroy_node()
+        rclpy.shutdown()
+    return 0
+
+
+def main(argv: Optional[Sequence[str]] = None) -> int:
+    resolved_argv = list(sys.argv[1:] if argv is None else argv)
+    if "--monitor" in resolved_argv:
+        return _monitor_main(resolved_argv)
+    if "--relay" in resolved_argv:
+        return _relay_main(resolved_argv)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--manifest", required=True)
+    parser.add_argument("--results-root", required=True)
+    parser.add_argument("--run-id", required=True)
+    parser.add_argument("--method", required=True)
+    parser.add_argument("--track", required=True)
+    parser.add_argument("--seed", required=True, type=int)
+    parser.add_argument("--domain", required=True, type=int)
+    parser.add_argument("--vehicle-domain", required=True, type=int)
+    parser.add_argument("--ros-localhost-only", required=True, choices=("1",))
+    arguments = parser.parse_args(resolved_argv)
+    manifest = _load_case_from_cli(arguments)
+    repository_start = Path(
+        os.environ.get("VDA_RHP_WORKSPACE_ROOT", str(Path.cwd()))
+    )
+    repository_root = discover_repository_root(repository_start)
+    runner = build_production_runner(
+        manifest=manifest,
+        results_root=Path(arguments.results_root),
+        repository_root=repository_root,
+    )
+    result = run_with_signal_handlers(runner)
+    return 0 if result.status == "completed" else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

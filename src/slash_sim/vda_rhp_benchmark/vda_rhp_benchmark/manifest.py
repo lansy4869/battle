@@ -1,0 +1,888 @@
+"""Immutable benchmark manifests and isolation validation."""
+
+from dataclasses import dataclass
+import math
+import re
+from types import MappingProxyType
+from typing import Any, Dict, Mapping, Optional, Sequence, Tuple
+
+
+PROCESS_ROLES = frozenset(
+    {"simulator", "controller", "relay", "evaluator", "infrastructure"}
+)
+APPROVED_EXECUTABLES = frozenset({"ros2", "/opt/ros/foxy/bin/ros2"})
+APPROVED_RUN_PAYLOADS = frozenset(
+    {
+        ("f1tenth_gym_ros_bridge", "f1tenth_gym_bridge"),
+        ("vda_rhp_benchmark", "vda_rhp_zero_command"),
+        ("vda_rhp_benchmark", "vda_rhp_run_case"),
+    }
+)
+CONTROLLER_METHOD_IDENTITIES = {
+    ("vda_rhp_benchmark", "vda_rhp_zero_command"): "zero_command",
+}
+_COMPONENT_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]*$")
+_USE_SIM_TIME_PREFIX = "use_sim_time:="
+_CREDENTIAL_URL_PATTERN = re.compile(
+    r"(?P<scheme>[A-Za-z][A-Za-z0-9+.-]*://)[^\s/@]+@"
+)
+_SENSITIVE_URL_PARAMETER_PATTERN = re.compile(
+    r"(?P<prefix>[?&#])"
+    r"(?P<key>[^?&#=\s]*(?:secret|token|passw(?:or)?d|credential|"
+    r"private[_-]?key|api[_-]?key)[^?&#=\s]*)="
+    r"(?P<value>[^&#\s]*)",
+    re.IGNORECASE,
+)
+_SENSITIVE_ENVIRONMENT_KEY_PATTERN = re.compile(
+    r"(?:secret|token|passw(?:or)?d|credential|private[_-]?key|api[_-]?key)",
+    re.IGNORECASE,
+)
+_INHERITED_ENVIRONMENT_KEYS = frozenset(
+    {
+        "PATH",
+        "HOME",
+        "USER",
+        "LOGNAME",
+        "LANG",
+        "LC_ALL",
+        "TMPDIR",
+        "TEMP",
+        "TMP",
+        "XDG_RUNTIME_DIR",
+        "LD_LIBRARY_PATH",
+        "PKG_CONFIG_PATH",
+        "CMAKE_PREFIX_PATH",
+        "AMENT_PREFIX_PATH",
+        "COLCON_PREFIX_PATH",
+        "PYTHONPATH",
+        "PYTHONHOME",
+        "PYTHONNOUSERSITE",
+        "PYTHONUNBUFFERED",
+        "RMW_IMPLEMENTATION",
+        "ROS_DISTRO",
+        "ROS_VERSION",
+        "ROS_PYTHON_VERSION",
+        "ROS_ETC_DIR",
+        "ROS_HOME",
+        "ROS_LOG_DIR",
+    }
+)
+_INHERITED_ENVIRONMENT_PREFIXES = (
+    "AMENT_",
+    "COLCON_",
+    "PYTHON",
+    "RMW_",
+    "RCUTILS_",
+    "RCL_",
+    "LC_",
+)
+_PROCESS_ENVIRONMENT_KEYS = frozenset(
+    {
+        "BRIDGE_MODE",
+        "PROCESS_TAG",
+        "TRACK_VARIANT",
+        "VDA_RHP_CASE_SEED",
+    }
+)
+_RUNNER_ENVIRONMENT_KEYS = frozenset({"VDA_RHP_EVENTS_PATH"})
+
+
+def _is_number(value: Any) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def _positive_finite(value: Any, field_name: str) -> float:
+    if not _is_number(value):
+        raise TypeError("{} must be a number".format(field_name))
+    resolved = float(value)
+    if not math.isfinite(resolved) or resolved <= 0.0:
+        raise ValueError("{} must be finite and positive".format(field_name))
+    return resolved
+
+
+def _integer(value: Any, field_name: str, minimum: Optional[int] = None) -> int:
+    if not isinstance(value, int) or isinstance(value, bool):
+        raise TypeError("{} must be an integer".format(field_name))
+    if minimum is not None and value < minimum:
+        raise ValueError("{} must be at least {}".format(field_name, minimum))
+    return value
+
+
+def _boolean(value: Any, field_name: str) -> bool:
+    if not isinstance(value, bool):
+        raise TypeError("{} must be a boolean".format(field_name))
+    return value
+
+
+def _component(value: Any, field_name: str) -> str:
+    if not isinstance(value, str) or not _COMPONENT_PATTERN.fullmatch(value):
+        raise ValueError("{} must be a non-empty safe identifier".format(field_name))
+    return value
+
+
+def _topic(value: Any, field_name: str) -> str:
+    if not isinstance(value, str) or not value.startswith("/") or value == "/":
+        raise ValueError("{} must be an absolute ROS topic".format(field_name))
+    return value
+
+
+def contains_credential_url(value: str) -> bool:
+    """Return whether text contains URL user-info that could expose a secret."""
+    if _CREDENTIAL_URL_PATTERN.search(value):
+        return True
+    return any(
+        match.group("value") != "<redacted>"
+        for match in _SENSITIVE_URL_PARAMETER_PATTERN.finditer(value)
+    )
+
+
+def sanitize_credential_urls(value: str) -> str:
+    """Remove URL user-info and redact sensitive query or fragment values."""
+    without_userinfo = _CREDENTIAL_URL_PATTERN.sub(r"\g<scheme>", value)
+
+    def redact_parameter(match: Any) -> str:
+        return "{}{}=<redacted>".format(
+            match.group("prefix"), match.group("key")
+        )
+
+    return _SENSITIVE_URL_PARAMETER_PATTERN.sub(
+        redact_parameter, without_userinfo
+    )
+
+
+def _sensitive_environment_key(key: str) -> bool:
+    return bool(_SENSITIVE_ENVIRONMENT_KEY_PATTERN.search(key))
+
+
+def _inherited_environment_key(key: str) -> bool:
+    return key in _INHERITED_ENVIRONMENT_KEYS or key.startswith(
+        _INHERITED_ENVIRONMENT_PREFIXES
+    )
+
+
+def _validate_process_environment(environment: Mapping[str, str]) -> None:
+    for key, value in environment.items():
+        if _sensitive_environment_key(key) or key not in _PROCESS_ENVIRONMENT_KEYS:
+            raise ValueError("process environment key is sensitive or unapproved")
+        if contains_credential_url(value):
+            raise ValueError("process environment contains a credential-bearing URL")
+
+
+def safe_environment_evidence(environment: Mapping[str, str]) -> Dict[str, str]:
+    """Copy only non-sensitive, approved runtime keys for result artifacts."""
+    return {
+        key: value
+        for key, value in environment.items()
+        if not _sensitive_environment_key(key)
+        and not contains_credential_url(value)
+        and (
+            _inherited_environment_key(key)
+            or key in _PROCESS_ENVIRONMENT_KEYS
+            or key in _RUNNER_ENVIRONMENT_KEYS
+            or key in {"ROS_DOMAIN_ID", "ROS_LOCALHOST_ONLY"}
+        )
+    }
+
+
+def _freeze(value: Any) -> Any:
+    if isinstance(value, Mapping):
+        return MappingProxyType({str(key): _freeze(item) for key, item in value.items()})
+    if isinstance(value, (list, tuple)):
+        return tuple(_freeze(item) for item in value)
+    if isinstance(value, set):
+        return frozenset(_freeze(item) for item in value)
+    return value
+
+
+def _thaw(value: Any) -> Any:
+    if isinstance(value, Mapping):
+        return {key: _thaw(item) for key, item in value.items()}
+    if isinstance(value, (tuple, list)):
+        return [_thaw(item) for item in value]
+    if isinstance(value, (set, frozenset)):
+        return sorted(_thaw(item) for item in value)
+    return value
+
+
+def normalize_ros_argv(argv: Sequence[str]) -> Tuple[str, ...]:
+    """Return token-preserving ROS argv with wall-clock node semantics."""
+    resolved = tuple(argv)
+    if len(resolved) < 2 or resolved[0] not in APPROVED_EXECUTABLES:
+        return resolved
+    if resolved[1] not in ("run", "launch"):
+        return resolved
+
+    normalized = []
+    index = 0
+    while index < len(resolved):
+        token = resolved[index]
+        if token in ("-p", "--param") and index + 1 < len(resolved):
+            parameter = resolved[index + 1]
+            if parameter.startswith(_USE_SIM_TIME_PREFIX):
+                value = parameter[len(_USE_SIM_TIME_PREFIX):].strip().lower()
+                if value not in ("false", "0"):
+                    raise ValueError("use_sim_time must be false")
+                index += 2
+                continue
+        if token.startswith(_USE_SIM_TIME_PREFIX):
+            value = token[len(_USE_SIM_TIME_PREFIX):].strip().lower()
+            if value not in ("false", "0"):
+                raise ValueError("use_sim_time must be false")
+            index += 1
+            continue
+        normalized.append(token)
+        index += 1
+
+    if "--ros-args" not in normalized:
+        normalized.append("--ros-args")
+    normalized.extend(("-p", "use_sim_time:=false"))
+    return tuple(normalized)
+
+
+def _ros_parameters(argv: Sequence[str]) -> Dict[str, str]:
+    parameters = {}
+    index = 0
+    while index < len(argv):
+        if argv[index] in ("-p", "--param"):
+            if index + 1 >= len(argv) or ":=" not in argv[index + 1]:
+                raise ValueError("ROS parameter must use name:=value syntax")
+            name, value = argv[index + 1].split(":=", 1)
+            if not name or name in parameters:
+                raise ValueError("ROS parameter names must be unique and non-empty")
+            parameters[name] = value
+            index += 2
+            continue
+        index += 1
+    return parameters
+
+
+def ros_parameters(argv: Sequence[str]) -> Dict[str, str]:
+    """Return a validated copy of explicit ROS parameters in an argv vector."""
+    return dict(_ros_parameters(argv))
+
+
+def split_and_validate_ros_arguments(
+    arguments: Sequence[str],
+) -> Tuple[Tuple[str, ...], Tuple[str, ...]]:
+    """Split application argv from a strictly parameter-only ROS tail."""
+    markers = [
+        index for index, token in enumerate(arguments) if token == "--ros-args"
+    ]
+    if len(markers) > 1:
+        raise ValueError("duplicate --ros-args marker")
+    if not markers:
+        if any(token in ("-p", "--param") for token in arguments):
+            raise ValueError("ROS parameters cannot appear before --ros-args")
+        return tuple(arguments), ()
+
+    marker = markers[0]
+    application = tuple(arguments[:marker])
+    ros_arguments = tuple(arguments[marker + 1:])
+    index = 0
+    while index < len(ros_arguments):
+        token = ros_arguments[index]
+        if token not in ("-p", "--param") or index + 1 >= len(ros_arguments):
+            raise ValueError("unapproved ROS argument after --ros-args")
+        parameter = ros_arguments[index + 1]
+        if ":=" not in parameter:
+            raise ValueError("ROS parameter must use name:=value syntax")
+        index += 2
+    return application, ros_arguments
+
+
+def _validated_bool_parameter(
+    parameters: Mapping[str, str], name: str, required_value: Optional[bool] = None
+) -> None:
+    if name not in parameters:
+        return
+    value = parameters[name].strip().lower()
+    if value not in ("true", "false"):
+        raise ValueError("{} parameter must be boolean".format(name))
+    if required_value is not None and (value == "true") != required_value:
+        raise ValueError("{} parameter has an unsafe value".format(name))
+
+
+def _validate_node_parameters(
+    payload: Tuple[str, str], parameters: Mapping[str, str]
+) -> None:
+    common = {"use_sim_time"}
+    if payload == ("f1tenth_gym_ros_bridge", "f1tenth_gym_bridge"):
+        allowed = common | {
+            "benchmark_mode",
+            "map_base",
+            "centerline_csv",
+            "drive_topic",
+            "scan_topic",
+            "odom_topic",
+            "ground_truth_odom_topic",
+            "auto_reset_on_collision",
+            "command_timeout_s",
+            "publish_path",
+            "publish_markers",
+            "publish_map",
+        }
+        unknown = set(parameters) - allowed
+        if unknown:
+            raise ValueError("unapproved ROS parameter: {}".format(sorted(unknown)))
+        _validated_bool_parameter(parameters, "benchmark_mode", True)
+        _validated_bool_parameter(parameters, "auto_reset_on_collision", False)
+        for name in ("publish_path", "publish_markers", "publish_map"):
+            _validated_bool_parameter(parameters, name, False)
+        if "command_timeout_s" in parameters:
+            try:
+                timeout = float(parameters["command_timeout_s"])
+            except ValueError:
+                raise ValueError("command_timeout_s parameter must be numeric")
+            if not math.isfinite(timeout) or timeout <= 0.0:
+                raise ValueError("command_timeout_s parameter must be positive")
+        for name in (
+            "drive_topic",
+            "scan_topic",
+            "odom_topic",
+            "ground_truth_odom_topic",
+        ):
+            if name in parameters:
+                _topic(parameters[name], "{} parameter".format(name))
+        if parameters.get("drive_topic") == "/drive":
+            raise ValueError("drive_topic parameter must remain private")
+        for name in ("map_base", "centerline_csv"):
+            if name in parameters and not parameters[name].startswith("/"):
+                raise ValueError("{} parameter must be an absolute path".format(name))
+    elif payload == ("vda_rhp_benchmark", "vda_rhp_zero_command"):
+        allowed = common | {"output_topic", "publish_rate_hz"}
+        unknown = set(parameters) - allowed
+        if unknown:
+            raise ValueError("unapproved ROS parameter: {}".format(sorted(unknown)))
+        if "output_topic" in parameters:
+            _topic(parameters["output_topic"], "output_topic parameter")
+            if parameters["output_topic"] == "/drive":
+                raise ValueError("output_topic parameter must remain private")
+        if "publish_rate_hz" in parameters:
+            try:
+                rate = float(parameters["publish_rate_hz"])
+            except ValueError:
+                raise ValueError("publish_rate_hz parameter must be numeric")
+            if not math.isfinite(rate) or rate <= 0.0:
+                raise ValueError("publish_rate_hz parameter must be positive")
+    else:
+        unknown = set(parameters) - common
+        if unknown:
+            raise ValueError("unapproved ROS parameter: {}".format(sorted(unknown)))
+
+
+def validate_process_payload(argv: Sequence[str]) -> None:
+    """Allow only the bounded ROS payloads required by the foundation harness."""
+    if len(argv) < 3:
+        raise ValueError("unapproved process payload")
+    if tuple(argv[1:3]) == ("bag", "record"):
+        if len(argv) < 6 or argv[3] != "-o" or not argv[4]:
+            raise ValueError("ros2 bag record payload requires an output and topics")
+        for topic in argv[5:]:
+            try:
+                _topic(topic, "ros2 bag record topic")
+            except ValueError:
+                raise ValueError("ros2 bag record topic is not an absolute topic")
+        return
+    if argv[1] != "run" or len(argv) < 4:
+        raise ValueError("unapproved process payload")
+    payload = (argv[2], argv[3])
+    if payload not in APPROVED_RUN_PAYLOADS:
+        raise ValueError("unapproved process payload: {}".format(payload))
+    application, ros_arguments = split_and_validate_ros_arguments(argv[4:])
+    parameters = _ros_parameters(ros_arguments)
+    _validate_node_parameters(payload, parameters)
+    if payload == ("vda_rhp_benchmark", "vda_rhp_run_case"):
+        application = list(application)
+        modes = [mode for mode in ("--monitor", "--relay") if mode in application]
+        if len(modes) != 1:
+            raise ValueError("case-runner child payload requires one internal mode")
+        valued_options = {
+            "--events-path",
+            "--status-topic",
+            "--planner-topic",
+            "--input-topic",
+            "--output-topic",
+        }
+        parsed_options = {}
+        index = 0
+        while index < len(application):
+            token = application[index]
+            if token in ("--monitor", "--relay"):
+                index += 1
+            elif token in valued_options and index + 1 < len(application):
+                if token in parsed_options:
+                    raise ValueError(
+                        "duplicate case-runner child argument: {}".format(token)
+                    )
+                parsed_options[token] = application[index + 1]
+                index += 2
+            else:
+                raise ValueError("unapproved case-runner child argument: {}".format(token))
+        mode = modes[0]
+        allowed_options = (
+            {"--events-path", "--status-topic", "--planner-topic"}
+            if mode == "--monitor"
+            else {"--input-topic", "--output-topic"}
+        )
+        if mode == "--relay" and "--events-path" in parsed_options:
+            raise ValueError("relay event channel is runner-owned")
+        unexpected_options = set(parsed_options) - allowed_options
+        if unexpected_options:
+            raise ValueError(
+                "unapproved {} child arguments: {}".format(
+                    mode[2:], sorted(unexpected_options)
+                )
+            )
+        if mode == "--monitor" and "--events-path" not in parsed_options:
+            raise ValueError("monitor child requires --events-path")
+        if mode == "--relay":
+            for required in ("--input-topic", "--output-topic"):
+                if required not in parsed_options:
+                    raise ValueError("relay child requires {}".format(required))
+            for required in ("--input-topic", "--output-topic"):
+                _topic(parsed_options[required], "relay {}".format(required))
+                if parsed_options[required] == "/drive":
+                    raise ValueError("relay {} must remain private".format(required))
+            if parsed_options["--input-topic"] == parsed_options["--output-topic"]:
+                raise ValueError("relay input and output topics must differ")
+        for topic_option in ("--status-topic", "--planner-topic"):
+            if topic_option in parsed_options:
+                _topic(parsed_options[topic_option], "monitor {}".format(topic_option))
+        if "--events-path" in parsed_options and not parsed_options[
+            "--events-path"
+        ].startswith("/"):
+            raise ValueError("case-runner --events-path must be absolute")
+    else:
+        if application:
+            raise ValueError(
+                "unapproved ROS node application argument: {}".format(
+                    application[0]
+                )
+            )
+
+
+def validate_process_role_payload(role: str, argv: Sequence[str]) -> None:
+    """Bind every privileged child payload to its lifecycle role."""
+    command = tuple(argv[1:4])
+    if tuple(argv[1:3]) == ("bag", "record"):
+        if role != "infrastructure":
+            raise ValueError("rosbag payload requires infrastructure role")
+        return
+    if command == ("run", "f1tenth_gym_ros_bridge", "f1tenth_gym_bridge"):
+        if role != "simulator":
+            raise ValueError("bridge payload requires simulator role")
+        return
+    if command == ("run", "vda_rhp_benchmark", "vda_rhp_zero_command"):
+        if role == "relay":
+            raise ValueError("relay role requires internal relay payload")
+        if role != "controller":
+            raise ValueError("zero-command payload requires controller role")
+        return
+    if command == ("run", "vda_rhp_benchmark", "vda_rhp_run_case"):
+        relay_mode = "--relay" in argv
+        monitor_mode = "--monitor" in argv
+        if relay_mode and role != "relay":
+            raise ValueError("relay payload requires relay role")
+        if monitor_mode and role != "evaluator":
+            raise ValueError("monitor payload requires evaluator role")
+        if role == "relay" and not relay_mode:
+            raise ValueError("relay role requires internal relay payload")
+        return
+    raise ValueError("process payload has no approved lifecycle role binding")
+
+
+def derive_child_environment(
+    parent: Mapping[str, str],
+    ros_domain_id: int,
+    vehicle_ros_domain_id: int,
+    overrides: Mapping[str, str],
+) -> Dict[str, str]:
+    """Build a child-only environment in the reserved localhost domain."""
+    domain = _integer(ros_domain_id, "ros_domain_id")
+    vehicle_domain = _integer(vehicle_ros_domain_id, "vehicle_ros_domain_id", 0)
+    if domain == vehicle_domain:
+        raise ValueError("simulation domain must differ from vehicle domain")
+    if not 120 <= domain <= 179:
+        raise ValueError("ros_domain_id must be in inclusive range 120..179")
+    if not all(
+        isinstance(key, str) and isinstance(value, str)
+        for mapping in (parent, overrides)
+        for key, value in mapping.items()
+    ):
+        raise TypeError("child environment keys and values must be strings")
+    _validate_process_environment(overrides)
+    child = {
+        key: value
+        for key, value in parent.items()
+        if _inherited_environment_key(key)
+        and not _sensitive_environment_key(key)
+        and not contains_credential_url(value)
+    }
+    child.update(dict(overrides))
+    child["ROS_DOMAIN_ID"] = str(domain)
+    child["ROS_LOCALHOST_ONLY"] = "1"
+    return child
+
+
+@dataclass(frozen=True)
+class ProcessSpec:
+    """A validated immutable child-process contract."""
+
+    name: str
+    role: str
+    argv: Tuple[str, ...]
+    environment: Mapping[str, str]
+    startup_timeout_s: float
+    shutdown_timeout_s: float
+    required: bool
+
+    @classmethod
+    def from_dict(cls, data: Mapping[str, Any]) -> "ProcessSpec":
+        if not isinstance(data, Mapping):
+            raise TypeError("process must be a mapping")
+        allowed = {
+            "name",
+            "role",
+            "argv",
+            "environment",
+            "startup_timeout_s",
+            "shutdown_timeout_s",
+            "required",
+        }
+        unknown = set(data) - allowed
+        if unknown:
+            raise ValueError("unknown process keys: {}".format(sorted(unknown)))
+        missing = allowed - {"environment"} - set(data)
+        if missing:
+            raise ValueError("missing process keys: {}".format(sorted(missing)))
+
+        name = _component(data["name"], "process name")
+        role = data["role"]
+        if not isinstance(role, str) or role not in PROCESS_ROLES:
+            raise ValueError("process role must be one of {}".format(sorted(PROCESS_ROLES)))
+        raw_argv = data["argv"]
+        if not isinstance(raw_argv, (list, tuple)) or not raw_argv:
+            raise ValueError("process argv must be a non-empty list")
+        if not all(isinstance(token, str) and token for token in raw_argv):
+            raise TypeError("process argv tokens must be non-empty strings")
+        if raw_argv[0] not in APPROVED_EXECUTABLES:
+            raise ValueError("unapproved process executable: {}".format(raw_argv[0]))
+        validate_process_payload(tuple(raw_argv))
+        validate_process_role_payload(role, tuple(raw_argv))
+        argv = normalize_ros_argv(raw_argv)
+
+        raw_environment = data.get("environment", {})
+        if not isinstance(raw_environment, Mapping):
+            raise TypeError("process environment must be a mapping")
+        if not all(
+            isinstance(key, str) and isinstance(value, str)
+            for key, value in raw_environment.items()
+        ):
+            raise TypeError("process environment keys and values must be strings")
+        _validate_process_environment(raw_environment)
+        environment = MappingProxyType(dict(raw_environment))
+        return cls(
+            name=name,
+            role=role,
+            argv=argv,
+            environment=environment,
+            startup_timeout_s=_positive_finite(
+                data["startup_timeout_s"], "startup_timeout_s"
+            ),
+            shutdown_timeout_s=_positive_finite(
+                data["shutdown_timeout_s"], "shutdown_timeout_s"
+            ),
+            required=_boolean(data["required"], "required"),
+        )
+
+    def to_dict(self) -> Dict[str, Any]:
+        resolved = {
+            "name": self.name,
+            "role": self.role,
+            "argv": list(self.argv),
+            "startup_timeout_s": self.startup_timeout_s,
+            "shutdown_timeout_s": self.shutdown_timeout_s,
+            "required": self.required,
+        }
+        if self.environment:
+            resolved["environment"] = dict(self.environment)
+        return resolved
+
+
+_CASE_FIELDS = {
+    "case_id",
+    "run_id",
+    "method",
+    "track",
+    "seed",
+    "ros_domain_id",
+    "vehicle_ros_domain_id",
+    "ros_localhost_only",
+    "duration_s",
+    "bridge_drive_topic",
+    "planner_drive_topic",
+    "auto_reset_on_collision",
+    "relay_enabled",
+    "topics",
+    "processes",
+}
+
+
+@dataclass(frozen=True)
+class CaseManifest:
+    """A deeply immutable, fully resolved case snapshot."""
+
+    case_id: str
+    run_id: str
+    method: str
+    track: str
+    seed: int
+    ros_domain_id: int
+    vehicle_ros_domain_id: int
+    ros_localhost_only: bool
+    duration_s: float
+    bridge_drive_topic: str
+    planner_drive_topic: str
+    auto_reset_on_collision: bool
+    relay_enabled: bool
+    topics: Tuple[str, ...]
+    processes: Tuple[ProcessSpec, ...]
+    extra: Mapping[str, Any]
+
+    @classmethod
+    def from_dict(cls, data: Mapping[str, Any]) -> "CaseManifest":
+        if not isinstance(data, Mapping):
+            raise TypeError("manifest must be a mapping")
+        missing = _CASE_FIELDS - set(data)
+        if missing:
+            raise ValueError("missing manifest keys: {}".format(sorted(missing)))
+
+        method = _component(data["method"], "method")
+        domain = _integer(data["ros_domain_id"], "ros_domain_id")
+        if not 120 <= domain <= 179:
+            raise ValueError("ros_domain_id must be in inclusive range 120..179")
+        vehicle_domain = _integer(
+            data["vehicle_ros_domain_id"], "vehicle_ros_domain_id", 0
+        )
+        if domain == vehicle_domain:
+            raise ValueError("ros_domain_id must differ from vehicle_ros_domain_id")
+        localhost_only = _boolean(data["ros_localhost_only"], "ros_localhost_only")
+        if not localhost_only:
+            raise ValueError("ros_localhost_only must be true")
+        auto_reset = _boolean(
+            data["auto_reset_on_collision"], "auto_reset_on_collision"
+        )
+        if auto_reset:
+            raise ValueError("auto_reset_on_collision must be false")
+
+        bridge_topic = _topic(data["bridge_drive_topic"], "bridge_drive_topic")
+        planner_topic = _topic(data["planner_drive_topic"], "planner_drive_topic")
+        if "/drive" in (bridge_topic, planner_topic):
+            raise ValueError("drive endpoints must remain private and cannot be /drive")
+        if bridge_topic == planner_topic:
+            raise ValueError("bridge and planner private endpoints must differ")
+
+        raw_topics = data["topics"]
+        if not isinstance(raw_topics, (list, tuple)) or not raw_topics:
+            raise TypeError("topics must be a non-empty list")
+        topics = tuple(_topic(topic, "topics") for topic in raw_topics)
+        if len(set(topics)) != len(topics):
+            raise ValueError("topics must not contain duplicates")
+        required_topics = {
+            "/scan",
+            "/odom",
+            planner_topic,
+            "/f1tenth_gym/experiment_status",
+        }
+        absent_topics = required_topics - set(topics)
+        if absent_topics:
+            raise ValueError("topics missing required entries: {}".format(sorted(absent_topics)))
+
+        raw_processes = data["processes"]
+        if not isinstance(raw_processes, (list, tuple)) or not raw_processes:
+            raise TypeError("processes must be a non-empty list")
+        processes = tuple(ProcessSpec.from_dict(item) for item in raw_processes)
+        names = [process.name for process in processes]
+        if len(set(names)) != len(names):
+            raise ValueError("duplicate process name")
+        controller_identities = {
+            CONTROLLER_METHOD_IDENTITIES.get(tuple(process.argv[2:4]))
+            for process in processes
+            if process.role == "controller"
+        }
+        if not controller_identities or controller_identities != {method}:
+            raise ValueError(
+                "method must match the controller executable identity"
+            )
+        relay_enabled = _boolean(data["relay_enabled"], "relay_enabled")
+        relay_count = sum(process.role == "relay" for process in processes)
+        if relay_enabled and relay_count != 1:
+            raise ValueError("relay_enabled requires exactly one relay process")
+        if not relay_enabled and relay_count:
+            raise ValueError("relay process requires relay_enabled=true")
+        for process in processes:
+            payload = tuple(process.argv[2:4])
+            parameters = ros_parameters(process.argv)
+            if payload == ("vda_rhp_benchmark", "vda_rhp_zero_command"):
+                output_topic = parameters.get(
+                    "output_topic", "/drive_vda_shadow"
+                )
+                if output_topic == bridge_topic:
+                    raise ValueError(
+                        "non-relay process cannot publish to bridge_drive_topic"
+                    )
+                if output_topic != planner_topic:
+                    raise ValueError(
+                        "controller output_topic must equal planner_drive_topic"
+                    )
+            elif payload == (
+                "f1tenth_gym_ros_bridge",
+                "f1tenth_gym_bridge",
+            ):
+                configured_drive = parameters.get("drive_topic")
+                if configured_drive is not None and configured_drive != bridge_topic:
+                    raise ValueError(
+                        "simulator drive_topic must equal bridge_drive_topic"
+                    )
+            elif process.role == "relay":
+                for option, expected in (
+                    ("--input-topic", planner_topic),
+                    ("--output-topic", bridge_topic),
+                ):
+                    index = process.argv.index(option)
+                    if process.argv[index + 1] != expected:
+                        raise ValueError(
+                            "relay {} must match manifest endpoint".format(option)
+                        )
+
+        return cls(
+            case_id=_component(data["case_id"], "case_id"),
+            run_id=_component(data["run_id"], "run_id"),
+            method=method,
+            track=_component(data["track"], "track"),
+            seed=_integer(data["seed"], "seed", 0),
+            ros_domain_id=domain,
+            vehicle_ros_domain_id=vehicle_domain,
+            ros_localhost_only=localhost_only,
+            duration_s=_positive_finite(data["duration_s"], "duration_s"),
+            bridge_drive_topic=bridge_topic,
+            planner_drive_topic=planner_topic,
+            auto_reset_on_collision=auto_reset,
+            relay_enabled=relay_enabled,
+            topics=topics,
+            processes=processes,
+            extra=_freeze({key: value for key, value in data.items() if key not in _CASE_FIELDS}),
+        )
+
+    def child_environment(
+        self, parent: Mapping[str, str], process: ProcessSpec
+    ) -> Dict[str, str]:
+        return derive_child_environment(
+            parent,
+            self.ros_domain_id,
+            self.vehicle_ros_domain_id,
+            process.environment,
+        )
+
+    def to_dict(self) -> Dict[str, Any]:
+        resolved = {
+            "case_id": self.case_id,
+            "run_id": self.run_id,
+            "method": self.method,
+            "track": self.track,
+            "seed": self.seed,
+            "ros_domain_id": self.ros_domain_id,
+            "vehicle_ros_domain_id": self.vehicle_ros_domain_id,
+            "ros_localhost_only": self.ros_localhost_only,
+            "duration_s": self.duration_s,
+            "bridge_drive_topic": self.bridge_drive_topic,
+            "planner_drive_topic": self.planner_drive_topic,
+            "auto_reset_on_collision": self.auto_reset_on_collision,
+            "relay_enabled": self.relay_enabled,
+        }
+        resolved.update(_thaw(self.extra))
+        resolved["topics"] = list(self.topics)
+        resolved["processes"] = [process.to_dict() for process in self.processes]
+        return resolved
+
+
+@dataclass(frozen=True)
+class HostRunOptions:
+    """Validated identity and isolation fields required by the host wrapper."""
+
+    run_id: str
+    method: str
+    track: str
+    seed: int
+    ros_domain_id: int
+    vehicle_ros_domain_id: int
+    ros_localhost_only: bool
+
+    @classmethod
+    def from_mapping(cls, data: Mapping[str, Any]) -> "HostRunOptions":
+        required = {
+            "run_id",
+            "method",
+            "track",
+            "seed",
+            "ros_domain_id",
+            "vehicle_ros_domain_id",
+            "ros_localhost_only",
+        }
+        missing = required - set(data)
+        if missing:
+            raise ValueError("missing host options: {}".format(sorted(missing)))
+        domain = _integer(data["ros_domain_id"], "ros_domain_id")
+        if not 120 <= domain <= 179:
+            raise ValueError("ros_domain_id must be in inclusive range 120..179")
+        vehicle_domain = _integer(
+            data["vehicle_ros_domain_id"], "vehicle_ros_domain_id", 0
+        )
+        if domain == vehicle_domain:
+            raise ValueError("simulation domain must differ from vehicle domain")
+        localhost = _boolean(data["ros_localhost_only"], "ros_localhost_only")
+        if not localhost:
+            raise ValueError("ros_localhost_only must be true")
+        return cls(
+            run_id=_component(data["run_id"], "run_id"),
+            method=_component(data["method"], "method"),
+            track=_component(data["track"], "track"),
+            seed=_integer(data["seed"], "seed", 0),
+            ros_domain_id=domain,
+            vehicle_ros_domain_id=vehicle_domain,
+            ros_localhost_only=localhost,
+        )
+
+    def manifest_overrides(self) -> Dict[str, Any]:
+        return {
+            "run_id": self.run_id,
+            "method": self.method,
+            "track": self.track,
+            "seed": self.seed,
+            "ros_domain_id": self.ros_domain_id,
+            "vehicle_ros_domain_id": self.vehicle_ros_domain_id,
+            "ros_localhost_only": self.ros_localhost_only,
+        }
+
+
+def validate_host_options(
+    run_id: str,
+    method: str,
+    track: str,
+    seed: int,
+    ros_domain_id: int,
+    vehicle_ros_domain_id: int,
+    ros_localhost_only: bool,
+) -> HostRunOptions:
+    """Shell-friendly adapter for host argument validation."""
+    return HostRunOptions.from_mapping(
+        {
+            "run_id": run_id,
+            "method": method,
+            "track": track,
+            "seed": seed,
+            "ros_domain_id": ros_domain_id,
+            "vehicle_ros_domain_id": vehicle_ros_domain_id,
+            "ros_localhost_only": ros_localhost_only,
+        }
+    )

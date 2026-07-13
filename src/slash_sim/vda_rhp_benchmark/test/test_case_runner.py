@@ -1,0 +1,2112 @@
+import argparse
+import json
+from pathlib import Path
+import signal
+import subprocess
+
+import pytest
+import yaml
+
+from vda_rhp_benchmark.case_runner import (
+    ARTIFACT_NAMES,
+    CaseResult,
+    CaseRunner,
+    CleanupIncomplete,
+    EventCollisionPredicate,
+    MonitorEvidence,
+    PrivateDriveRelayIO,
+    ProductionStartupProbe,
+    GraphTransitionFilter,
+    StatusTransitionFilter,
+    RequiredProcessExited,
+    RunnerTermination,
+    _append_framed_event,
+    _load_case_from_cli,
+    _monitor_main,
+    _relay_main,
+    _validated_internal_mode_arguments,
+    append_external_collision_event,
+    append_monitor_event,
+    build_production_runner,
+    collect_cpu_governor,
+    collect_track_assets,
+    controller_subscriptions_safe,
+    discover_repository_root,
+    repository_dirty_sha256,
+    resolve_module_origin,
+    result_directory,
+    run_with_signal_handlers,
+    sanitize_package_lock,
+    validate_provenance_hints,
+)
+from vda_rhp_benchmark.manifest import CaseManifest, ProcessSpec
+
+
+ROOT = Path(__file__).resolve().parents[4]
+
+
+def valid_manifest(relay_enabled=False, duration_s=0.3):
+    return CaseManifest.from_dict(
+        {
+            "case_id": "case",
+            "run_id": "run-001",
+            "method": "zero_command",
+            "track": "spielberg",
+            "seed": 7,
+            "ros_domain_id": 140,
+            "vehicle_ros_domain_id": 10,
+            "ros_localhost_only": True,
+            "duration_s": duration_s,
+            "bridge_drive_topic": "/drive_sim",
+            "planner_drive_topic": "/drive_vda_shadow",
+            "auto_reset_on_collision": False,
+            "relay_enabled": relay_enabled,
+            "topics": [
+                "/scan",
+                "/odom",
+                "/drive_vda_shadow",
+                "/f1tenth_gym/experiment_status",
+            ],
+            "processes": [
+                {
+                    "name": "bridge",
+                    "role": "simulator",
+                    "argv": [
+                        "ros2",
+                        "run",
+                        "f1tenth_gym_ros_bridge",
+                        "f1tenth_gym_bridge",
+                    ],
+                    "environment": {"PROCESS_TAG": "bridge"},
+                    "startup_timeout_s": 1.0,
+                    "shutdown_timeout_s": 0.2,
+                    "required": True,
+                },
+                {
+                    "name": "controller",
+                    "role": "controller",
+                    "argv": [
+                        "ros2",
+                        "run",
+                        "vda_rhp_benchmark",
+                        "vda_rhp_zero_command",
+                    ],
+                    "startup_timeout_s": 1.0,
+                    "shutdown_timeout_s": 0.2,
+                    "required": True,
+                },
+            ],
+        }
+    )
+
+
+def production_manifest(duration_s=0.3):
+    raw = valid_manifest(duration_s=duration_s).to_dict()
+    raw.update(
+        {
+            "map_base": "/tmp/Spielberg_map",
+            "centerline_csv": "/tmp/Spielberg_reftrack.csv",
+            "benchmark_mode": True,
+            "ground_truth_odom_topic": "/vda_benchmark/ground_truth/odom",
+            "command_timeout_s": 0.2,
+            "publish_path": False,
+            "publish_markers": False,
+            "publish_map": False,
+        }
+    )
+    raw["processes"][0]["argv"] = [
+        "ros2",
+        "run",
+        "f1tenth_gym_ros_bridge",
+        "f1tenth_gym_bridge",
+        "--ros-args",
+        "-p",
+        "benchmark_mode:=true",
+        "-p",
+        "map_base:=/tmp/Spielberg_map",
+        "-p",
+        "centerline_csv:=/tmp/Spielberg_reftrack.csv",
+        "-p",
+        "drive_topic:=/drive_sim",
+        "-p",
+        "scan_topic:=/scan",
+        "-p",
+        "odom_topic:=/odom",
+        "-p",
+        "ground_truth_odom_topic:=/vda_benchmark/ground_truth/odom",
+        "-p",
+        "auto_reset_on_collision:=false",
+        "-p",
+        "command_timeout_s:=0.2",
+        "-p",
+        "publish_path:=false",
+        "-p",
+        "publish_markers:=false",
+        "-p",
+        "publish_map:=false",
+    ]
+    raw["processes"][1]["argv"] = [
+        "ros2",
+        "run",
+        "vda_rhp_benchmark",
+        "vda_rhp_zero_command",
+        "--ros-args",
+        "-p",
+        "output_topic:=/drive_vda_shadow",
+    ]
+    return CaseManifest.from_dict(raw)
+
+
+def auxiliary_spec(name, role="infrastructure", timeout=0.2):
+    if name == "recorder":
+        argv = ["ros2", "bag", "record", "-o", "/tmp/test-bag", "/scan"]
+    elif name == "monitor":
+        argv = [
+            "ros2",
+            "run",
+            "vda_rhp_benchmark",
+            "vda_rhp_run_case",
+            "--monitor",
+            "--events-path",
+            "/tmp/test-events.jsonl",
+            "--status-topic",
+            "/f1tenth_gym/experiment_status",
+        ]
+    elif name == "relay":
+        argv = [
+            "ros2",
+            "run",
+            "vda_rhp_benchmark",
+            "vda_rhp_run_case",
+            "--relay",
+            "--input-topic",
+            "/drive_vda_shadow",
+            "--output-topic",
+            "/drive_sim",
+        ]
+    else:
+        raise ValueError("unsupported test auxiliary")
+    return ProcessSpec.from_dict(
+        {
+            "name": name,
+            "role": role,
+            "argv": argv,
+            "startup_timeout_s": 1.0,
+            "shutdown_timeout_s": timeout,
+            "required": True,
+        }
+    )
+
+
+def manifest_with_relay(duration_s=0.3, relay=None):
+    raw = valid_manifest(relay_enabled=False, duration_s=duration_s).to_dict()
+    raw["relay_enabled"] = True
+    raw["processes"].append((relay or auxiliary_spec("relay", "relay")).to_dict())
+    return CaseManifest.from_dict(raw)
+
+
+class FakeClock:
+    def __init__(self, now=100.0):
+        self.value = now
+        self.sleeps = []
+
+    def now(self):
+        return self.value
+
+    def sleep(self, duration):
+        assert 0.0 <= duration <= 2.0
+        self.sleeps.append(duration)
+        self.value += duration
+
+
+class FakeProcess:
+    def __init__(self, pid, returncode=None):
+        self.pid = pid
+        self.returncode = returncode
+        self.wait_calls = []
+
+    def poll(self):
+        return self.returncode
+
+    def wait(self, timeout=None):
+        self.wait_calls.append(timeout)
+        if self.returncode is None:
+            raise subprocess.TimeoutExpired(["fake"], timeout)
+        return self.returncode
+
+
+class FakeProcessFactory:
+    def __init__(self, before_spawn=None, returncodes=None):
+        self.before_spawn = before_spawn
+        self.returncodes = list(returncodes or [])
+        self.calls = []
+        self.processes = []
+
+    def __call__(self, argv, **kwargs):
+        if self.before_spawn is not None and not self.calls:
+            self.before_spawn()
+        process = FakeProcess(
+            3100 + len(self.calls),
+            self.returncodes.pop(0) if self.returncodes else None,
+        )
+        call = {"argv": argv, **kwargs}
+        self.calls.append(call)
+        self.processes.append(process)
+        return process
+
+
+def mark_fake_process_killed(factory, pgid, sig):
+    process = next(
+        candidate for candidate in factory.processes if candidate.pid == pgid
+    )
+    process.returncode = -int(sig)
+
+
+class FakeSignalApi:
+    SIGTERM = signal.SIGTERM
+    SIGHUP = signal.SIGHUP
+    SIGINT = signal.SIGINT
+
+    def __init__(self):
+        self.original = {
+            self.SIGTERM: object(),
+            self.SIGHUP: object(),
+            self.SIGINT: object(),
+        }
+        self.handlers = dict(self.original)
+
+    def signal(self, signum, handler):
+        previous = self.handlers[signum]
+        self.handlers[signum] = handler
+        return previous
+
+
+def complete_provenance():
+    return {
+        "repository_commit": "a" * 40,
+        "dirty_diff_sha256": "b" * 64,
+        "host": "test-host",
+        "kernel": "test-kernel",
+        "python_package_lock": ["pytest==test"],
+        "f1tenth_gym_path": "/opt/f110_gym",
+        "f1tenth_gym_commit": "c" * 40,
+        "track_sha256": "d" * 64,
+        "track_assets": {
+            "centerline_csv": {"path": "/tmp/centerline.csv", "sha256": "d" * 64},
+            "map_image": {"path": "/tmp/map.png", "sha256": "e" * 64},
+            "map_yaml": {"path": "/tmp/map.yaml", "sha256": "f" * 64},
+        },
+        "cpu_governor": "performance",
+    }
+
+
+def make_runner(tmp_path, **changes):
+    clock = changes.pop("clock", FakeClock())
+    factory = changes.pop("process_factory", FakeProcessFactory())
+    signals = changes.pop("signals", [])
+    signal_process_group = changes.pop("signal_process_group", None)
+    if signal_process_group is None:
+        def signal_process_group(pgid, sig):
+            signals.append((pgid, sig))
+            if sig == signal.SIGKILL:
+                for process in factory.processes:
+                    if process.pid == pgid:
+                        process.returncode = -int(sig)
+                        break
+    runner = CaseRunner(
+        manifest=changes.pop("manifest", valid_manifest()),
+        results_root=tmp_path / "results/vda_rhp",
+        repository_root=ROOT,
+        process_factory=factory,
+        signal_process_group=signal_process_group,
+        clock=clock.now,
+        sleeper=changes.pop("sleeper", clock.sleep),
+        readiness_predicate=changes.pop("readiness_predicate", lambda: True),
+        graph_predicate=changes.pop("graph_predicate", lambda: True),
+        collision_predicate=changes.pop("collision_predicate", lambda: False),
+        startup_probe=changes.pop("startup_probe", lambda spec, target: True),
+        provenance_collector=changes.pop("provenance_collector", complete_provenance),
+        recorder_spec=changes.pop("recorder_spec", auxiliary_spec("recorder")),
+        monitor_spec=changes.pop("monitor_spec", auxiliary_spec("monitor", "evaluator")),
+        sample_period_s=changes.pop("sample_period_s", 0.1),
+        parent_environment=changes.pop(
+            "parent_environment",
+            {"ROS_DOMAIN_ID": "7", "ROS_LOCALHOST_ONLY": "0", "HOME": "/home/test"},
+        ),
+        **changes,
+    )
+    return runner, factory, clock, signals
+
+
+def test_result_directory_uses_exact_hierarchy():
+    path = result_directory(Path("results/vda_rhp"), valid_manifest())
+    assert path == Path(
+        "results/vda_rhp/run-001/zero_command/spielberg/seed_007"
+    )
+
+
+@pytest.mark.parametrize(
+    "sample_period_s",
+    [0.0, -0.1, float("nan"), float("inf"), float("-inf"), True, False, "0.1"],
+)
+def test_runner_rejects_non_finite_non_numeric_or_boolean_sample_period(
+    tmp_path, sample_period_s
+):
+    with pytest.raises((TypeError, ValueError), match="sample_period_s"):
+        make_runner(tmp_path, sample_period_s=sample_period_s)
+
+
+def test_prepare_creates_exact_layout_once_and_refuses_preexisting_target(tmp_path):
+    runner, _, _, _ = make_runner(tmp_path)
+    target = runner.prepare()
+    assert target == (
+        tmp_path
+        / "results/vda_rhp/run-001/zero_command/spielberg/seed_007"
+    )
+    assert {path.name for path in target.iterdir()} == ARTIFACT_NAMES
+    assert (target / "bag").is_dir()
+    sentinel = target / "manifest.yaml"
+    before = sentinel.read_bytes()
+    second, _, _, _ = make_runner(tmp_path)
+    with pytest.raises(FileExistsError):
+        second.prepare()
+    assert sentinel.read_bytes() == before
+
+
+def test_all_provenance_and_placeholders_exist_before_first_spawn(tmp_path):
+    runner_ref = []
+
+    def assert_prepared():
+        target = runner_ref[0].case_directory
+        assert target is not None
+        assert {path.name for path in target.iterdir()} == ARTIFACT_NAMES
+        manifest_data = yaml.safe_load((target / "manifest.yaml").read_text())
+        params_data = yaml.safe_load((target / "params.yaml").read_text())
+        processes_data = json.loads((target / "processes.json").read_text())
+        first_event = json.loads((target / "events.jsonl").read_text().splitlines()[0])
+        assert manifest_data["ros_domain_id"] == 140
+        assert set(complete_provenance()) <= set(params_data["provenance"])
+        assert params_data["child_environments"]["bridge"]["ROS_DOMAIN_ID"] == "140"
+        assert params_data["child_environments"]["bridge"]["ROS_LOCALHOST_ONLY"] == "1"
+        assert params_data["commands"]["bridge"].count("use_sim_time:=false") == 1
+        assert params_data["ros_parameters"]["bridge"] == {
+            "use_sim_time": "false"
+        }
+        assert processes_data == []
+        assert first_event["event"] == "case_prepared"
+        assert first_event["time_s"] == 100.0
+
+    factory = FakeProcessFactory(before_spawn=assert_prepared)
+    runner, _, _, _ = make_runner(tmp_path, process_factory=factory)
+    runner_ref.append(runner)
+    runner.run()
+    assert factory.calls
+
+
+def test_explicit_empty_parent_environment_does_not_fall_back_to_host(
+    tmp_path, monkeypatch
+):
+    monkeypatch.setenv("SECRET_TOKEN", "host-secret-must-not-appear")
+    monkeypatch.setenv("PATH", "/host/path-must-not-be-inherited")
+    runner, _, _, _ = make_runner(tmp_path, parent_environment={})
+    target = runner.prepare()
+    params = yaml.safe_load((target / "params.yaml").read_text())
+    assert "SECRET_TOKEN" not in str(params)
+    assert all(
+        "PATH" not in environment
+        for environment in params["child_environments"].values()
+    )
+    runner.cleanup()
+
+
+def test_execution_and_persisted_environments_drop_unknown_secrets_and_urls(
+    tmp_path,
+):
+    parent = {
+        "PATH": "/safe/bin",
+        "ROS_DISTRO": "foxy",
+        "AMENT_PREFIX_PATH": "/opt/ros/foxy",
+        "PYTHONPATH": "/safe/python",
+        "LD_LIBRARY_PATH": "/safe/lib",
+        "SECRET_TOKEN": "secret-token-value",
+        "GITHUB_TOKEN": "github-token-value",
+        "UNRELATED_SETTING": "unrelated-value",
+        "PIP_INDEX_URL": "https://user:password@example.invalid/simple",
+    }
+    runner, factory, _, _ = make_runner(
+        tmp_path, parent_environment=parent, collision_predicate=lambda: True
+    )
+    runner.run()
+
+    for call in factory.calls:
+        environment = call["env"]
+        assert environment["PATH"] == "/safe/bin"
+        assert environment["ROS_DISTRO"] == "foxy"
+        assert environment["AMENT_PREFIX_PATH"] == "/opt/ros/foxy"
+        assert environment["PYTHONPATH"] == "/safe/python"
+        assert environment["LD_LIBRARY_PATH"] == "/safe/lib"
+        assert not {
+            "SECRET_TOKEN",
+            "GITHUB_TOKEN",
+            "UNRELATED_SETTING",
+            "PIP_INDEX_URL",
+        } & set(environment)
+
+    params = yaml.safe_load((runner.case_directory / "params.yaml").read_text())
+    processes = json.loads((runner.case_directory / "processes.json").read_text())
+    persisted = json.dumps({"params": params, "processes": processes})
+    for forbidden in (
+        "SECRET_TOKEN",
+        "GITHUB_TOKEN",
+        "secret-token-value",
+        "github-token-value",
+        "unrelated-value",
+        "user:password",
+    ):
+        assert forbidden not in persisted
+    assert params["child_environments"]["bridge"]["ROS_DISTRO"] == "foxy"
+
+
+def test_provenance_snapshot_precedes_result_tree_creation(tmp_path):
+    target = (
+        tmp_path
+        / "results/vda_rhp/run-001/zero_command/spielberg/seed_007"
+    )
+
+    def collect_before_mutation():
+        assert not target.exists()
+        return complete_provenance()
+
+    runner, _, _, _ = make_runner(
+        tmp_path, provenance_collector=collect_before_mutation
+    )
+    assert runner.prepare() == target
+
+
+def test_dirty_diff_hash_changes_when_untracked_file_content_changes(tmp_path):
+    repository = tmp_path / "repository"
+    repository.mkdir()
+    subprocess.run(["git", "init", "-q", str(repository)], check=True)
+    subprocess.run(
+        ["git", "-C", str(repository), "config", "user.email", "test@example.com"],
+        check=True,
+    )
+    subprocess.run(
+        ["git", "-C", str(repository), "config", "user.name", "Test"],
+        check=True,
+    )
+    tracked = repository / "tracked.txt"
+    tracked.write_text("tracked\n", encoding="utf-8")
+    subprocess.run(
+        ["git", "-C", str(repository), "add", "tracked.txt"], check=True
+    )
+    subprocess.run(
+        ["git", "-C", str(repository), "commit", "-q", "-m", "baseline"],
+        check=True,
+    )
+    untracked = repository / "algorithm.py"
+    untracked.write_text("gain = 1\n", encoding="utf-8")
+    first = repository_dirty_sha256(repository)
+    untracked.write_text("gain = 2\n", encoding="utf-8")
+    second = repository_dirty_sha256(repository)
+    assert len(first) == 64
+    assert len(second) == 64
+    assert first != second
+
+
+def test_repository_root_discovery_is_independent_of_invocation_subdirectory(tmp_path):
+    repository = tmp_path / "repository"
+    nested = repository / "deep/nested"
+    nested.mkdir(parents=True)
+    subprocess.run(["git", "init", "-q", str(repository)], check=True)
+    assert discover_repository_root(nested) == repository.resolve()
+
+
+def test_cpu_governor_collection_supports_linux_policy_layout(tmp_path):
+    policy0 = tmp_path / "cpufreq/policy0"
+    policy4 = tmp_path / "cpufreq/policy4"
+    policy0.mkdir(parents=True)
+    policy4.mkdir(parents=True)
+    (policy0 / "scaling_governor").write_text("performance\n", encoding="utf-8")
+    (policy4 / "scaling_governor").write_text("schedutil\n", encoding="utf-8")
+    assert collect_cpu_governor(tmp_path) == (
+        "policy0=performance,policy4=schedutil"
+    )
+
+
+def test_cpu_governor_collection_names_legacy_cpu_directories(tmp_path):
+    cpu0 = tmp_path / "cpu0/cpufreq"
+    cpu2 = tmp_path / "cpu2/cpufreq"
+    cpu0.mkdir(parents=True)
+    cpu2.mkdir(parents=True)
+    (cpu0 / "scaling_governor").write_text("performance\n", encoding="utf-8")
+    (cpu2 / "scaling_governor").write_text("powersave\n", encoding="utf-8")
+    assert collect_cpu_governor(tmp_path) == (
+        "cpu0=performance,cpu2=powersave"
+    )
+
+
+def test_track_provenance_hashes_map_yaml_referenced_image_and_centerline(tmp_path):
+    map_yaml = tmp_path / "Spielberg_map.yaml"
+    map_image = tmp_path / "Spielberg_map.png"
+    centerline = tmp_path / "centerline.csv"
+    map_yaml.write_text("image: Spielberg_map.png\nresolution: 0.05\n", encoding="utf-8")
+    map_image.write_bytes(b"png-bytes")
+    centerline.write_text("x,y\n0,0\n", encoding="utf-8")
+    assets, combined = collect_track_assets(
+        {"map_base": str(tmp_path / "Spielberg_map"), "centerline_csv": str(centerline)}
+    )
+    assert set(assets) == {"map_yaml", "map_image", "centerline_csv"}
+    assert all(len(record["sha256"]) == 64 for record in assets.values())
+    assert len(combined) == 64
+    map_image.write_bytes(b"changed")
+    _, changed = collect_track_assets(
+        {"map_base": str(tmp_path / "Spielberg_map"), "centerline_csv": str(centerline)}
+    )
+    assert changed != combined
+
+
+def test_track_provenance_and_wrapper_hints_fail_closed_on_mismatch(tmp_path):
+    with pytest.raises(ValueError, match="map image"):
+        collect_track_assets(
+            {
+                "map_base": str(tmp_path / "missing_map"),
+                "centerline_csv": str(tmp_path / "missing.csv"),
+            }
+        )
+    provenance = complete_provenance()
+    validate_provenance_hints(
+        provenance, {"VDA_RHP_REPOSITORY_COMMIT": provenance["repository_commit"]}
+    )
+    with pytest.raises(ValueError, match="hint.*repository_commit"):
+        validate_provenance_hints(
+            provenance, {"VDA_RHP_REPOSITORY_COMMIT": "0" * 40}
+        )
+
+
+def test_module_origin_and_wrapper_hint_share_canonical_symlink_identity(tmp_path):
+    module_file = tmp_path / "real" / "f110_gym" / "__init__.py"
+    module_file.parent.mkdir(parents=True)
+    module_file.write_text("", encoding="utf-8")
+    symlink = tmp_path / "linked_f110_gym.py"
+    symlink.symlink_to(module_file)
+
+    class FakeSpec:
+        origin = str(symlink)
+
+    canonical = resolve_module_origin(
+        "f110_gym", finder=lambda module_name: FakeSpec()
+    )
+    assert canonical == str(module_file.resolve())
+    provenance = complete_provenance()
+    provenance["f1tenth_gym_path"] = canonical
+    validate_provenance_hints(
+        provenance, {"VDA_RHP_F1TENTH_GYM_PATH": canonical}
+    )
+    with pytest.raises(ValueError, match="f1tenth_gym_path"):
+        validate_provenance_hints(
+            provenance, {"VDA_RHP_F1TENTH_GYM_PATH": str(symlink)}
+        )
+
+
+def test_python_package_lock_redacts_credential_bearing_direct_urls():
+    sanitized = sanitize_package_lock(
+        [
+            "safe==1.0",
+            "private @ https://user:super-secret@example.invalid/private.git",
+            "tokenized @ ssh://deploy-key@example.invalid/repository",
+            (
+                "queried @ https://example.invalid/repository"
+                "?token=query-secret#password=fragment-secret"
+            ),
+        ]
+    )
+    assert sanitized[0] == "safe==1.0"
+    assert "user" not in sanitized[1]
+    assert "super-secret" not in sanitized[1]
+    assert "deploy-key" not in sanitized[2]
+    assert sanitized[1] == (
+        "private @ https://example.invalid/private.git"
+    )
+    assert sanitized[2] == "tokenized @ ssh://example.invalid/repository"
+    assert "query-secret" not in sanitized[3]
+    assert "fragment-secret" not in sanitized[3]
+    assert sanitized[3].count("<redacted>") == 2
+
+
+def test_sanitized_package_lock_passes_real_provenance_validation(tmp_path):
+    provenance = complete_provenance()
+    provenance["python_package_lock"] = sanitize_package_lock(
+        [
+            (
+                "private @ https://user:super-secret@example.invalid/private.git"
+                "?token=query-secret#password=fragment-secret"
+            )
+        ]
+    )
+    runner, _, _, _ = make_runner(
+        tmp_path, provenance_collector=lambda: provenance
+    )
+    target = runner.prepare()
+    persisted = (target / "params.yaml").read_text(encoding="utf-8")
+    assert "super-secret" not in persisted
+    assert "query-secret" not in persisted
+    assert "fragment-secret" not in persisted
+    assert "https://example.invalid/private.git" in persisted
+    runner.cleanup()
+
+
+@pytest.mark.parametrize("field", ["python_package_lock", "f1tenth_gym_path", "track_assets"])
+def test_provenance_rejects_unsanitized_credential_urls_before_artifacts(
+    tmp_path, field
+):
+    provenance = complete_provenance()
+    credential_url = "https://user:super-secret@example.invalid/private"
+    if field == "python_package_lock":
+        provenance[field] = ["private @ " + credential_url]
+    elif field == "track_assets":
+        provenance[field] = dict(provenance[field])
+        provenance[field]["map_yaml"] = dict(provenance[field]["map_yaml"])
+        provenance[field]["map_yaml"]["path"] = credential_url
+    else:
+        provenance[field] = credential_url
+    runner, _, _, _ = make_runner(
+        tmp_path, provenance_collector=lambda: provenance
+    )
+
+    with pytest.raises(ValueError, match="credential-bearing URL") as error:
+        runner.prepare()
+    assert "super-secret" not in str(error.value)
+    assert not (tmp_path / "results").exists()
+
+
+@pytest.mark.parametrize(
+    "credential_url",
+    [
+        "https://example.invalid/private?token=super-secret",
+        "https://example.invalid/private#password=super-secret",
+    ],
+)
+def test_provenance_rejects_query_and_fragment_credentials_without_echo(
+    tmp_path, credential_url
+):
+    provenance = complete_provenance()
+    provenance["python_package_lock"] = ["private @ " + credential_url]
+    runner, _, _, _ = make_runner(
+        tmp_path, provenance_collector=lambda: provenance
+    )
+    with pytest.raises(ValueError, match="credential-bearing URL") as error:
+        runner.prepare()
+    assert "super-secret" not in str(error.value)
+    assert not (tmp_path / "results").exists()
+
+
+def test_provenance_hints_reject_credentials_without_echoing_them():
+    with pytest.raises(ValueError, match="credential-bearing URL") as error:
+        validate_provenance_hints(
+            complete_provenance(),
+            {
+                "VDA_RHP_F1TENTH_GYM_PATH": (
+                    "https://user:super-secret@example.invalid/f110"
+                )
+            },
+        )
+    assert "super-secret" not in str(error.value)
+
+
+@pytest.mark.parametrize(
+    "missing_key, missing_value",
+    [
+        ("repository_commit", "UNAVAILABLE"),
+        ("dirty_diff_sha256", "UNAVAILABLE"),
+        ("host", ""),
+        ("kernel", ""),
+        ("python_package_lock", None),
+        ("f1tenth_gym_path", "UNAVAILABLE"),
+        ("f1tenth_gym_commit", "UNAVAILABLE"),
+        ("track_sha256", "UNAVAILABLE"),
+        ("track_assets", None),
+        ("cpu_governor", "UNAVAILABLE"),
+    ],
+)
+def test_prepare_fails_closed_on_missing_reproducibility_provenance(
+    tmp_path, missing_key, missing_value
+):
+    provenance = complete_provenance()
+    provenance[missing_key] = missing_value
+    runner, factory, _, _ = make_runner(
+        tmp_path, provenance_collector=lambda: provenance
+    )
+    with pytest.raises(ValueError, match=missing_key):
+        runner.prepare()
+    assert runner.case_directory is None
+    assert factory.calls == []
+    assert not (
+        tmp_path
+        / "results/vda_rhp/run-001/zero_command/spielberg/seed_007"
+    ).exists()
+
+
+def test_collision_predicate_retains_partial_json_until_writer_finishes_line(tmp_path):
+    events = tmp_path / "events.jsonl"
+    events.touch()
+    predicate = EventCollisionPredicate(events)
+    payload = json.dumps(
+        {
+            "event": "experiment_collision_observed",
+            "source": "experiment_status_monitor",
+            "time_s": 10.0,
+        },
+        sort_keys=True,
+    ) + "\n"
+    split = len(payload) // 2
+    with events.open("a", encoding="utf-8") as stream:
+        stream.write(payload[:split])
+        stream.flush()
+    assert predicate() is False
+    with events.open("a", encoding="utf-8") as stream:
+        stream.write(payload[split:])
+    assert predicate() is True
+
+
+def test_monitor_evidence_requires_status_ack_and_latches_collision_or_reset(tmp_path):
+    events = tmp_path / "events.jsonl"
+    events.touch()
+    evidence = MonitorEvidence(events)
+    assert evidence.status_received() is False
+    assert evidence.collision_observed() is False
+
+    append_monitor_event(
+        events,
+        "experiment_status_sample",
+        collision=False,
+        collision_count=0,
+        reset_count=0,
+        sim_step=1,
+        sim_time_s=float("nan"),
+        wall_elapsed_s=1.0,
+        real_time_factor=1.0,
+    )
+    assert evidence.status_received() is False
+    append_monitor_event(
+        events,
+        "experiment_status_sample",
+        collision=False,
+        collision_count=0,
+        reset_count=0,
+        sim_step=1,
+        sim_time_s=0.1,
+        wall_elapsed_s=0.2,
+        real_time_factor=0.5,
+    )
+    assert evidence.status_received() is True
+    assert evidence.collision_observed() is False
+
+    append_monitor_event(
+        events,
+        "experiment_status_sample",
+        collision=False,
+        collision_count=0,
+        reset_count=1,
+        sim_step=2,
+        sim_time_s=0.2,
+        wall_elapsed_s=0.4,
+        real_time_factor=0.5,
+    )
+    assert evidence.collision_observed() is True
+
+
+def test_status_transition_filter_suppresses_repeated_100hz_samples():
+    transitions = StatusTransitionFilter()
+    first = transitions.observe(False, 0, 0, 1, 0.01, 0.02, 0.5)
+    assert first is not None
+    assert first["first_valid_ack"] is True
+    for step in range(2, 102):
+        assert transitions.observe(
+            False, 0, 0, step, step * 0.01, step * 0.02, 0.5
+        ) is None
+    counter_change = transitions.observe(False, 1, 0, 102, 1.02, 2.04, 0.5)
+    assert counter_change is not None
+    assert counter_change["collision_count"] == 1
+    unsafe_change = transitions.observe(True, 1, 0, 103, 1.03, 2.06, 0.5)
+    assert unsafe_change is not None
+    assert unsafe_change["collision"] is True
+
+
+@pytest.mark.parametrize(
+    "sim_time_s, wall_elapsed_s, real_time_factor",
+    [
+        (float("nan"), 1.0, 1.0),
+        (1.0, float("inf"), 1.0),
+        (1.0, 1.0, float("nan")),
+        (-1.0, 1.0, 1.0),
+    ],
+)
+def test_status_ack_rejects_nonfinite_or_negative_timing(
+    sim_time_s, wall_elapsed_s, real_time_factor
+):
+    with pytest.raises(ValueError, match="status timing"):
+        StatusTransitionFilter().observe(
+            False,
+            0,
+            0,
+            1,
+            sim_time_s,
+            wall_elapsed_s,
+            real_time_factor,
+        )
+
+
+def test_graph_transition_filter_writes_only_changes_and_controller_edges_are_safe():
+    transitions = GraphTransitionFilter()
+    sample = {
+        "scan_publisher": True,
+        "odom_publisher": True,
+        "status_publisher": True,
+        "planner_output_publisher": True,
+        "forbidden_drive_publisher": False,
+        "controller_nodes_found": True,
+        "controller_subscription_safe": True,
+    }
+    assert transitions.observe(sample) == sample
+    assert transitions.observe(dict(sample)) is None
+    changed = dict(sample, forbidden_drive_publisher=True)
+    assert transitions.observe(changed) == changed
+
+    assert controller_subscriptions_safe(
+        ("/scan", "/odom", "/parameter_events", "/vda_rhp/debug/local")
+    )
+    for forbidden in (
+        "/map",
+        "/tf",
+        "/tf_static",
+        "/clock",
+        "/vda_benchmark/ground_truth/odom",
+        "/f1tenth_gym/experiment_status",
+        "/unknown_sensor",
+    ):
+        assert controller_subscriptions_safe(("/scan", forbidden)) is False
+
+
+def test_production_startup_probe_uses_role_evidence_and_bag_readiness(tmp_path):
+    events = tmp_path / "events.jsonl"
+    events.touch()
+    bag = tmp_path / "bag/recording"
+    bag.mkdir(parents=True)
+    evidence = MonitorEvidence(events)
+    probe = ProductionStartupProbe(evidence)
+    simulator = valid_manifest().processes[0]
+    controller = valid_manifest().processes[1]
+    monitor = auxiliary_spec("monitor", "evaluator")
+    recorder = auxiliary_spec("recorder")
+    relay = auxiliary_spec("relay", "relay")
+
+    assert probe(simulator, tmp_path) is False
+    assert probe(controller, tmp_path) is False
+    assert probe(monitor, tmp_path) is False
+    assert probe(recorder, tmp_path) is False
+    assert probe(relay, tmp_path) is False
+
+    append_monitor_event(
+        events,
+        "experiment_status_sample",
+        collision=False,
+        collision_count=0,
+        reset_count=0,
+        sim_step=1,
+        sim_time_s=0.1,
+        wall_elapsed_s=0.2,
+        real_time_factor=0.5,
+    )
+    append_monitor_event(
+        events,
+        "experiment_graph_sample",
+        scan_publisher=True,
+        odom_publisher=True,
+        status_publisher=True,
+        planner_output_publisher=True,
+        forbidden_drive_publisher=False,
+        controller_nodes_found=True,
+        controller_subscription_safe=True,
+    )
+    (bag / "recording_0.db3").touch()
+    append_monitor_event(events, "relay_ready")
+
+    assert probe(simulator, tmp_path) is True
+    assert probe(controller, tmp_path) is True
+    assert probe(monitor, tmp_path) is True
+    assert probe(recorder, tmp_path) is True
+    assert probe(relay, tmp_path) is True
+    assert evidence.relay_guard_ready() is True
+    assert evidence.graph_safe() is True
+
+
+def test_spawn_uses_argv_new_sessions_and_registers_owned_process_groups(tmp_path):
+    runner, factory, _, _ = make_runner(tmp_path)
+    result = runner.run()
+    assert isinstance(result, CaseResult)
+    assert result.status == "completed"
+    assert [call["name"] for call in factory.calls] == [
+        "bridge",
+        "controller",
+        "monitor",
+        "recorder",
+    ]
+    for call in factory.calls:
+        assert isinstance(call["argv"], list)
+        assert call["start_new_session"] is True
+        assert "shell" not in call
+        assert call["env"]["ROS_DOMAIN_ID"] == "140"
+        assert call["env"]["ROS_LOCALHOST_ONLY"] == "1"
+        expected_sim_time_count = 1 if call["argv"][1] == "run" else 0
+        assert call["argv"].count("use_sim_time:=false") == expected_sim_time_count
+    assert factory.calls[0]["argv"][2:] == [
+        "f1tenth_gym_ros_bridge",
+        "f1tenth_gym_bridge",
+        "--ros-args",
+        "-p",
+        "use_sim_time:=false",
+    ]
+    assert factory.calls[0]["env"]["PROCESS_TAG"] == "bridge"
+
+    registry = json.loads((runner.case_directory / "processes.json").read_text())
+    assert [item["name"] for item in registry] == [
+        "bridge",
+        "controller",
+        "monitor",
+        "recorder",
+    ]
+    for item, process in zip(registry, factory.processes):
+        assert item["pid"] == process.pid
+        assert item["pgid"] == process.pid
+        assert item["owned_process_group"] is True
+        assert item["state_history"][0]["state"] == "running"
+        assert item["environment"]["ROS_DOMAIN_ID"] == "140"
+        assert item["isolation"] == {
+            "ros_domain_id": 140,
+            "ros_localhost_only": True,
+            "new_session": True,
+        }
+
+
+def test_default_runner_wires_monitor_pid_to_real_collision_event_predicate(tmp_path):
+    target = (
+        tmp_path
+        / "results/vda_rhp/run-001/zero_command/spielberg/seed_007"
+    )
+    fake_factory = FakeProcessFactory()
+
+    def process_factory(argv, **kwargs):
+        process = fake_factory(argv, **kwargs)
+        if kwargs["name"] == "monitor":
+            append_monitor_event(
+                target / "events.jsonl",
+                "experiment_status_sample",
+                collision=False,
+                collision_count=0,
+                reset_count=0,
+                sim_step=1,
+                sim_time_s=0.1,
+                wall_elapsed_s=0.2,
+                real_time_factor=0.5,
+            )
+            append_monitor_event(
+                target / "events.jsonl",
+                "experiment_graph_sample",
+                scan_publisher=True,
+                odom_publisher=True,
+                status_publisher=True,
+                planner_output_publisher=True,
+                forbidden_drive_publisher=False,
+                controller_nodes_found=True,
+                controller_subscription_safe=True,
+            )
+        if kwargs["name"] == "recorder":
+            recording = target / "bag/recording"
+            recording.mkdir(parents=True)
+            (recording / "recording_0.db3").touch()
+        return process
+
+    clock = FakeClock()
+    signals = []
+    collision_written = []
+
+    def sleep_and_observe(duration):
+        clock.sleep(duration)
+        if not collision_written:
+            collision_written.append(True)
+            append_external_collision_event(target / "events.jsonl", clock.now())
+
+    def record_signal(pgid, sig):
+        signals.append((pgid, sig))
+        if sig == signal.SIGKILL:
+            mark_fake_process_killed(fake_factory, pgid, sig)
+
+    runner = build_production_runner(
+        manifest=production_manifest(duration_s=10.0),
+        results_root=tmp_path / "results/vda_rhp",
+        repository_root=ROOT,
+        process_factory=process_factory,
+        signal_process_group=record_signal,
+        clock=clock.now,
+        sleeper=sleep_and_observe,
+        provenance_collector=complete_provenance,
+        recorder_spec=auxiliary_spec("recorder"),
+        sample_period_s=0.1,
+        parent_environment={},
+    )
+    result = runner.run()
+    assert result.status == "collision"
+    names = [call["name"] for call in fake_factory.calls]
+    assert "monitor" in names
+    monitor_call = next(call for call in fake_factory.calls if call["name"] == "monitor")
+    assert "--monitor" in monitor_call["argv"]
+    assert str(target / "events.jsonl") in monitor_call["argv"]
+    registry = json.loads((target / "processes.json").read_text())
+    assert next(item for item in registry if item["name"] == "monitor")["pid"] > 0
+
+
+def test_production_runner_rejects_missing_resolved_safety_parameters(tmp_path):
+    with pytest.raises(ValueError, match="production.*parameter"):
+        build_production_runner(
+            manifest=valid_manifest(),
+            results_root=tmp_path,
+            repository_root=ROOT,
+            process_factory=FakeProcessFactory(),
+            provenance_collector=complete_provenance,
+        )
+
+
+def test_private_drive_relay_forwards_exact_message_and_announces_ready_last():
+    lifecycle = []
+
+    class Publisher:
+        def __init__(self):
+            self.messages = []
+
+        def publish(self, message):
+            lifecycle.append("publish")
+            self.messages.append(message)
+
+    class Node:
+        def __init__(self):
+            self.publisher = Publisher()
+            self.subscription = None
+
+        def create_publisher(self, message_type, topic, depth):
+            lifecycle.append(("publisher", message_type, topic, depth))
+            return self.publisher
+
+        def create_subscription(self, message_type, topic, callback, depth):
+            lifecycle.append(("subscription", message_type, topic, depth))
+            self.subscription = callback
+            return object()
+
+    message_type = object()
+    node = Node()
+    relay = PrivateDriveRelayIO(
+        node,
+        message_type=message_type,
+        input_topic="/drive_vda_shadow",
+        output_topic="/drive_sim",
+        ready_callback=lambda: lifecycle.append("ready"),
+    )
+
+    assert lifecycle == [
+        ("publisher", message_type, "/drive_sim", 10),
+        ("subscription", message_type, "/drive_vda_shadow", 10),
+        "ready",
+    ]
+    message = object()
+    node.subscription(message)
+    assert node.publisher.messages == [message]
+    assert relay.publisher is node.publisher
+
+
+def test_production_relay_is_manifest_owned_and_gets_case_event_channel(tmp_path):
+    raw = production_manifest(duration_s=0.1).to_dict()
+    raw["relay_enabled"] = True
+    raw["processes"].append(
+        {
+            "name": "relay",
+            "role": "relay",
+            "argv": [
+                "ros2",
+                "run",
+                "vda_rhp_benchmark",
+                "vda_rhp_run_case",
+                "--relay",
+                "--input-topic",
+                "/drive_vda_shadow",
+                "--output-topic",
+                "/drive_sim",
+            ],
+            "startup_timeout_s": 1.0,
+            "shutdown_timeout_s": 0.1,
+            "required": True,
+        }
+    )
+    manifest = CaseManifest.from_dict(raw)
+    target = result_directory(tmp_path / "results", manifest)
+    factory = FakeProcessFactory()
+
+    def process_factory(argv, **kwargs):
+        process = factory(argv, **kwargs)
+        events = target / "events.jsonl"
+        if kwargs["name"] == "monitor":
+            append_monitor_event(
+                events,
+                "experiment_status_sample",
+                collision=False,
+                collision_count=0,
+                reset_count=0,
+                sim_step=1,
+                sim_time_s=0.1,
+                wall_elapsed_s=0.2,
+                real_time_factor=0.5,
+            )
+            append_monitor_event(
+                events,
+                "experiment_graph_sample",
+                scan_publisher=True,
+                odom_publisher=True,
+                status_publisher=True,
+                planner_output_publisher=True,
+                forbidden_drive_publisher=False,
+                controller_nodes_found=True,
+                controller_subscription_safe=True,
+            )
+        elif kwargs["name"] == "recorder":
+            recording = target / "bag/recording"
+            recording.mkdir(parents=True)
+            (recording / "recording_0.db3").touch()
+        elif kwargs["name"] == "relay":
+            assert kwargs["env"]["VDA_RHP_EVENTS_PATH"] == str(events)
+            append_monitor_event(events, "relay_ready")
+        return process
+
+    clock = FakeClock()
+
+    def reap_relay_fixture(pgid, sig):
+        if sig == signal.SIGKILL:
+            mark_fake_process_killed(factory, pgid, sig)
+
+    runner = build_production_runner(
+        manifest,
+        tmp_path / "results",
+        ROOT,
+        process_factory=process_factory,
+        signal_process_group=reap_relay_fixture,
+        clock=clock.now,
+        sleeper=clock.sleep,
+        provenance_collector=complete_provenance,
+        recorder_spec=auxiliary_spec("recorder"),
+        parent_environment={},
+    )
+    assert runner.run().status == "completed"
+    assert [call["name"] for call in factory.calls].count("relay") == 1
+
+
+def test_required_child_early_exit_fails_immediately_with_bounded_clock(tmp_path):
+    factory = FakeProcessFactory(returncodes=[23])
+    runner, _, clock, _ = make_runner(tmp_path, process_factory=factory)
+    with pytest.raises(RequiredProcessExited, match="bridge.*23"):
+        runner.run()
+    assert len(factory.calls) == 1
+    assert sum(clock.sleeps) <= 2.2 + 1.0e-9
+
+
+def test_collision_during_final_duration_sleep_is_observed_before_success(tmp_path):
+    clock = FakeClock()
+    collision = {"latched": False}
+
+    def final_sleep(duration):
+        clock.sleep(duration)
+        collision["latched"] = True
+
+    runner, _, _, _ = make_runner(
+        tmp_path,
+        clock=clock,
+        sleeper=final_sleep,
+        manifest=valid_manifest(duration_s=0.1),
+        collision_predicate=lambda: collision["latched"],
+        sample_period_s=0.1,
+    )
+    result = runner.run()
+    assert result.status == "collision"
+    assert result.reason == "collision_observed"
+
+
+def test_required_exit_during_final_duration_sleep_fails_before_success(tmp_path):
+    clock = FakeClock()
+    factory = FakeProcessFactory()
+
+    def final_sleep(duration):
+        clock.sleep(duration)
+        factory.processes[0].returncode = 91
+
+    runner, _, _, _ = make_runner(
+        tmp_path,
+        clock=clock,
+        sleeper=final_sleep,
+        process_factory=factory,
+        manifest=valid_manifest(duration_s=0.1),
+        sample_period_s=0.1,
+    )
+    with pytest.raises(RequiredProcessExited, match="bridge.*91"):
+        runner.run()
+
+
+def test_alive_child_that_never_becomes_ready_hits_its_startup_timeout(tmp_path):
+    runner, factory, clock, _ = make_runner(
+        tmp_path,
+        monitor_spec=auxiliary_spec("monitor", "evaluator", timeout=0.1),
+        startup_probe=lambda spec, target: spec.name != "monitor",
+    )
+    with pytest.raises(TimeoutError, match="monitor.*startup"):
+        runner.run()
+    assert "monitor" in [call["name"] for call in factory.calls]
+    events = [
+        json.loads(line)
+        for line in (runner.case_directory / "events.jsonl").read_text().splitlines()
+    ]
+    assert any(
+        event["event"] == "process_startup_timeout"
+        and event["process"] == "monitor"
+        for event in events
+    )
+    assert clock.value - 100.0 < 4.0
+
+
+def test_recorder_ready_event_precedes_first_relay_guard_sample(tmp_path):
+    raw = valid_manifest(relay_enabled=False, duration_s=0.1).to_dict()
+    raw["relay_enabled"] = True
+    raw["processes"].append(auxiliary_spec("relay", "relay").to_dict())
+    recorder_attempts = []
+
+    def startup_probe(spec, target):
+        del target
+        if spec.name != "recorder":
+            return True
+        recorder_attempts.append(spec.name)
+        return len(recorder_attempts) >= 3
+
+    runner, _, _, _ = make_runner(
+        tmp_path,
+        manifest=CaseManifest.from_dict(raw),
+        startup_probe=startup_probe,
+    )
+    runner.run()
+    events = [
+        json.loads(line)
+        for line in (runner.case_directory / "events.jsonl").read_text().splitlines()
+    ]
+    recorder_ready = next(
+        index
+        for index, event in enumerate(events)
+        if event["event"] == "process_ready" and event["process"] == "recorder"
+    )
+    first_guard = next(
+        index
+        for index, event in enumerate(events)
+        if event["event"] == "relay_guard_sample"
+    )
+    assert recorder_ready < first_guard
+
+
+def test_relay_wait_requires_five_consecutive_ready_and_graph_samples(tmp_path):
+    readiness = iter([True, True, False, True, True, True, True, True])
+    graph = iter([True, True, True, True, True, True, True, True])
+    relay = auxiliary_spec("relay", "relay")
+    runner, factory, clock, _ = make_runner(
+        tmp_path,
+        manifest=manifest_with_relay(duration_s=0.1, relay=relay),
+        readiness_predicate=lambda: next(readiness),
+        graph_predicate=lambda: next(graph),
+    )
+    runner.run()
+    names = [call["name"] for call in factory.calls]
+    assert names.index("recorder") < names.index("relay")
+    assert len(clock.sleeps) >= 7
+    events = [
+        json.loads(line)
+        for line in (runner.case_directory / "events.jsonl").read_text().splitlines()
+    ]
+    guard_events = [event for event in events if event["event"] == "relay_guard_sample"]
+    assert [event["streak"] for event in guard_events] == [1, 2, 0, 1, 2, 3, 4, 5]
+    assert next(
+        index for index, event in enumerate(events) if event.get("process") == "recorder"
+    ) < next(
+        index for index, event in enumerate(events) if event.get("process") == "relay"
+    )
+
+
+def test_manifest_relay_spec_is_never_spawned_before_recorder_and_guard(tmp_path):
+    raw = valid_manifest(relay_enabled=False, duration_s=0.1).to_dict()
+    raw["relay_enabled"] = True
+    raw["processes"].append(auxiliary_spec("relay", "relay").to_dict())
+    manifest = CaseManifest.from_dict(raw)
+    readiness = iter([True, True, True, True, True])
+    runner, factory, _, _ = make_runner(
+        tmp_path,
+        manifest=manifest,
+        readiness_predicate=lambda: next(readiness),
+        graph_predicate=lambda: True,
+    )
+    runner.run()
+    names = [call["name"] for call in factory.calls]
+    assert names.count("relay") == 1
+    assert names.index("recorder") < names.index("relay")
+
+
+def test_collision_latched_inside_fifth_guard_sample_blocks_relay_spawn(tmp_path):
+    collision = {"latched": False}
+    samples = {"count": 0}
+
+    def graph_sample():
+        samples["count"] += 1
+        if samples["count"] == 5:
+            collision["latched"] = True
+        return True
+
+    runner, factory, _, _ = make_runner(
+        tmp_path,
+        manifest=manifest_with_relay(duration_s=0.1),
+        readiness_predicate=lambda: True,
+        graph_predicate=graph_sample,
+        collision_predicate=lambda: collision["latched"],
+    )
+    result = runner.run()
+    assert result.status == "collision"
+    assert samples["count"] == 5
+    assert "relay" not in [call["name"] for call in factory.calls]
+
+
+def test_relay_enabled_fails_closed_without_supplied_guard_predicates(tmp_path):
+    raw = valid_manifest(relay_enabled=False).to_dict()
+    raw["relay_enabled"] = True
+    raw["processes"].append(auxiliary_spec("relay", "relay").to_dict())
+    with pytest.raises(ValueError, match="predicates"):
+        CaseRunner(
+            manifest=CaseManifest.from_dict(raw),
+            results_root=tmp_path,
+            repository_root=ROOT,
+            process_factory=FakeProcessFactory(),
+            provenance_collector=complete_provenance,
+            recorder_spec=auxiliary_spec("recorder"),
+            monitor_spec=auxiliary_spec("monitor", "evaluator"),
+            parent_environment={},
+        )
+
+
+def test_relay_role_is_rejected_when_manifest_disables_relay(tmp_path):
+    raw = valid_manifest(relay_enabled=False).to_dict()
+    raw["processes"].append(auxiliary_spec("relay", "relay").to_dict())
+    with pytest.raises(ValueError, match="relay_enabled"):
+        CaseRunner(
+            manifest=CaseManifest.from_dict(raw),
+            results_root=tmp_path,
+            repository_root=ROOT,
+            process_factory=FakeProcessFactory(),
+            provenance_collector=complete_provenance,
+            recorder_spec=auxiliary_spec("recorder"),
+            monitor_spec=auxiliary_spec("monitor", "evaluator"),
+            readiness_predicate=lambda: True,
+            graph_predicate=lambda: True,
+            parent_environment={},
+        )
+
+
+def test_relay_guard_timeout_is_bounded_by_relay_startup_timeout(tmp_path):
+    clock = FakeClock()
+    relay = ProcessSpec.from_dict(
+        {
+            "name": "relay",
+            "role": "relay",
+            "argv": [
+                "ros2",
+                "run",
+                "vda_rhp_benchmark",
+                "vda_rhp_run_case",
+                "--relay",
+                "--input-topic",
+                "/drive_vda_shadow",
+                "--output-topic",
+                "/drive_sim",
+            ],
+            "startup_timeout_s": 0.25,
+            "shutdown_timeout_s": 0.1,
+            "required": True,
+        }
+    )
+    runner, factory, _, _ = make_runner(
+        tmp_path,
+        clock=clock,
+        manifest=manifest_with_relay(relay=relay),
+        readiness_predicate=lambda: False,
+    )
+    with pytest.raises(TimeoutError, match="relay"):
+        runner.run()
+    assert "relay" not in [call["name"] for call in factory.calls]
+    assert clock.value - 100.0 < 3.0
+
+
+def test_collision_stops_immediately_and_recorder_finalization_starts_with_sigint(
+    tmp_path,
+):
+    observations = iter([True])
+    runner, factory, clock, signals = make_runner(
+        tmp_path,
+        manifest=valid_manifest(duration_s=10.0),
+        collision_predicate=lambda: next(observations),
+    )
+    result = runner.run()
+    assert result.status == "collision"
+    assert result.reason == "collision_observed"
+    recorder_pid = next(
+        process.pid
+        for call, process in zip(factory.calls, factory.processes)
+        if call["name"] == "recorder"
+    )
+    assert signals[0] == (recorder_pid, signal.SIGINT)
+    assert clock.value - 100.0 < 10.0
+
+
+def test_cleanup_signals_only_owned_groups_in_escalation_order(tmp_path):
+    runner, factory, _, signals = make_runner(
+        tmp_path,
+        collision_predicate=lambda: True,
+    )
+    runner.run()
+    owned = {process.pid for process in factory.processes}
+    assert {pgid for pgid, _ in signals} == owned
+    assert 999999 not in {pgid for pgid, _ in signals}
+    for pgid in owned:
+        assert [sig for candidate, sig in signals if candidate == pgid] == [
+            signal.SIGINT,
+            signal.SIGTERM,
+            signal.SIGKILL,
+        ]
+
+
+def test_each_process_kill_deadline_is_two_seconds_after_its_own_term(tmp_path):
+    raw = valid_manifest().to_dict()
+    raw["processes"][0]["shutdown_timeout_s"] = 0.05
+    raw["processes"][1]["shutdown_timeout_s"] = 0.30
+    clock = FakeClock()
+    timed_signals = []
+    factory = FakeProcessFactory()
+
+    def record_signal(pgid, sig):
+        timed_signals.append((pgid, sig, clock.now()))
+        if sig == signal.SIGKILL:
+            mark_fake_process_killed(factory, pgid, sig)
+
+    runner, _, _, _ = make_runner(
+        tmp_path,
+        process_factory=factory,
+        manifest=CaseManifest.from_dict(raw),
+        clock=clock,
+        recorder_spec=auxiliary_spec("recorder", timeout=0.10),
+        monitor_spec=auxiliary_spec("monitor", "evaluator", timeout=0.20),
+        signal_process_group=record_signal,
+        collision_predicate=lambda: True,
+    )
+    runner.run()
+    for pgid in {item[0] for item in timed_signals}:
+        term_at = next(
+            item[2]
+            for item in timed_signals
+            if item[0] == pgid and item[1] == signal.SIGTERM
+        )
+        kill_at = next(
+            item[2]
+            for item in timed_signals
+            if item[0] == pgid and item[1] == signal.SIGKILL
+        )
+        assert kill_at - term_at == pytest.approx(2.0)
+
+
+def test_cleanup_treats_an_owned_group_that_vanished_before_signal_as_exited(tmp_path):
+    delivered = []
+
+    def race_safe_signal(pgid, sig):
+        if pgid == 3103:
+            raise ProcessLookupError("group exited between poll and signal")
+        delivered.append((pgid, sig))
+        if sig == signal.SIGKILL:
+            mark_fake_process_killed(factory, pgid, sig)
+
+    runner, factory, _, _ = make_runner(
+        tmp_path,
+        signal_process_group=race_safe_signal,
+        collision_predicate=lambda: True,
+    )
+    result = runner.run()
+    assert result.status == "collision"
+    recorder = next(
+        process for process in factory.processes if process.pid == 3103
+    )
+    assert recorder.poll() is None
+    registry = json.loads((runner.case_directory / "processes.json").read_text())
+    recorder_record = next(item for item in registry if item["pgid"] == 3103)
+    assert recorder_record["state_history"][-1]["state"] == "exited"
+    assert all(pgid != 3103 for pgid, _ in delivered)
+
+
+def test_cleanup_signals_owned_group_even_when_its_leader_already_exited(tmp_path):
+    factory = FakeProcessFactory(returncodes=[17])
+    runner, _, _, signals = make_runner(tmp_path, process_factory=factory)
+    with pytest.raises(RequiredProcessExited):
+        runner.run()
+    assert [sig for pgid, sig in signals if pgid == 3100] == [
+        signal.SIGINT,
+        signal.SIGTERM,
+        signal.SIGKILL,
+    ]
+    assert factory.processes[0].wait_calls
+
+
+def test_exited_leader_with_permission_denied_group_is_still_unresolved(tmp_path):
+    factory = FakeProcessFactory(returncodes=[17])
+
+    def deny_group(pgid, sig):
+        del pgid, sig
+        raise PermissionError("descendant group cannot be inspected")
+
+    runner, _, _, _ = make_runner(
+        tmp_path,
+        process_factory=factory,
+        signal_process_group=deny_group,
+    )
+    with pytest.raises(CleanupIncomplete, match="3100"):
+        runner.run()
+    events = [
+        json.loads(line)
+        for line in (runner.case_directory / "events.jsonl").read_text().splitlines()
+    ]
+    assert events[-1]["event"] == "cleanup_complete"
+    assert events[-1]["no_alive"] is False
+
+
+def test_esrch_proven_group_is_tombstoned_before_cleanup_retry(tmp_path):
+    attempts = []
+    denied = {3101}
+    factory = FakeProcessFactory()
+
+    def mixed_signal_outcomes(pgid, sig):
+        attempts.append((pgid, sig))
+        if pgid == 3100:
+            raise ProcessLookupError("group is conclusively absent")
+        if pgid in denied:
+            raise PermissionError("retry later")
+        if sig == signal.SIGKILL:
+            mark_fake_process_killed(factory, pgid, sig)
+
+    runner, _, _, _ = make_runner(
+        tmp_path,
+        process_factory=factory,
+        signal_process_group=mixed_signal_outcomes,
+        collision_predicate=lambda: True,
+    )
+    with pytest.raises(CleanupIncomplete, match="3101"):
+        runner.run()
+    esrch_attempts = sum(pgid == 3100 for pgid, _ in attempts)
+    assert esrch_attempts == 1
+
+    denied.clear()
+    runner.cleanup()
+    assert sum(pgid == 3100 for pgid, _ in attempts) == esrch_attempts
+
+
+def test_cleanup_continues_after_permission_error_and_records_completion(tmp_path):
+    delivered = []
+    denied = {3101}
+
+    def partially_denied(pgid, sig):
+        if pgid in denied:
+            raise PermissionError("denied")
+        delivered.append((pgid, sig))
+        if sig == signal.SIGKILL:
+            for process in factory.processes:
+                if process.pid == pgid:
+                    process.returncode = -int(sig)
+                    break
+
+    runner, factory, _, _ = make_runner(
+        tmp_path,
+        signal_process_group=partially_denied,
+        collision_predicate=lambda: True,
+    )
+    with pytest.raises(CleanupIncomplete, match="owned process groups remain"):
+        runner.run()
+    assert {pgid for pgid, _ in delivered} == {
+        process.pid for process in factory.processes if process.pid != 3101
+    }
+    events = [
+        json.loads(line)
+        for line in (runner.case_directory / "events.jsonl").read_text().splitlines()
+    ]
+    assert any(
+        event["event"] == "signal_failed" and event["process"] == "controller"
+        for event in events
+    )
+    completion = [event for event in events if event["event"] == "cleanup_complete"]
+    assert len(completion) == 1
+    assert completion[0]["no_alive"] is False
+    assert all(process.wait_calls for process in factory.processes)
+
+    denied.clear()
+    for process in factory.processes:
+        process.returncode = 0
+    runner.cleanup()
+    assert any(pgid == 3101 for pgid, _ in delivered)
+    events = [
+        json.loads(line)
+        for line in (runner.case_directory / "events.jsonl").read_text().splitlines()
+    ]
+    completion = [event for event in events if event["event"] == "cleanup_complete"]
+    assert len(completion) == 2
+    assert completion[-1]["no_alive"] is True
+
+
+def test_completed_duration_cannot_return_when_cleanup_is_unproven(tmp_path):
+    def deny_every_signal(pgid, sig):
+        del pgid, sig
+        raise PermissionError("persistent denial")
+
+    runner, _, _, _ = make_runner(
+        tmp_path,
+        manifest=valid_manifest(duration_s=0.1),
+        signal_process_group=deny_every_signal,
+    )
+
+    with pytest.raises(CleanupIncomplete, match="owned process groups remain"):
+        runner.run()
+
+    events = [
+        json.loads(line)
+        for line in (runner.case_directory / "events.jsonl").read_text().splitlines()
+    ]
+    assert any(event["event"] == "duration_reached" for event in events)
+    assert events[-1] == {
+        "event": "cleanup_complete",
+        "no_alive": False,
+        "time_s": events[-1]["time_s"],
+    }
+    assert not any(event["event"] == "case_finished" for event in events)
+
+
+def test_cleanup_without_owned_processes_still_emits_complete_no_alive(tmp_path):
+    runner, _, _, _ = make_runner(tmp_path)
+    runner.prepare()
+    runner.cleanup()
+    events = [
+        json.loads(line)
+        for line in (runner.case_directory / "events.jsonl").read_text().splitlines()
+    ]
+    assert events[-1]["event"] == "cleanup_complete"
+    assert events[-1]["no_alive"] is True
+
+
+def test_sigterm_handler_unwinds_run_and_cleans_every_registered_group(tmp_path):
+    fake_signals = FakeSignalApi()
+    group_signals = []
+
+    def request_termination():
+        fake_signals.handlers[signal.SIGTERM](signal.SIGTERM, None)
+        return False
+
+    def record_group_signal(pgid, sig):
+        group_signals.append((pgid, sig))
+        if sig == signal.SIGKILL:
+            mark_fake_process_killed(factory, pgid, sig)
+
+    runner, factory, _, _ = make_runner(
+        tmp_path,
+        signal_process_group=record_group_signal,
+        collision_predicate=request_termination,
+    )
+    with pytest.raises(RunnerTermination):
+        run_with_signal_handlers(runner, signal_api=fake_signals)
+    assert {pgid for pgid, _ in group_signals} == {
+        process.pid for process in factory.processes
+    }
+    assert fake_signals.handlers == fake_signals.original
+
+
+@pytest.mark.parametrize("signum", [signal.SIGTERM, signal.SIGINT])
+def test_signal_during_spawn_is_deferred_until_child_is_registered_and_owned(
+    tmp_path, signum
+):
+    fake_signals = FakeSignalApi()
+    group_signals = []
+
+    def signal_during_factory_call():
+        fake_signals.handlers[signum](signum, None)
+
+    factory = FakeProcessFactory(before_spawn=signal_during_factory_call)
+
+    def record_group_signal(pgid, sig):
+        group_signals.append((pgid, sig))
+        if sig == signal.SIGKILL:
+            mark_fake_process_killed(factory, pgid, sig)
+
+    runner, _, _, _ = make_runner(
+        tmp_path,
+        process_factory=factory,
+        signal_process_group=record_group_signal,
+    )
+
+    with pytest.raises(RunnerTermination):
+        run_with_signal_handlers(runner, signal_api=fake_signals)
+
+    assert [process.pid for process in factory.processes] == [3100]
+    assert {pgid for pgid, _ in group_signals} == {3100}
+    registry = json.loads((runner.case_directory / "processes.json").read_text())
+    assert [record["pgid"] for record in registry] == [3100]
+    assert fake_signals.handlers == fake_signals.original
+
+
+@pytest.mark.parametrize(
+    "signum", [signal.SIGTERM, signal.SIGHUP, signal.SIGINT]
+)
+def test_signal_during_cleanup_is_rethrown_only_after_all_groups_are_gone(
+    tmp_path, signum
+):
+    fake_signals = FakeSignalApi()
+    group_signals = []
+    injected = {"done": False}
+    factory = FakeProcessFactory()
+
+    def record_group_signal(pgid, delivered_signal):
+        group_signals.append((pgid, delivered_signal))
+        if not injected["done"]:
+            injected["done"] = True
+            fake_signals.handlers[signum](signum, None)
+        if delivered_signal == signal.SIGKILL:
+            mark_fake_process_killed(factory, pgid, delivered_signal)
+
+    runner, _, _, _ = make_runner(
+        tmp_path,
+        process_factory=factory,
+        signal_process_group=record_group_signal,
+        collision_predicate=lambda: True,
+    )
+    with pytest.raises(RunnerTermination) as error:
+        run_with_signal_handlers(runner, signal_api=fake_signals)
+    assert error.value.signum == signum
+    assert {pgid for pgid, _ in group_signals} == {
+        process.pid for process in factory.processes
+    }
+    assert all(process.poll() is not None for process in factory.processes)
+    events = [
+        json.loads(line)
+        for line in (runner.case_directory / "events.jsonl").read_text().splitlines()
+    ]
+    assert events[-1]["event"] == "cleanup_complete"
+    assert events[-1]["no_alive"] is True
+
+
+def test_cleanup_evidence_failures_never_interrupt_signal_escalation(
+    tmp_path, monkeypatch
+):
+    factory = FakeProcessFactory()
+    group_signals = []
+    cleanup_started = {"value": False}
+    runner_ref = []
+    real_append = _append_framed_event
+
+    def failing_append(path, payload):
+        if runner_ref and runner_ref[0]._cleanup_in_progress:
+            raise OSError("persistent event sink failure")
+        return real_append(path, payload)
+
+    def record_group_signal(pgid, delivered_signal):
+        cleanup_started["value"] = True
+        group_signals.append((pgid, delivered_signal))
+        if delivered_signal == signal.SIGKILL:
+            mark_fake_process_killed(factory, pgid, delivered_signal)
+
+    runner, _, _, _ = make_runner(
+        tmp_path,
+        process_factory=factory,
+        signal_process_group=record_group_signal,
+        collision_predicate=lambda: True,
+    )
+    runner_ref.append(runner)
+    real_persist = runner._persist_processes
+
+    def failing_persist():
+        if cleanup_started["value"]:
+            raise OSError("persistent process evidence failure")
+        return real_persist()
+
+    monkeypatch.setattr(
+        "vda_rhp_benchmark.case_runner._append_framed_event", failing_append
+    )
+    monkeypatch.setattr(runner, "_persist_processes", failing_persist)
+    result = runner.run()
+    assert result.status == "collision"
+    owned = {process.pid for process in factory.processes}
+    assert {pgid for pgid, _ in group_signals} == owned
+    assert all(
+        [sig for candidate, sig in group_signals if candidate == pgid]
+        == [signal.SIGINT, signal.SIGTERM, signal.SIGKILL]
+        for pgid in owned
+    )
+    assert runner._cleaned is True
+    assert len(runner._cleanup_evidence_failures) > 0
+
+
+def test_cleanup_evidence_failure_does_not_replace_primary_runner_error(
+    tmp_path, monkeypatch
+):
+    factory = FakeProcessFactory(returncodes=[17])
+    cleanup_started = {"value": False}
+    real_append = _append_framed_event
+
+    def failing_append(path, payload):
+        if cleanup_started["value"]:
+            raise OSError("cleanup evidence unavailable")
+        return real_append(path, payload)
+
+    def record_group_signal(pgid, delivered_signal):
+        del pgid, delivered_signal
+        cleanup_started["value"] = True
+
+    runner, _, _, _ = make_runner(
+        tmp_path,
+        process_factory=factory,
+        signal_process_group=record_group_signal,
+    )
+    monkeypatch.setattr(
+        "vda_rhp_benchmark.case_runner._append_framed_event", failing_append
+    )
+    with pytest.raises(RequiredProcessExited, match="bridge.*17"):
+        runner.run()
+    assert runner._cleaned is True
+
+
+def test_deferred_cleanup_signal_does_not_replace_primary_runner_error(tmp_path):
+    fake_signals = FakeSignalApi()
+    factory = FakeProcessFactory(returncodes=[17])
+    injected = {"done": False}
+
+    def record_group_signal(pgid, delivered_signal):
+        del pgid, delivered_signal
+        if not injected["done"]:
+            injected["done"] = True
+            fake_signals.handlers[signal.SIGTERM](signal.SIGTERM, None)
+
+    runner, _, _, _ = make_runner(
+        tmp_path,
+        process_factory=factory,
+        signal_process_group=record_group_signal,
+    )
+    with pytest.raises(RequiredProcessExited, match="bridge.*17"):
+        run_with_signal_handlers(runner, signal_api=fake_signals)
+    assert runner._cleaned is True
+
+
+def test_process_evidence_failure_before_cleanup_remains_fail_fast(
+    tmp_path, monkeypatch
+):
+    factory = FakeProcessFactory()
+    group_signals = []
+
+    def record_group_signal(pgid, delivered_signal):
+        group_signals.append((pgid, delivered_signal))
+        if delivered_signal == signal.SIGKILL:
+            mark_fake_process_killed(factory, pgid, delivered_signal)
+
+    runner, _, _, _ = make_runner(
+        tmp_path,
+        process_factory=factory,
+        signal_process_group=record_group_signal,
+    )
+
+    def fail_persist():
+        raise OSError("pre-cleanup process evidence failure")
+
+    monkeypatch.setattr(runner, "_persist_processes", fail_persist)
+    with pytest.raises(OSError, match="pre-cleanup process evidence failure"):
+        runner.run()
+    assert [process.pid for process in factory.processes] == [3100]
+    assert {pgid for pgid, _ in group_signals} == {3100}
+    assert factory.processes[0].poll() is not None
+
+
+def test_lifecycle_events_are_append_only_deterministic_json_lines(tmp_path):
+    runner, _, _, _ = make_runner(tmp_path, collision_predicate=lambda: True)
+    runner.run()
+    path = runner.case_directory / "events.jsonl"
+    before = path.read_bytes()
+    events = [json.loads(line) for line in before.decode().splitlines()]
+    assert events[0] == {"event": "case_prepared", "time_s": 100.0}
+    assert all("event" in event and "time_s" in event for event in events)
+    assert any(
+        event["event"] == "process_spawned"
+        and event["process"] == "bridge"
+        and event["pid"] == 3100
+        for event in events
+    )
+    assert any(event["event"] == "collision_observed" for event in events)
+    assert len(before) == path.stat().st_size
+
+
+def test_cli_identity_must_match_the_registered_manifest_exactly(tmp_path):
+    manifest = valid_manifest()
+    manifest_path = tmp_path / "case.yaml"
+    manifest_path.write_text(yaml.safe_dump(manifest.to_dict()), encoding="utf-8")
+    arguments = argparse.Namespace(
+        manifest=str(manifest_path),
+        run_id=manifest.run_id,
+        method=manifest.method,
+        track=manifest.track,
+        seed=manifest.seed,
+        domain=manifest.ros_domain_id,
+        vehicle_domain=manifest.vehicle_ros_domain_id,
+        ros_localhost_only="1",
+    )
+    assert _load_case_from_cli(arguments) == manifest
+    arguments.method = "relabeled_method"
+    with pytest.raises(ValueError, match="CLI.*method.*manifest"):
+        _load_case_from_cli(arguments)
+
+
+@pytest.mark.parametrize(
+    "entrypoint, application_arguments",
+    [
+        (
+            _monitor_main,
+            [
+                "--monitor",
+                "--events-path",
+                "/tmp/events.jsonl",
+            ],
+        ),
+        (
+            _relay_main,
+            [
+                "--relay",
+                "--input-topic",
+                "/drive_vda_shadow",
+                "--output-topic",
+                "/drive_sim",
+            ],
+        ),
+    ],
+)
+@pytest.mark.parametrize(
+    "ros_arguments, error_pattern",
+    [
+        (["--ros-args", "-r", "/drive_sim:=/drive"], "unapproved ROS argument"),
+        (
+            ["--ros-args", "--params-file", "/tmp/unsafe.yaml"],
+            "unapproved ROS argument",
+        ),
+        (
+            ["--ros-args", "-p", "output_topic:=/drive"],
+            "unapproved ROS parameter",
+        ),
+        (["-p", "use_sim_time:=false"], "before --ros-args"),
+        (
+            ["--ros-args", "-p", "use_sim_time:=false", "--ros-args"],
+            "duplicate --ros-args",
+        ),
+        ([], "must be normalized"),
+        (["--ros-args", "-p", "use_sim_time:=0"], "must be normalized"),
+    ],
+)
+def test_direct_internal_modes_apply_the_manifest_ros_tail_validator(
+    monkeypatch, entrypoint, application_arguments, ros_arguments, error_pattern
+):
+    real_import = __import__
+
+    def forbid_ros_import(name, *args, **kwargs):
+        if name == "rclpy" or name.startswith("rclpy."):
+            raise AssertionError("invalid internal argv reached ROS import")
+        return real_import(name, *args, **kwargs)
+
+    monkeypatch.setattr("builtins.__import__", forbid_ros_import)
+    with pytest.raises(ValueError, match=error_pattern):
+        entrypoint(application_arguments + ros_arguments)
+
+
+@pytest.mark.parametrize(
+    "application_arguments",
+    [
+        ["--monitor", "--events-path", "/tmp/events.jsonl"],
+        [
+            "--relay",
+            "--input-topic",
+            "/drive_vda_shadow",
+            "--output-topic",
+            "/drive_sim",
+        ],
+    ],
+)
+def test_internal_modes_forward_only_the_exact_normalized_ros_tail(
+    application_arguments,
+):
+    application, ros_arguments = _validated_internal_mode_arguments(
+        application_arguments
+        + ["--ros-args", "-p", "use_sim_time:=false"]
+    )
+    assert application == tuple(application_arguments)
+    assert ros_arguments == ["--ros-args", "-p", "use_sim_time:=false"]
+
+
+def test_wrapper_uses_real_validator_and_contains_no_shared_cleanup(tmp_path):
+    script = ROOT / "scripts/run_vda_rhp_benchmark.sh"
+    text = script.read_text(encoding="utf-8")
+    forbidden = ("pkill", "killall", "kill -", "killall")
+    assert not any(token in text for token in forbidden)
+    assert "validate_host_options" in text
+    assert text.index("validate_host_options") < text.index(
+        'exec "${runner_command[@]}"'
+    )
+    assert '[[ "$entrypoint" == "vda_rhp_run_case" ]]' in text
+    assert 'runner_command=(ros2 run vda_rhp_benchmark "$entrypoint")' in text
+    assert 'exec "$entrypoint"' not in text
+    for option in (
+        "--run-id",
+        "--method",
+        "--track",
+        "--seed",
+        "--domain",
+        "--vehicle-domain",
+        "--ros-localhost-only",
+    ):
+        assert option in text
+    assert "export ROS_LOCALHOST_ONLY=1" in text
+    assert "repository_dirty_sha256" in text
+    assert "collect_track_assets" in text
+    assert "collect_cpu_governor" in text
+    assert "discover_repository_root" in text
+    assert "sanitize_package_lock" in text
+    for provenance_name in (
+        "VDA_RHP_HOST_OS",
+        "VDA_RHP_KERNEL",
+        "VDA_RHP_PYTHON_LOCK",
+        "VDA_RHP_F1TENTH_GYM_PATH",
+        "VDA_RHP_F1TENTH_GYM_COMMIT",
+        "VDA_RHP_TRACK_SHA256",
+        "VDA_RHP_REPOSITORY_COMMIT",
+        "VDA_RHP_DIRTY_DIFF_SHA256",
+        "VDA_RHP_CPU_GOVERNOR",
+    ):
+        assert provenance_name in text
+
+
+def test_case_runner_source_never_uses_shell_or_name_wide_cleanup():
+    source = Path(__file__).resolve().parents[1] / (
+        "vda_rhp_benchmark/case_runner.py"
+    )
+    text = source.read_text(encoding="utf-8")
+    assert "shell=True" not in text
+    assert "pkill" not in text
+    assert "killall" not in text
+    assert "os.killpg" in text
+    assert "start_new_session=True" in text
