@@ -262,6 +262,11 @@ def generate_launch_description():
         #   ↑ 调大：转弯半径变大、预测轨迹更平；↓ 调小：更灵活。实车量为准，勿乱改。
         DeclareLaunchArgument("shield_wheelbase", default_value="0.25"),
 
+        # vehicle_lf / vehicle_lr (0.125) —— 质心到前/后轴距离。
+        # 两者、shield_wheelbase 与 gym 物理模型必须组成同一个固定车辆合同。
+        DeclareLaunchArgument("vehicle_lf", default_value="0.125"),
+        DeclareLaunchArgument("vehicle_lr", default_value="0.125"),
+
         # shield_vehicle_length (0.50) —— 车长(m)，footprint 净空计算用。
         #   ↑ 调大：footprint 更大、净空判得更紧更保守；↓ 调小：净空判松、更激进。
         DeclareLaunchArgument("shield_vehicle_length", default_value="0.50"),
@@ -577,6 +582,9 @@ def generate_launch_description():
                 "-p", "racing_scan_topic:=/scan_racing",    # 裁成 181 点 ±90°，给 battle_fast2
                 "-p", ["vehicle_length:=", LaunchConfiguration("shield_vehicle_length")],
                 "-p", ["vehicle_width:=", LaunchConfiguration("shield_vehicle_width")],
+                "-p", ["vehicle_wheelbase:=", LaunchConfiguration("shield_wheelbase")],
+                "-p", ["vehicle_lf:=", LaunchConfiguration("vehicle_lf")],
+                "-p", ["vehicle_lr:=", LaunchConfiguration("vehicle_lr")],
                 "-p", ["laser_x_offset:=", LaunchConfiguration("shield_laser_x_offset")],
                 "-p", ["auto_reset_on_collision:=", LaunchConfiguration("auto_reset_on_collision")],
             ],

@@ -4,6 +4,8 @@ from pathlib import Path
 import pytest
 import yaml
 
+from vda_rhp_core.vehicle_contract import RESOLVED_VEHICLE_PARAMETERS
+import vda_rhp_benchmark.manifest as manifest_module
 from vda_rhp_benchmark.manifest import (
     CaseManifest,
     HostRunOptions,
@@ -14,6 +16,29 @@ from vda_rhp_benchmark.manifest import (
 
 
 PACKAGE_ROOT = Path(__file__).resolve().parents[1]
+
+RESOLVED_VEHICLE_CONTRACT = {
+    "vehicle_length": 0.50,
+    "vehicle_width": 0.29,
+    "vehicle_wheelbase": 0.25,
+    "vehicle_lf": 0.125,
+    "vehicle_lr": 0.125,
+    "laser_x_offset": 0.12,
+}
+
+
+def bridge_parameter_index(argv, field):
+    prefix = "{}:=".format(field)
+    return next(
+        index for index, token in enumerate(argv) if token.startswith(prefix)
+    )
+
+
+def test_manifest_uses_the_canonical_core_vehicle_contract():
+    assert (
+        manifest_module.RESOLVED_VEHICLE_CONTRACT
+        is RESOLVED_VEHICLE_PARAMETERS
+    )
 
 
 def valid_manifest():
@@ -677,6 +702,7 @@ def test_exact_spielberg_shadow_manifest_parses_to_plan_values():
         "benchmark_mode": True,
         "ground_truth_odom_topic": "/vda_benchmark/ground_truth/odom",
         "command_timeout_s": 0.20,
+        **RESOLVED_VEHICLE_CONTRACT,
         "publish_path": False,
         "publish_markers": False,
         "publish_map": False,
@@ -689,3 +715,57 @@ def test_exact_spielberg_shadow_manifest_parses_to_plan_values():
         process.argv.count("use_sim_time:=false") == 1
         for process in manifest.processes
     )
+
+
+@pytest.mark.parametrize("field", sorted(RESOLVED_VEHICLE_CONTRACT))
+def test_production_manifest_requires_every_vehicle_contract_field(field):
+    path = PACKAGE_ROOT / "config/cases/spielberg_shadow.yaml"
+    raw = yaml.safe_load(path.read_text(encoding="utf-8"))
+    del raw[field]
+
+    with pytest.raises(ValueError, match="vehicle contract.*{}".format(field)):
+        CaseManifest.from_dict(raw)
+
+
+@pytest.mark.parametrize("field", sorted(RESOLVED_VEHICLE_CONTRACT))
+def test_production_manifest_rejects_vehicle_contract_value_drift(field):
+    path = PACKAGE_ROOT / "config/cases/spielberg_shadow.yaml"
+    raw = yaml.safe_load(path.read_text(encoding="utf-8"))
+    raw[field] = RESOLVED_VEHICLE_CONTRACT[field] + 0.01
+
+    with pytest.raises(ValueError, match="vehicle contract.*{}".format(field)):
+        CaseManifest.from_dict(raw)
+
+
+@pytest.mark.parametrize("field", sorted(RESOLVED_VEHICLE_CONTRACT))
+def test_production_bridge_must_pass_every_vehicle_contract_field(field):
+    path = PACKAGE_ROOT / "config/cases/spielberg_shadow.yaml"
+    raw = yaml.safe_load(path.read_text(encoding="utf-8"))
+    bridge = next(
+        process
+        for process in raw["processes"]
+        if process["role"] == "simulator"
+    )
+    index = bridge_parameter_index(bridge["argv"], field)
+    del bridge["argv"][index - 1:index + 1]
+
+    with pytest.raises(ValueError, match="vehicle contract.*{}".format(field)):
+        CaseManifest.from_dict(raw)
+
+
+@pytest.mark.parametrize("field", sorted(RESOLVED_VEHICLE_CONTRACT))
+def test_production_bridge_rejects_vehicle_parameter_drift(field):
+    path = PACKAGE_ROOT / "config/cases/spielberg_shadow.yaml"
+    raw = yaml.safe_load(path.read_text(encoding="utf-8"))
+    bridge = next(
+        process
+        for process in raw["processes"]
+        if process["role"] == "simulator"
+    )
+    index = bridge_parameter_index(bridge["argv"], field)
+    bridge["argv"][index] = "{}:={}".format(
+        field, RESOLVED_VEHICLE_CONTRACT[field] + 0.01
+    )
+
+    with pytest.raises(ValueError, match="vehicle contract.*{}".format(field)):
+        CaseManifest.from_dict(raw)

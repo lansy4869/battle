@@ -6,6 +6,8 @@ import re
 from types import MappingProxyType
 from typing import Any, Dict, Mapping, Optional, Sequence, Tuple
 
+from vda_rhp_core.vehicle_contract import RESOLVED_VEHICLE_PARAMETERS
+
 
 PROCESS_ROLES = frozenset(
     {"simulator", "controller", "relay", "evaluator", "infrastructure"}
@@ -23,6 +25,7 @@ APPROVED_RUN_PAYLOADS = frozenset(
 CONTROLLER_METHOD_IDENTITIES = {
     ("vda_rhp_benchmark", "vda_rhp_zero_command"): "zero_command",
 }
+RESOLVED_VEHICLE_CONTRACT = RESOLVED_VEHICLE_PARAMETERS
 _COMPONENT_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]*$")
 _USE_SIM_TIME_PREFIX = "use_sim_time:="
 _CREDENTIAL_URL_PATTERN = re.compile(
@@ -304,6 +307,32 @@ def _validated_bool_parameter(
         raise ValueError("{} parameter has an unsafe value".format(name))
 
 
+def _validate_vehicle_parameter_contract(parameters: Mapping[str, str]) -> None:
+    configured = set(parameters) & set(RESOLVED_VEHICLE_CONTRACT)
+    if not configured:
+        return
+    missing = set(RESOLVED_VEHICLE_CONTRACT) - set(parameters)
+    if missing:
+        raise ValueError(
+            "vehicle contract missing parameter {}".format(sorted(missing)[0])
+        )
+    for name, expected in RESOLVED_VEHICLE_CONTRACT.items():
+        try:
+            value = float(parameters[name])
+        except ValueError:
+            raise ValueError(
+                "vehicle contract parameter {} must be numeric".format(name)
+            )
+        if not math.isfinite(value) or not math.isclose(
+            value, expected, rel_tol=0.0, abs_tol=1.0e-12
+        ):
+            raise ValueError(
+                "vehicle contract parameter {} must equal {}".format(
+                    name, expected
+                )
+            )
+
+
 def _validate_node_parameters(
     payload: Tuple[str, str], parameters: Mapping[str, str]
 ) -> None:
@@ -322,6 +351,7 @@ def _validate_node_parameters(
             "publish_path",
             "publish_markers",
             "publish_map",
+            *RESOLVED_VEHICLE_CONTRACT,
         }
         unknown = set(parameters) - allowed
         if unknown:
@@ -350,6 +380,7 @@ def _validate_node_parameters(
         for name in ("map_base", "centerline_csv"):
             if name in parameters and not parameters[name].startswith("/"):
                 raise ValueError("{} parameter must be an absolute path".format(name))
+        _validate_vehicle_parameter_contract(parameters)
     elif payload == ("vda_rhp_benchmark", "vda_rhp_zero_command"):
         allowed = common | {"output_topic", "publish_rate_hz"}
         unknown = set(parameters) - allowed
@@ -630,6 +661,65 @@ _CASE_FIELDS = {
 }
 
 
+def _validate_case_vehicle_contract(
+    data: Mapping[str, Any], processes: Sequence[ProcessSpec]
+) -> None:
+    bridge_parameters = [
+        ros_parameters(process.argv)
+        for process in processes
+        if tuple(process.argv[2:4])
+        == ("f1tenth_gym_ros_bridge", "f1tenth_gym_bridge")
+    ]
+    configured_in_process = any(
+        set(parameters) & set(RESOLVED_VEHICLE_CONTRACT)
+        for parameters in bridge_parameters
+    )
+    configured_in_manifest = bool(
+        set(data) & set(RESOLVED_VEHICLE_CONTRACT)
+    )
+    if not configured_in_process and not configured_in_manifest:
+        return
+
+    missing = set(RESOLVED_VEHICLE_CONTRACT) - set(data)
+    if missing:
+        raise ValueError(
+            "vehicle contract missing manifest field {}".format(
+                sorted(missing)[0]
+            )
+        )
+    if len(bridge_parameters) != 1:
+        raise ValueError("vehicle contract requires exactly one simulator bridge")
+
+    parameters = bridge_parameters[0]
+    for name, expected in RESOLVED_VEHICLE_CONTRACT.items():
+        value = data[name]
+        is_number = (
+            not isinstance(value, bool)
+            and isinstance(value, (int, float))
+        )
+        is_resolved = is_number and math.isfinite(float(value))
+        is_resolved = is_resolved and math.isclose(
+            float(value), expected, rel_tol=0.0, abs_tol=1.0e-12
+        )
+        if not is_resolved:
+            raise ValueError(
+                "vehicle contract manifest field {} must equal {}".format(
+                    name, expected
+                )
+            )
+        if name not in parameters:
+            raise ValueError(
+                "vehicle contract missing bridge parameter {}".format(name)
+            )
+        if not math.isclose(
+            float(parameters[name]), float(value), rel_tol=0.0, abs_tol=1.0e-12
+        ):
+            raise ValueError(
+                "vehicle contract bridge parameter {} disagrees with "
+                "manifest".format(name)
+            )
+
+
 @dataclass(frozen=True)
 class CaseManifest:
     """A deeply immutable, fully resolved case snapshot."""
@@ -712,6 +802,7 @@ class CaseManifest:
         if not isinstance(raw_processes, (list, tuple)) or not raw_processes:
             raise TypeError("processes must be a non-empty list")
         processes = tuple(ProcessSpec.from_dict(item) for item in raw_processes)
+        _validate_case_vehicle_contract(data, processes)
         names = [process.name for process in processes]
         if len(set(names)) != len(names):
             raise ValueError("duplicate process name")

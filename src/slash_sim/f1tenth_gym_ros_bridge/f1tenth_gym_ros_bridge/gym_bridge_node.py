@@ -33,6 +33,8 @@ from f1tenth_gym_ros_bridge.simulation_state import (
     CommandWatchdog,
     ExperimentAccumulator,
     RelativeOdomOrigin,
+    create_f110_environment,
+    make_vehicle_contract,
 )
 
 
@@ -71,6 +73,9 @@ class F1TenthGymBridge(Node):
         self.declare_parameter("racing_beams", 181)
         self.declare_parameter("vehicle_length", 0.50)
         self.declare_parameter("vehicle_width", 0.29)
+        self.declare_parameter("vehicle_wheelbase", 0.25)
+        self.declare_parameter("vehicle_lf", 0.125)
+        self.declare_parameter("vehicle_lr", 0.125)
         self.declare_parameter("laser_x_offset", 0.12)
         self.declare_parameter("auto_reset_on_collision", False)
         self.declare_parameter("map_publish_period", 1.0)
@@ -89,9 +94,14 @@ class F1TenthGymBridge(Node):
         self.map_frame = str(self.get_parameter("map_frame").value)
         self.base_frame = str(self.get_parameter("base_frame").value)
         self.laser_frame = str(self.get_parameter("laser_frame").value)
-        self.vehicle_length = float(self.get_parameter("vehicle_length").value)
-        self.vehicle_width = float(self.get_parameter("vehicle_width").value)
-        self.laser_x_offset = float(self.get_parameter("laser_x_offset").value)
+        self.vehicle_contract = make_vehicle_contract(
+            length_m=float(self.get_parameter("vehicle_length").value),
+            width_m=float(self.get_parameter("vehicle_width").value),
+            wheelbase_m=float(self.get_parameter("vehicle_wheelbase").value),
+            lf_m=float(self.get_parameter("vehicle_lf").value),
+            lr_m=float(self.get_parameter("vehicle_lr").value),
+            lidar_dist_m=float(self.get_parameter("laser_x_offset").value),
+        )
         self.auto_reset_on_collision = bool(self.get_parameter("auto_reset_on_collision").value)
         self.command_timeout_s = float(self.get_parameter("command_timeout_s").value)
         self.publish_path = bool(self.get_parameter("publish_path").value)
@@ -107,12 +117,13 @@ class F1TenthGymBridge(Node):
             self.centerline, int(self.get_parameter("start_index").value)
         )
 
-        self.env = gym.make(
-            "f110-v0",
-            map=self.map_base,
+        self.env = create_f110_environment(
+            gym.make,
+            map_base=self.map_base,
             map_ext=self.map_ext,
             num_agents=1,
             timestep=self.timestep,
+            vehicle_contract=self.vehicle_contract,
         )
         self.obs, _, self.done, _ = self.env.reset(poses=self.start_pose.copy())
         self.last_drive = np.array([[0.0, 0.0]], dtype=np.float64)
@@ -439,7 +450,11 @@ class F1TenthGymBridge(Node):
         laser_tf.header.stamp = stamp
         laser_tf.header.frame_id = self.base_frame
         laser_tf.child_frame_id = self.laser_frame
-        laser_tf.transform.translation = Vector3(x=self.laser_x_offset, y=0.0, z=0.10)
+        laser_tf.transform.translation = Vector3(
+            x=self.vehicle_contract.lidar_dist_m,
+            y=0.0,
+            z=0.10,
+        )
         laser_tf.transform.rotation = yaw_to_quaternion(0.0)
         self.tf_broadcaster.sendTransform([base_tf, laser_tf])
 
@@ -455,8 +470,8 @@ class F1TenthGymBridge(Node):
         marker.pose.position.y = 0.0
         marker.pose.position.z = 0.05
         marker.pose.orientation = yaw_to_quaternion(0.0)
-        marker.scale.x = self.vehicle_length
-        marker.scale.y = self.vehicle_width
+        marker.scale.x = self.vehicle_contract.length_m
+        marker.scale.y = self.vehicle_contract.width_m
         marker.scale.z = 0.10
         marker.color = ColorRGBA(r=0.1, g=0.45, b=1.0, a=0.85)
         self.car_marker_pub.publish(marker)

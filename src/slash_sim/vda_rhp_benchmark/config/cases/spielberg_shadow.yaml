@@ -16,6 +16,12 @@ centerline_csv: /home/jetson/SpaceRacing_win0711_hw/generated/spielberg/Spielber
 benchmark_mode: true
 ground_truth_odom_topic: /vda_benchmark/ground_truth/odom
 command_timeout_s: 0.20
+vehicle_length: 0.50
+vehicle_width: 0.29
+vehicle_wheelbase: 0.25
+vehicle_lf: 0.125
+vehicle_lr: 0.125
+laser_x_offset: 0.12
 publish_path: false
 publish_markers: false
 publish_map: false
@@ -52,6 +58,18 @@ processes:
       - auto_reset_on_collision:=false
       - -p
       - command_timeout_s:=0.20
+      - -p
+      - vehicle_length:=0.50
+      - -p
+      - vehicle_width:=0.29
+      - -p
+      - vehicle_wheelbase:=0.25
+      - -p
+      - vehicle_lf:=0.125
+      - -p
+      - vehicle_lr:=0.125
+      - -p
+      - laser_x_offset:=0.12
       - -p
       - publish_path:=false
       - -p

@@ -5,6 +5,41 @@ import math
 from typing import Optional
 
 import numpy as np
+from vda_rhp_core.vehicle_contract import (
+    VehicleContract,
+    make_vehicle_contract,
+)
+
+
+__all__ = (
+    "VehicleContract",
+    "make_vehicle_contract",
+    "create_f110_environment",
+)
+
+
+def create_f110_environment(
+    make_environment,
+    *,
+    map_base,
+    map_ext,
+    num_agents,
+    timestep,
+    vehicle_contract,
+):
+    """Create ``f110-v0`` with explicit geometry and LiDAR placement."""
+
+    if not isinstance(vehicle_contract, VehicleContract):
+        raise TypeError("vehicle_contract must be a VehicleContract")
+    return make_environment(
+        "f110-v0",
+        map=map_base,
+        map_ext=map_ext,
+        num_agents=num_agents,
+        timestep=timestep,
+        params=vehicle_contract.gym_params(),
+        lidar_dist=float(vehicle_contract.lidar_dist_m),
+    )
 
 
 @dataclass(frozen=True)
