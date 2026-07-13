@@ -33,12 +33,12 @@
 5. Piccinini et al., “Computationally Efficient Minimum-Time Motion Primitives for Vehicle Trajectory Planning,” 2024.
    - https://doi.org/10.1109/OJITS.2024.3476540
 
-2025 论文完整正文当前需要机构订阅，公开项目页未提供源码。因此：
+2025 论文的 13 页全文已于 2026-07-14 完成审阅，本地 PDF SHA256 为
+`73c942e1d5b1ea2e89389113010988903164781dfda1dad2eebeb0c88bc3e51d`。证据门已打开，但只允许实施，不构成普遍新颖性结论。复现标签固定为：
 
-- 本文档中标记为“2025 基线确认项”的内容来自摘要和作者项目页。
-- 对局部地图提取、轨迹拼接和 MPC 细节的描述属于待正文确认的功能复现假设。
-- 在正式锁定论文创新点前，必须通过学校数据库、馆际互借或联系作者取得全文。
-- 如全文已经包含可信度衰减、动态前视、求解截止时间或端到端延迟补偿，VDA-RHP 对应贡献必须重新收缩或调整。
+> Full-text-informed functional reproduction of Kusuma & Kim (2025), independently implemented; original source code and complete parameterization were unavailable. Not an exact reproduction.
+
+全文确认了当前帧 local-map 几何、cubic-spline normal-offset 最小曲率 QP 与前后向速度剖面、原点插入/负 x 段删除/按点数调宽、committed reference 的 odom 变换与再生阈值、以及 `N=5`/`T=0.125 s` 的 NMPC。源码、supplement 和完整参数化状态只能记录为 `NOT_FOUND_AFTER_DOCUMENTED_SEARCH`，不得改写成绝对不存在。C1/C2/C3 与 2025 全文均为 `NO_MATERIAL_OVERLAP_WITH_2025_FULL_TEXT`，但它们在更广文献中的新颖性仍是明确的暂定项。
 
 ## Related-Work Boundary
 
@@ -76,12 +76,13 @@ Follow-the-Gap 使用当前传感器视野选择可通行 gap 和运动方向，
 
 ### 2025 Receding-Horizon Baseline
 
-2025 公开资料确认以下功能：
+2025 全文确认以下基线边界：
 
-- 基于 local map framework；
-- 采用 receding-horizon minimum-curvature trajectory；
-- 使用 odometry-based transformation；
-- 使用 MPC 跟踪并考虑车辆物理约束；
+- 只从当前 LaserScan 生成 local centerline 和左右宽度，不用 odom 融合历史边界；
+- 对 cubic-spline centerline 沿法向做开轨最小曲率 QP，随后执行前/后向速度剖面；
+- 在优化前插入车辆原点、移除负 x 段，并依 local-map 点数和外侧边界调整宽度；
+- 只对 committed reference trajectory 连续做 odom SE(2) 变换；当归一化轨迹进度达到 `0.325` 或自上次再生后位移达到 `2.5 m` 时重新生成，而不是固定 lookahead 生命周期；
+- 论文 NMPC 使用按点数切换的对角 Q/R、`N=5`、`T=0.125 s` 和 CasADi/IPOPT；工程功能复现使用已安装的 persistent OSQP LTV 替代，求解器差异明确阻止 exact reproduction 声称；
 - 在 Gazebo Ackermann 仿真中使用 LiDAR、IMU、轮速编码器和 Kalman Filter odom；
 - 与 Disparity Extender 和 Two-Stage Local Map 比较；
 - 在 Mco、Aut 两条仿真赛道各运行六圈；
@@ -90,7 +91,7 @@ Follow-the-Gap 使用当前传感器视野选择可通行 gap 和运动方向，
 
 因此，以下内容只作为基线复现，不作为 VDA-RHP 主贡献：
 
-- 用短期 odom 将历史轨迹变换到当前车体坐标系；
+- 用短期 odom 将 committed reference 剩余段变换到当前车体坐标系；
 - 维护滚动最小曲率参考轨迹；
 - 使用 MPC 跟踪局部参考；
 - 证明跨帧局部轨迹改善弯道速度。
@@ -164,7 +165,7 @@ tau_e2e =
 
 ### H1: Performance
 
-在相同安全边界和车辆限制下，VDA-RHP 相比固定前视的 2025 RHP 功能基线获得更高的稳定平均速度、更高的弯道入口速度和更低的圈时。
+在相同安全边界和车辆限制下，以 C2 为主要性能贡献的 VDA-RHP，相比使用 `0.325` 进度/`2.5 m` 位移再生生命周期的 2025 RHP 全文知情功能基线，获得更高的稳定平均速度、更高的弯道入口速度和更低的圈时。
 
 ### H2: Real-Time Behavior
 
@@ -176,7 +177,11 @@ VDA-RHP 在 Jetson 上将规划 P99 控制在配置的硬截止时间内，并�
 
 ## Proposed Contributions
 
+实施顺序以最快验证高价值假设为准：先实现只足以产生可审计 provenance 和 `trusted_horizon_m` 的最小 C1 支撑；紧接着实现主要性能贡献 C2 并与冻结基线对比；只有基线和 C2 门均通过后才启动 C3。这一顺序不将 C1 或 C3 声称为已证明新颖。
+
 ### C1: Confidence-Aware Temporal Corridor
+
+C1 的第一个里程碑是 C2 的最小可用依赖：对当前/历史/推断边界保留来源，并在第一个低可信、不连续、冲突或 footprint 不可行站点处截断 trusted horizon。更复杂的历史衰减消融属于后续 C1 完整实验，不得阻塞 C2 的早期因果评估。
 
 将当前观测边界、odom 变换的历史边界和单边推断边界统一到当前 `base_link` 坐标系，并根据来源、年龄、变换距离和扫描支持计算置信度。
 
@@ -199,7 +204,7 @@ c_i = c_{source}
 
 后续实验可比较确定性衰减与协方差传播，但概率建模不是第一版的必要条件。
 
-### C2: Visibility-Latency-Speed Coupling
+### C2: Visibility-Latency-Speed Coupling (Primary Performance Contribution)
 
 车辆在可信走廊终点前必须具备停车或进入低风险状态的能力：
 
@@ -239,14 +244,16 @@ hardware speed limit
 
 ### C3: Deadline-Aware Compute Allocation
 
+C3 是次序贡献；它必须在冻结 2025 功能基线与单独 C2 门均通过后实施，以避免将速度耦合收益和计算分配收益混在同一次实验中。
+
 规划器采用分层、始终可返回可行解的计算流程：
 
 ```text
 Tier 0: validate transformed committed trajectory
 Tier 1: generate one conservative safe seed
-Tier 2: evaluate coarse high-value trajectory set
-Tier 3: refine selected lateral/heading regions
-Tier 4: refine speed profile while budget remains
+Tier 2: solve the bounded normal-offset minimum-curvature QP
+Tier 3: optionally polish/resample the complete QP reference
+Tier 4: run additional complete forward/backward speed-profile passes while budget remains
 ```
 
 分层流程不以“Anytime”本身作为创新。研究点在于预算分配策略：
@@ -255,9 +262,9 @@ Tier 4: refine speed profile while budget remains
 if trusted horizon is short:
     spend budget on boundary validation and braking feasibility
 elif corridor curvature/width variance is high:
-    spend budget on lateral and heading candidates
+    spend budget on the bounded QP solve and optional OSQP polish/resampling
 elif corridor is long and simple:
-    reduce geometric candidates and refine speed profile
+    skip optional QP polish and spend budget on complete speed-profile passes
 ```
 
 每帧预算为：
@@ -324,7 +331,7 @@ Responsibilities:
 
 - validate the transformed committed trajectory against the newest corridor and scan;
 - build a conservative seed trajectory;
-- generate and refine local trajectory candidates;
+- solve the bounded normal-offset reference QP and optionally polish/resample only a complete feasible result;
 - enforce boundary, footprint, curvature, curvature-rate and non-forward-progress constraints;
 - compute a speed profile subject to visibility and vehicle constraints;
 - enforce a per-frame compute deadline;
@@ -384,13 +391,13 @@ No history may survive indefinitely. Restarting the node must not require a save
 
 ## Trajectory Representation
 
-The local corridor centre line is parameterized by arc length `s`, normal `n(s)` and left/right widths. A trajectory candidate is represented by a lateral offset function:
+The local corridor centre line is parameterized by arc length `s`, normal `n(s)` and left/right widths. The optimized reference is represented by a lateral offset function:
 
 \[
 p(s) = c(s) + \alpha(s)n(s)
 \]
 
-第一版候选轨迹采用按弧长参数化的分段五次横向偏移多项式，相邻分段保持 `C2` 连续。该表示用于安全种子和候选采样；最小曲率细化只调整多项式终端偏移、终端航向和中间控制量，不在第一版同时引入 clothoid 或通用非线性样条求解器。
+基线表示与全文保持同形：对 cubic-spline centerline 沿法向使用结点偏移向量，通过独立实现的开轨最小曲率 QP 求解。VDA-RHP 沿用这一安全可比的单一 QP 轨迹簇，只让 C2 改变可信视域/延迟/制动速度包络，并在后续 C3 中调度完整的安全 QP、可选 OSQP polish/重采样和前后向速度剖面。不使用五次轨迹采样或横向/航向离散搜索，也不在运行时引入 `quadprog`、CasADi、CVXPY 或 LGPL `trajectory_planning_helpers`。
 
 The trajectory objective is:
 
@@ -436,12 +443,13 @@ committed_remaining_length_m
 Outputs:
 
 ```text
-candidate_count
-lateral_offset_regions
-terminal_heading_samples
-trajectory_ds
 planning_horizon_m
-speed_refinement_iterations
+reference_ds_m
+qp_solve_budget_ms
+qp_polish_iterations
+speed_profile_passes
+corridor_validation_budget_ms
+control_publish_reserve_ms
 ```
 
 The allocator must preserve a minimum safe configuration and must never reduce safety thresholds, vehicle footprint size or collision-check resolution below validated minima.
@@ -458,12 +466,12 @@ The allocator must preserve a minimum safe configuration and must never reduce s
 | Output topic | Type | Purpose |
 | --- | --- | --- |
 | `/drive_vda_shadow` | `ackermann_msgs/AckermannDriveStamped` | default bounded shadow command; production explicitly remaps to `/drive` |
-| `/vda_rhp/temporal_corridor` | `vda_rhp_msgs/TemporalCorridor` | left/right boundary, confidence, source and trusted horizon |
 | `/vda_rhp/committed_trajectory` | `nav_msgs/Path` | selected rolling local path |
-| `/vda_rhp/planner_debug` | `vda_rhp_msgs/PlannerDebug` | mode, candidates, confidence, speed limits and failure reasons |
-| `/vda_rhp/profiling` | `vda_rhp_msgs/PlannerProfiling` | per-tier timing, deadline and message-age evidence |
+| `/vda_rhp/planner_debug` | `vda_rhp_msgs/PlannerDebug` | mode, QP/reference feasibility, confidence, speed limits and failure reasons |
+| `/vda_rhp/planner_profiling` | `vda_rhp_msgs/PlannerProfiling` | QP solve/polish, speed-profile passes, per-tier timing, deadline and message-age evidence |
+| `/vda_rhp/temporal_corridor` | `vda_rhp_msgs/TemporalCorridor` | full-VDA-only left/right boundary, confidence, source and trusted horizon |
 
-`vda_rhp_msgs` 是独立 interface package，避免使用无字段语义的 `Float32MultiArray` 作为论文证据接口。所有 input/output topic 仍支持 launch 参数和 ROS remap，但以上名称是测试和文档使用的默认值。
+`vda_rhp_msgs` 是独立 interface package，避免使用无字段语义的 `Float32MultiArray` 作为论文证据接口。基线 evidence-output profile 精确固定为 `/vda_rhp/planner_debug`、`/vda_rhp/planner_profiling`、`/vda_rhp/committed_trajectory`；full VDA profile 精确固定为这三项再加 `/vda_rhp/temporal_corridor`。这四个 topic 全是只读证据输出，不得作为控制器的 privileged input。所有 input/output topic 仍支持 launch 参数和 ROS remap，但以上名称是测试和文档使用的默认值。
 
 Production `/drive` publication must be disabled by default until shadow tests pass. The new planner must support output remapping without source changes.
 
@@ -475,13 +483,17 @@ Recommended structure:
 
 ```text
 reactive_anytime_planner_node.py      ROS adapter and parameter validation
+vehicle_contract.py                   sole canonical core geometry/dynamics type
 temporal_corridor.py                  scan/odom fusion and trusted horizon
 vda_rhp_core.py                       pure planning core
 visibility_speed_envelope.py          delay/braking/curvature speed limits
 deadline_allocator.py                 compute-budget policy
-delay_aware_tracker.py                MPC/geometric tracking interface
+delay_estimator.py                    proposed-method C2 delay measurement/prediction
+paper_ltv_tracker.py                  baseline-shaped persistent OSQP tracking
 reactive_safety_supervisor.py         degradation state machine
 ```
+
+The canonical `VehicleContract` type lives only at `src/slash_navigation/vda_rhp_core/vda_rhp_core/vehicle_contract.py`. The ROS bridge, planner adapter, and benchmark import that exact core type; none defines a local copy or a second contract dataclass.
 
 `battle_fast2` and R2-Gap-Lite remain unchanged as baselines. The previously validated global-raceline mincurv mode remains an upper-bound/reference method and is not silently reused by VDA-RHP.
 
@@ -497,7 +509,7 @@ The evaluation must include:
 6. VDA-RHP proposed method.
 7. Global minimum-curvature planner with perfect localization as a non-mapless performance upper bound.
 
-If exact 2025 parameters or source code cannot be obtained, the thesis must call it a “functional reproduction based on public description” rather than an exact reproduction.
+The 2025 comparator must use the exact full-text-informed reproduction label recorded in `innovation_boundary.md`. Missing original source code, complete parameterization, exact MCO/AUT assets, and the OSQP-for-CasADi/IPOPT solver substitution permanently forbid an exact-reproduction label unless a later evidence review resolves every difference.
 
 ## Ablation Study
 
@@ -507,7 +519,7 @@ Required ablations:
 - history without confidence decay;
 - fixed planning horizon;
 - no end-to-end delay term in the speed envelope;
-- fixed candidate count and fixed trajectory resolution;
+- fixed QP solve/polish budget and fixed speed-profile pass count;
 - no latency-compensated tracking initial state;
 - no committed trajectory reuse;
 - VDA-RHP full method.
@@ -566,7 +578,8 @@ Each ablation uses identical vehicle geometry, safety thresholds, scan data and 
 
 ### Planning Quality
 
-- candidate feasible rate;
+- reference-QP attempted/feasible rate and valid-reference coverage;
+- QP solve/polish iterations and forward/backward speed-profile pass counts;
 - committed trajectory coverage;
 - trajectory switch rate;
 - lateral and heading tracking error;
@@ -589,7 +602,7 @@ Each ablation uses identical vehicle geometry, safety thresholds, scan data and 
 - final accepted trials have zero collision and zero automatic reset;
 - no NaN/Inf command and no command above visibility/braking, curvature or hardware limits;
 - minimum footprint clearance is at least `0.43 m` for the current vehicle geometry;
-- candidate feasible rate is at least `80%` and committed trajectory coverage is at least `95%`;
+- reference-QP feasible rate is at least `80%`, valid-reference coverage is at least `95%`, and committed trajectory coverage is at least `95%`;
 - planner fallback rate is at most `5%` and emergency-brake rate is at most `2%`;
 - tracking lateral RMS is at most `0.08 m` in trials with evaluation ground truth;
 - planner P99 is below the configured frame deadline and deadline miss rate is below `1%`;
@@ -615,10 +628,10 @@ Each ablation uses identical vehicle geometry, safety thresholds, scan data and 
 
 ### Phase 0: Evidence Completion
 
-- obtain and read the full 2025 paper;
-- search for author code and supplementary material;
-- produce a claim-to-source matrix;
-- freeze the exact innovation boundary.
+- completed on 2026-07-14 with the 13-page artifact hash recorded in `sources.yaml`;
+- source/supplement search recorded as `NOT_FOUND_AFTER_DOCUMENTED_SEARCH`;
+- claim-to-source matrix and upstream reuse/license boundary frozen;
+- implementation gate open while broader-literature novelty remains provisional.
 
 ### Phase 1: Baseline Harness
 
@@ -629,16 +642,17 @@ Each ablation uses identical vehicle geometry, safety thresholds, scan data and 
 ### Phase 2: 2025 Functional Baseline
 
 - implement local corridor extraction;
-- implement odom-based trajectory transformation;
-- implement receding minimum-curvature reference;
-- implement or integrate MPC tracking;
-- match public simulation trends before adding VDA-RHP extensions.
+- implement clean-room normal-offset minimum-curvature QP and forward/backward speed profile;
+- transform only the committed reference with odom and regenerate at progress `0.325` or displacement `2.5 m`;
+- implement the paper-shaped `N=5`, `T=0.125 s` tracker with a documented persistent-OSQP LTV substitution;
+- report MCO/AUT direction/trend and sensitivity evidence without claiming exactness from unavailable assets or parameters.
 
 ### Phase 3: VDA-RHP Core
 
-- add corridor confidence and trusted horizon;
-- add visibility-latency speed envelope;
-- add compute allocation tiers and profiling;
+- add the minimum C1 provenance/trusted-horizon support required by C2;
+- implement and gate the primary C2 visibility-latency speed envelope;
+- complete optional C1 history-confidence ablations after the C2 path is measurable;
+- add C3 compute allocation tiers and profiling only after baseline/C2 gates pass;
 - add degradation state machine.
 
 ### Phase 4: Evaluation
@@ -663,9 +677,9 @@ Each ablation uses identical vehicle geometry, safety thresholds, scan data and 
 
 ### 2025 Baseline Overlap
 
-Risk: the paid full paper may already contain one of the proposed extensions.
+Risk: the reviewed 2025 full text does not materially overlap C1/C2/C3, but broader literature may contain equivalent confidence, visibility-delay-braking, or compute-allocation mechanisms.
 
-Mitigation: Phase 0 is mandatory; the claim-to-source matrix must be approved before implementation scope is frozen.
+Mitigation: keep all novelty language provisional, retain exact source/locator exclusions in the claim matrix, and update the boundary before publication if a broader search finds material overlap.
 
 ### Local Boundary Ambiguity
 
@@ -681,7 +695,7 @@ Mitigation: short TTL, distance-based confidence decay, new-scan revalidation, o
 
 ### Embedded Compute Overload
 
-Risk: larger horizon or more candidates causes queue accumulation and stale control.
+Risk: larger horizons, repeated QP polish/resampling, or extra speed-profile passes cause queue accumulation and stale control.
 
 Mitigation: latest-only inputs, hard per-frame deadline, minimum safe seed, per-tier budget checks and explicit deadline fallback.
 
@@ -699,7 +713,7 @@ Mitigation: use simulator truth or an external/offboard localization system for 
 
 ## Acceptance Criteria for Design Completion
 
-- the full 2025 paper has been obtained or the missing evidence is explicitly documented;
+- the 13-page 2025 full text, hash, locators, documented source-code search, and functional-reproduction label remain recorded and internally consistent;
 - every claimed contribution has a related-work exclusion statement;
 - baseline and proposed-method boundaries are testable from ROS topics and recorded bags;
 - localization-free semantics are enforced by launch and graph inspection;

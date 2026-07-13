@@ -2,9 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Implement the three approved contributions—confidence-aware temporal corridor, visibility/latency/speed coupling, and deadline-aware compute allocation—on top of the frozen 2025 functional baseline without weakening any safety gate.
+**Goal:** Implement the minimum C1 provenance/trusted-horizon support needed to test the primary C2 visibility/latency/speed contribution, then add C3 deadline-aware allocation only after the frozen baseline and standalone C2 gates pass, without weakening any safety gate.
 
-**Architecture:** `ConfidenceAwareCorridorBuilder` fuses current, transformed-history, and inferred boundaries with explicit provenance and bounded lifetime. `VisibilitySpeedEnvelope` converts trusted horizon, measured end-to-end delay, braking capability, path curvature, and immutable vehicle limits into a monotone speed cap. `DeadlineAllocator` selects candidate density and refinement tiers before each frame, while `VdaRhpPlannerCore` always retains a fully validated committed path or conservative seed. A ROS-independent supervisor converts planner/tracker health into one of six observable degradation states.
+**Architecture:** `ConfidenceAwareCorridorBuilder` first supplies only explicit provenance, conflict precedence, and a continuous trusted horizon. `VisibilitySpeedEnvelope` and `EndToEndDelayEstimator` then form the primary C2 path from measured/predicted delay, braking capability, path curvature, and immutable vehicle limits to a monotone speed cap. After C2 is independently gated, `DeadlineAllocator` budgets validation, normal-offset QP, and speed-profile stages while `VdaRhpPlannerCore` retains a fully validated committed reference or conservative seed. A ROS-independent supervisor converts planner/tracker health into one of six observable degradation states.
 
 **Tech Stack:** Python 3.8, NumPy, SciPy, OSQP, pytest, ROS 2 Foxy adapters from the preceding plans.
 
@@ -12,23 +12,27 @@
 
 - Complete and freeze the baseline in `2026-07-13-vda-rhp-02-2025-functional-baseline.md` first.
 - Require `NOVELTY_GATE: OPEN` and an approved C1/C2/C3 overlap decision before changing proposed-method code.
-- Keep `rhp_2025_functional` configuration, candidate grid, and speed policy byte-for-byte unchanged while implementing `vda_rhp_full`.
+- Keep the `rhp_2025_functional` current-scan QP, committed-reference lifecycle, paper-shaped tracker, and speed policy byte-for-byte unchanged while implementing `vda_rhp_full`.
+- Execute Tasks 1-2 as minimum viable C1/trusted-horizon support, Task 3 as the primary C2 contribution and standalone gate, and Tasks 4-8 only after both the baseline and C2 gate pass.
+- Delay measurement, prediction, publication-time recapping, and compensation belong only to C2/`vda_rhp_full`; no task may retrofit them into `rhp_2025_functional`.
 - Never lower `0.43 m` minimum footprint clearance, enlarge steering/curvature limits, shrink the footprint, reduce scan collision resolution, or raise the hardware limit through the allocator.
 - A current scan conflict always dominates transformed history and shortens the trusted horizon.
 - Invalid odom disables temporal fusion; it never increases confidence or speed.
 - Use `time.monotonic()` or an injected monotonic clock for compute deadlines. Use message stamps only for transport age.
 - Load command-transport and actuator-response P95 only from a versioned calibration artifact with source, timestamp, sample count, and hash; never invent a nominal delay.
-- Never return a partially evaluated candidate. Deadline fallback can return only a revalidated committed trajectory, a validated safe seed, or controlled braking.
+- Never return a partially evaluated reference stage. Deadline fallback can return only a revalidated committed trajectory, a validated safe seed, or controlled braking.
 - Keep all C1/C2/C3 logic in `vda_rhp_core`; ROS conversion and scheduling stay in `vda_rhp_planner`.
+- Reuse the sole canonical `VehicleContract` from `src/slash_navigation/vda_rhp_core/vda_rhp_core/vehicle_contract.py`; the planner adapter and benchmark import that exact type and define no second contract.
+- Keep the baseline evidence-output profile exactly `/vda_rhp/planner_debug`, `/vda_rhp/planner_profiling`, and `/vda_rhp/committed_trajectory`; the full-method profile is exactly those three plus `/vda_rhp/temporal_corridor`. These topics are output-only evidence and never privileged controller inputs.
 - Run the full frozen-baseline test set after every contribution task.
 
 ---
 
-### Task 1: Implement C1 Point Confidence and Conflict Handling
+### Task 1: Implement Minimum-Viable C1 Provenance and Conflict Handling
 
 **Files:**
 - Modify: `src/slash_navigation/vda_rhp_core/vda_rhp_core/models.py`
-- Modify: `src/slash_navigation/vda_rhp_core/vda_rhp_core/temporal_corridor.py`
+- Create: `src/slash_navigation/vda_rhp_core/vda_rhp_core/temporal_corridor.py`
 - Create: `src/slash_navigation/vda_rhp_planner/config/vda_rhp_full.yaml`
 - Create: `src/slash_navigation/vda_rhp_core/test/test_confidence_aware_corridor.py`
 
@@ -138,7 +142,7 @@ git commit -m "feat: add confidence-aware temporal corridor"
 
 Expected: all core tests pass and the baseline tests retain their previous expected values.
 
-### Task 2: Compute Trusted Horizon from Continuous Corridor Support
+### Task 2: Complete the Minimum C1 Trusted-Horizon Dependency
 
 **Files:**
 - Modify: `src/slash_navigation/vda_rhp_core/vda_rhp_core/models.py`
@@ -197,16 +201,23 @@ git add src/slash_navigation/vda_rhp_core
 git commit -m "feat: derive continuous trusted corridor horizon"
 ```
 
-### Task 3: Implement C2 Visibility-Latency-Speed Coupling
+Stop C1 implementation at this tested provenance/conflict/trusted-horizon boundary until C2 has a measurable standalone result. Richer covariance models or additional historical-boundary policies are later C1 ablations, not prerequisites for the primary C2 gate.
+
+### Task 3: Implement and Gate the Primary C2 Visibility-Latency-Speed Coupling
 
 **Files:**
 - Create: `src/slash_navigation/vda_rhp_core/vda_rhp_core/visibility_speed_envelope.py`
 - Create: `src/slash_navigation/vda_rhp_core/test/test_visibility_speed_envelope.py`
+- Create: `src/slash_navigation/vda_rhp_planner/vda_rhp_planner/delay_estimator.py`
+- Create: `src/slash_navigation/vda_rhp_planner/config/delay_calibration.yaml`
+- Create: `src/slash_navigation/vda_rhp_planner/test/test_delay_estimator.py`
+- Create: `docs/research/vda_rhp_c2_gate.md`
 
 **Interfaces:**
 - `visibility_speed_limit(trusted_horizon_m, delay_s, config) -> float`.
 - `build_speed_envelope(trajectory, trusted_horizon_m, measured_delay_s, front_clearance_m, vehicle_state, config) -> SpeedEnvelope`.
 - `SpeedEnvelope.selected_mps` is the minimum of all named gates.
+- `EndToEndDelayEstimator.predict_before_frame(scan_age_s, planner_p95_s, tracker_p95_s) -> DelayPrediction` uses the hashed Plan-02 calibration; `observe_after_frame(actual_components) -> None` updates the proposed-method rolling window only.
 
 - [ ] **Step 1: Write RED closed-form and monotonicity tests**
 
@@ -268,14 +279,26 @@ def test_selected_speed_is_minimum_of_named_limits():
         envelope.steering_rate_mps,
         envelope.hardware_mps,
     )
+
+
+def test_delay_estimator_rejects_missing_or_unhashed_calibration():
+    with pytest.raises(ValueError, match="delay calibration"):
+        EndToEndDelayEstimator.from_calibration(
+            calibration(sample_count=0, artifact_sha256=""))
+
+
+def test_baseline_tracker_signature_remains_delay_free():
+    assert "delay" not in inspect.signature(PaperLtvTracker.track).parameters
 ```
 
 - [ ] **Step 3: Run RED**
 
 ```bash
 cd /home/jetson/slash_ws
-PYTHONPATH=src/slash_navigation/vda_rhp_core \
-python3 -m pytest src/slash_navigation/vda_rhp_core/test/test_visibility_speed_envelope.py -q
+PYTHONPATH=src/slash_navigation/vda_rhp_core:src/slash_navigation/vda_rhp_planner \
+python3 -m pytest \
+  src/slash_navigation/vda_rhp_core/test/test_visibility_speed_envelope.py \
+  src/slash_navigation/vda_rhp_planner/test/test_delay_estimator.py -q
 ```
 
 Expected: FAIL because the speed envelope does not exist.
@@ -320,45 +343,54 @@ ttc_limit = max(
 
 For steering rate, compute `delta(s)=atan(wheelbase_m * curvature(s))` and `abs(d_delta/ds)` on the sampled path, then use `max_steering_rate_radps / max(abs(d_delta/ds), epsilon)`. Test each gate independently by making it the unique minimum. When current speed exceeds `selected_mps`, report `overspeed_mps` and `required_deceleration_mps2`; do not pretend the cap is already achieved.
 
-- [ ] **Step 5: Run GREEN and commit**
+Load command-transport and actuator-response P95 from the hashed Plan-02 artifact with at least 500 samples. Before each `vda_rhp_full` frame, predict delay as the maximum of rolling observed E2E P95 and `scan age + planner P95 + tracker P95 + calibrated command/actuator P95`. After planning/tracking, observe the actual components. Immediately before proposed-method publication, recompute the C2 cap with actual elapsed time plus calibrated transport/actuator terms. The estimator must reject missing, stale, zero-sample, non-finite, or hash-mismatched calibration. It is never instantiated by the baseline variant.
+
+- [ ] **Step 5: Run GREEN, record the standalone C2 gate, and commit**
 
 ```bash
 cd /home/jetson/slash_ws
-PYTHONPATH=src/slash_navigation/vda_rhp_core \
-python3 -m pytest src/slash_navigation/vda_rhp_core/test -q
-git add src/slash_navigation/vda_rhp_core
+PYTHONPATH=src/slash_navigation/vda_rhp_core:src/slash_navigation/vda_rhp_planner \
+python3 -m pytest \
+  src/slash_navigation/vda_rhp_core/test \
+  src/slash_navigation/vda_rhp_planner/test -q
+git add src/slash_navigation/vda_rhp_core \
+  src/slash_navigation/vda_rhp_planner \
+  docs/research/vda_rhp_c2_gate.md
 git commit -m "feat: couple trusted visibility delay and speed"
 ```
 
-### Task 4: Implement C3 Deterministic Deadline Allocation
+`vda_rhp_c2_gate.md` must record the frozen baseline commit, calibration hash/count, minimum-C1 configuration, C2-only configuration, monotonicity tests, delay-component accounting, no-double-count proof, current-scan conflict cases, and paired C2-off/C2-on shadow or replay metrics. Mark `C2_GATE: PASS` only when every hard safety gate remains unchanged and C2 produces the predicted monotone speed response. A failed or missing C2 gate stops before Task 4.
+
+### Task 4: Implement C3 Allocation Only After the Baseline and C2 Gates
 
 **Files:**
 - Create: `src/slash_navigation/vda_rhp_core/vda_rhp_core/deadline_allocator.py`
 - Create: `src/slash_navigation/vda_rhp_core/test/test_deadline_allocator.py`
+- Create: `src/slash_navigation/vda_rhp_core/test/test_c2_gate.py`
 
 **Interfaces:**
 - `AllocationInputs` contains the eight approved geometric/compute inputs plus `scan_age_s`, `predicted_e2e_delay_s`, and derived `required_braking_distance_m` needed by the approved C3 claim.
 - `DeadlineAllocator.allocate(inputs) -> PlannerBudget`.
 - `TierBudget.can_enter(tier) -> bool` reads its injected monotonic clock and checks predicted tier cost plus reserve before work begins.
-- `PlannerBudget` explicitly carries `corridor_history_budget_s`, `planning_horizon_m`, `trajectory_ds_m`, candidate/heading/offset sets, and speed-refinement iterations.
+- `PlannerBudget` carries corridor validation/history time, planning horizon, reference sampling distance, OSQP solve/polish time, speed-profile pass count, and publish/control reserve. It never selects discrete lateral or heading samples.
 
 - [ ] **Step 1: Write RED policy and invariant tests**
 
 ```python
 def test_short_horizon_allocates_validation_before_refinement():
     budget = allocator().allocate(inputs(trusted_horizon_m=2.0, width_variance=0.02))
-    assert budget.speed_refinement_iterations == 0
-    assert budget.candidate_count == budget.minimum_safe_candidate_count
-    assert budget.boundary_validation_fraction > budget.speed_refinement_fraction
+    assert budget.qp_polish_iterations == 0
+    assert budget.speed_profile_passes == budget.minimum_speed_profile_passes
+    assert budget.corridor_validation_fraction > budget.qp_polish_fraction
 
 
-def test_complex_corridor_increases_lateral_regions_not_safety_resolution():
+def test_complex_corridor_increases_qp_budget_not_safety_resolution():
     budget = allocator().allocate(inputs(
         trusted_horizon_m=8.0,
         curvature_p95=0.5,
         width_variance=0.4,
     ))
-    assert len(budget.lateral_offset_regions) >= 3
+    assert budget.qp_solve_budget_s > budget.minimum_qp_solve_budget_s
     assert budget.collision_check_ds_m <= 0.10
     assert budget.minimum_clearance_m == 0.43
 
@@ -382,9 +414,14 @@ def test_age_delay_and_braking_pressure_reduce_optional_compute():
         predicted_e2e_delay_s=0.06, required_braking_distance_m=1.0))
     pressured = allocator().allocate(inputs(scan_age_s=0.12,
         predicted_e2e_delay_s=0.25, required_braking_distance_m=3.5))
-    assert pressured.candidate_count <= nominal.candidate_count
-    assert pressured.speed_refinement_iterations <= nominal.speed_refinement_iterations
-    assert pressured.boundary_validation_fraction >= nominal.boundary_validation_fraction
+    assert pressured.qp_polish_iterations <= nominal.qp_polish_iterations
+    assert pressured.speed_profile_passes <= nominal.speed_profile_passes
+    assert pressured.corridor_validation_fraction >= nominal.corridor_validation_fraction
+
+
+def test_c3_refuses_to_start_without_frozen_baseline_and_c2_pass(tmp_path):
+    with pytest.raises(ValueError, match="C2_GATE: PASS"):
+        validate_c3_preflight(baseline_gate_path(), tmp_path / "missing_c2_gate.md")
 ```
 
 - [ ] **Step 2: Run RED**
@@ -392,27 +429,30 @@ def test_age_delay_and_braking_pressure_reduce_optional_compute():
 ```bash
 cd /home/jetson/slash_ws
 PYTHONPATH=src/slash_navigation/vda_rhp_core \
-python3 -m pytest src/slash_navigation/vda_rhp_core/test/test_deadline_allocator.py -q
+python3 -m pytest \
+  src/slash_navigation/vda_rhp_core/test/test_c2_gate.py \
+  src/slash_navigation/vda_rhp_core/test/test_deadline_allocator.py -q
 ```
 
 Expected: FAIL because the allocator does not exist.
 
 - [ ] **Step 3: Implement the deterministic allocation table**
 
-At frame start, allocate from the previous completed corridor summary before optional history fusion begins. Define scan period as the median positive source-stamp difference over the last 20 scans and reject it if it differs from the configured sensor period by more than `20%`. Define previous planner P95 as NumPy linear percentile over the last 100 completed frames after a 20-frame warmup. Compute corridor curvature P95 from absolute three-point Menger curvature on paired center stations and width variance as population variance over trusted stations. Compute `required_braking_distance_m` with the same C2 delay/braking equation; define age pressure as `scan_age/scan_period`, delay pressure as `predicted_e2e_delay/scan_period`, and braking pressure as `required_braking_distance/max(trusted_horizon, epsilon)`.
+Before allocation, validate the frozen Plan-02 baseline gate and exact `C2_GATE: PASS` document/configuration hashes. At frame start, allocate from the previous completed corridor summary before optional history fusion begins. Define scan period as the median positive source-stamp difference over the last 20 scans and reject it if it differs from the configured sensor period by more than `20%`. Define previous planner P95 as NumPy linear percentile over the last 100 completed frames after a 20-frame warmup. Compute corridor curvature P95 from absolute three-point Menger curvature on paired center stations and width variance as population variance over trusted stations. Compute `required_braking_distance_m` with the same C2 delay/braking equation; define age pressure as `scan_age/scan_period`, delay pressure as `predicted_e2e_delay/scan_period`, and braking pressure as `required_braking_distance/max(trusted_horizon, epsilon)`.
 
 Use `frame_budget_s = beta * scan_period_s`, default `beta=0.70`, with `control_publish_reserve_s=0.005`. Preserve at least one safe seed, collision sampling no coarser than `0.10 m`, and all immutable safety values. Use three policy branches:
 
 ```text
 trusted_horizon < stopping_distance + 1.0 m:
-  1 safe seed, no speed refinement, 45% boundary validation reserve
+  current-scan safe reference only, no QP polish, one forward/backward speed pass,
+  45% corridor validation reserve
 curvature_p95 > 0.25 1/m or width_variance > 0.20 m^2:
-  9 coarse candidates, 3 lateral regions, 3 heading samples
+  full normal-offset QP budget and up to 2 OSQP polish iterations
 otherwise:
-  5 coarse candidates, 1 lateral region, up to 3 speed refinements
+  nominal normal-offset QP budget and up to 3 speed-profile passes
 ```
 
-As any age/delay/braking pressure rises, monotonically reduce optional candidates/speed refinement and reserve more time for input/corridor validation; never increase optional compute under worse pressure. Reduce candidate count when previous planner P95 exceeds `0.70 * scan_period`; never respond by reducing safety resolution or increasing timeouts. Estimate each tier's required time from its rolling 200-frame P99 plus `20%` guard. `can_enter` returns true only when remaining time covers that estimate plus publish/control reserve. Publish the three pressure values and allocation decision for ablation evidence.
+As any age/delay/braking pressure rises, monotonically reduce optional OSQP polish and extra speed-profile passes and reserve more time for input/corridor validation; never increase optional compute under worse pressure. Reduce optional work when previous planner P95 exceeds `0.70 * scan_period`; never respond by reducing safety resolution, changing the normal-offset feasible bounds, or increasing timeouts. Estimate each tier's required time from its rolling 200-frame P99 plus `20%` guard. `can_enter` returns true only when remaining time covers that estimate plus publish/control reserve. Publish the three pressure values and allocation decision for ablation evidence.
 
 - [ ] **Step 4: Run GREEN and commit**
 
@@ -432,7 +472,7 @@ git commit -m "feat: add trusted-horizon deadline allocator"
 
 **Interfaces:**
 - `VdaRhpPlannerCore.plan(frame, deadline_s, predicted_e2e_delay_s) -> PlannerResult`.
-- Tier 0 validates committed path, Tier 1 builds safe seed, Tier 2 evaluates coarse candidates, Tier 3 refines geometry, Tier 4 refines speed.
+- Tier 0 revalidates the committed path, Tier 1 builds the mandatory current-scan safe seed, Tier 2 completes the normal-offset QP, Tier 3 optionally completes OSQP polish/resampling, and Tier 4 completes the mandatory first and any allocated additional forward/backward speed-profile passes.
 
 - [ ] **Step 1: Write RED tier completion tests with a fake clock**
 
@@ -452,7 +492,10 @@ def test_full_budget_refines_geometry_and_speed():
                           predicted_e2e_delay_s=0.10)
     assert result.highest_completed_tier == 4
     assert result.mode == "NORMAL"
-    assert result.candidate_feasible > 0
+    assert result.reference_qp_feasible
+    assert result.reference_valid
+    assert result.qp_polish_iterations_completed > 0
+    assert result.speed_profile_passes_completed > 1
 
 
 def test_predicted_delay_is_consumed_by_selected_speed_profile():
@@ -484,7 +527,7 @@ def test_allocator_output_cannot_relax_vehicle_limits():
                      predicted_e2e_delay_s=0.10)
 
 
-def test_allocated_corridor_budget_is_consumed_before_coarse_candidates():
+def test_allocated_corridor_budget_is_consumed_before_reference_qp():
     corridor = RecordingCorridorBuilder()
     planner = make_vda_planner(corridor_builder=corridor,
                                clock=non_expiring_clock())
@@ -506,9 +549,9 @@ Expected: FAIL because `VdaRhpPlannerCore` does not exist.
 
 - [ ] **Step 4: Implement tier commits as atomic replacements**
 
-First build the mandatory current-scan corridor and validate raw-scan safety. Run the allocator from prior-frame statistics and the current pre-frame delay prediction. Tier 0 revalidates committed path against the current scan. Tier 1 completes current-scan safe-seed construction. Before Tier 2, pass `corridor_history_budget_s` and the deadline token to temporal association/conflict validation; if that optional work expires, retain the complete current-scan corridor and seed. Tier 2 uses the allocated planning horizon, trajectory spacing, offsets, headings, and candidate count. Tiers 3/4 consume only their allocated refinement values. Every speed-profile call must receive `predicted_e2e_delay_s`; a zero/default value is forbidden.
+First build the mandatory current-scan corridor and validate raw-scan safety. Run the allocator from prior-frame statistics and the current pre-frame delay prediction. Tier 0 revalidates the committed path against the current scan. Tier 1 completes current-scan safe-seed construction. Before Tier 2, pass `corridor_history_budget_s` and the deadline token to temporal association/conflict validation; if that optional work expires, retain the complete current-scan corridor and seed. Tier 2 solves the bounded normal-offset QP using the allocated planning horizon, reference spacing, and QP time limit. Tier 3 may complete only the allocated OSQP polish iterations and reference resampling. Tier 4 completes the mandatory first and then any allocated additional forward/backward speed-profile passes. Every speed-profile call must receive `predicted_e2e_delay_s`; a zero/default value is forbidden.
 
-Keep `best_complete_result` initialized to a revalidated committed trajectory or `None`. After each tier completes and passes every safety gate, atomically replace it. All corridor association, candidate batches, and refinement loops must cooperatively check the deadline token at bounded batch boundaries; OSQP receives its remaining time limit. Discard a scan before work if its age already exceeds the configured input deadline. If predicted P99 plus reserve cannot fit, do not enter the tier. If a batch reaches the deadline, discard its partial work and return the previous complete result with `DEADLINE_FALLBACK`. If no complete result exists, return explicit controlled-braking failure.
+Keep `best_complete_result` initialized to a revalidated committed trajectory or `None`, then atomically replace it with the validated Tier-1 seed when that seed is the safer complete result. Tiers 2 and 3 update only a private working geometry; they never replace the returnable result because they do not yet carry the required speed profile. Only after Tier 4 completes at least one whole forward/backward pass and every safety gate may the QP reference atomically replace `best_complete_result`. Corridor association, the QP solve, each polish iteration, each resampling operation, and each complete forward/backward speed-profile pass must cooperatively check the deadline token at bounded boundaries; OSQP receives its remaining time limit. Discard a scan before work if its age already exceeds the configured input deadline. If predicted P99 plus reserve cannot fit, do not enter the stage. If a stage reaches the deadline, discard its partial work and return the previous complete result with `DEADLINE_FALLBACK`. If no complete result exists, return explicit controlled-braking failure.
 
 - [ ] **Step 5: Run GREEN, baseline regressions, and commit**
 
@@ -619,55 +662,30 @@ git add src/slash_navigation/vda_rhp_core
 git commit -m "feat: add VDA-RHP degradation supervisor"
 ```
 
-### Task 7: Wire Full-Method ROS Evidence and Delay Measurement
+### Task 7: Wire Full-Method ROS Evidence Using the Existing C2 Delay Estimator
 
 **Files:**
-- Modify: `src/slash_navigation/vda_rhp_planner/vda_rhp_planner/reactive_anytime_planner_node.py`
-- Modify: `src/slash_navigation/vda_rhp_planner/vda_rhp_planner/message_conversions.py`
+- Create: `src/slash_navigation/vda_rhp_planner/vda_rhp_planner/reactive_anytime_planner_node.py`
+- Create: `src/slash_navigation/vda_rhp_planner/vda_rhp_planner/message_conversions.py`
+- Create: `src/slash_navigation/vda_rhp_planner/launch/vda_rhp_shadow.launch.py`
 - Modify: `src/slash_navigation/vda_rhp_planner/setup.py`
-- Create: `src/slash_navigation/vda_rhp_planner/vda_rhp_planner/delay_estimator.py`
+- Verify: `src/slash_navigation/vda_rhp_planner/vda_rhp_planner/delay_estimator.py` (created and tested once in Task 3)
 - Modify: `src/slash_navigation/vda_rhp_planner/config/vda_rhp_full.yaml`
-- Create: `src/slash_navigation/vda_rhp_planner/config/delay_calibration.yaml`
-- Create: `src/slash_navigation/vda_rhp_planner/test/test_delay_estimator.py`
+- Verify: `src/slash_navigation/vda_rhp_planner/config/delay_calibration.yaml` (created and hashed once in Task 3)
+- Verify: `src/slash_navigation/vda_rhp_planner/test/test_delay_estimator.py` (owned by Task 3)
 - Create: `src/slash_navigation/vda_rhp_planner/test/test_full_method_contract.py`
 
 **Interfaces:**
-- Parameter `method_variant` accepts only `rhp_2025_functional` or `vda_rhp_full`.
-- `EndToEndDelayEstimator` computes `tau_e2e = sensor_pipeline_age + corridor + planning + tracking + calibrated_command_transport_p95 + calibrated_actuator_response_p95`. The aggregate sensor-pipeline age runs from original acquisition stamp to planner receipt and therefore already includes ground segmentation, PointCloud-to-LaserScan, and ROS transport without double counting.
-- `predict_before_frame(scan_age_s, planner_budget, tracking_p95_s) -> DelayPrediction` returns a conservative value before geometry/speed planning; `observe_after_frame(actual_components) -> None` updates rolling windows.
-- Profiling publishes every per-stage timing and dropped-input count.
+- Shared conversion/profile validation accepts only `rhp_2025_functional` or `vda_rhp_full`; the new `reactive_anytime_planner_node` executable itself requires `method_variant=vda_rhp_full`, while the frozen Plan-02 executable remains the only baseline node.
+- The node imports the Task-3 `EndToEndDelayEstimator`; this task does not define, calibrate, or test a second delay model.
+- Baseline output profile is exactly `/vda_rhp/planner_debug`, `/vda_rhp/planner_profiling`, and `/vda_rhp/committed_trajectory`.
+- Full-method output profile is exactly the baseline profile plus `/vda_rhp/temporal_corridor`.
+- These four topics are evidence outputs only and are never privileged controller inputs.
+- Profiling publishes every per-stage timing, QP solve/polish timing, completed and allocated polish iterations, completed and allocated forward/backward speed-profile passes, and dropped-input count. It publishes no discrete-search count.
 
-- [ ] **Step 1: Write RED delay and identity tests**
+- [ ] **Step 1: Write RED identity, topic-profile, and delay-consumption integration tests**
 
 ```python
-def test_end_to_end_delay_is_sum_of_measured_components():
-    estimator = EndToEndDelayEstimator.from_calibration(calibration(
-        command_transport_p95_s=0.003,
-        actuator_response_p95_s=0.035,
-        sample_count=500,
-        artifact_sha256="4f8c7c8c3f5b1e0a4f2c39fe8f7d4fb65f1ea6eb12f27d43a8a597e3fded4bb2",
-    ))
-    estimate = estimator.update(
-        scan_age_s=0.012,
-        corridor_s=0.006,
-        planning_s=0.020,
-        tracking_s=0.004,
-    )
-    assert estimate.current_s == pytest.approx(0.080)
-
-
-def test_observed_delay_updates_next_frame_prediction_and_core_input():
-    estimator = calibrated_estimator()
-    first = estimator.predict_before_frame(0.010, budget_p99_s=0.020,
-                                           tracking_p95_s=0.004)
-    estimator.observe_after_frame(sensor_pipeline_s=0.030, corridor_s=0.010,
-                                  planning_s=0.040, tracking_s=0.008)
-    second = estimator.predict_before_frame(0.010, budget_p99_s=0.020,
-                                            tracking_p95_s=0.004)
-    assert second.e2e_delay_s >= first.e2e_delay_s
-    assert second.e2e_delay_s >= 0.030 + 0.010 + 0.040 + 0.008 + 0.003 + 0.035
-
-
 def test_final_publish_recomputes_cap_from_actual_elapsed_delay():
     command = finalize_command(
         selected_trajectory(), requested_speed_mps=3.0,
@@ -680,6 +698,32 @@ def test_full_method_debug_cannot_report_baseline_identity():
     debug = convert_debug(full_method_result(), tracker_backend="osqp_mpc")
     assert debug.method_variant == "vda_rhp_full"
     assert debug.tracker_backend == debug.TRACKER_OSQP_MPC
+
+
+def test_topic_profiles_are_exact_and_evidence_only():
+    baseline = (
+        "/vda_rhp/planner_debug",
+        "/vda_rhp/planner_profiling",
+        "/vda_rhp/committed_trajectory",
+    )
+    assert output_topics("rhp_2025_functional") == baseline
+    assert output_topics("vda_rhp_full") == baseline + (
+        "/vda_rhp/temporal_corridor",
+    )
+    assert set(controller_input_topics()).isdisjoint(
+        set(output_topics("vda_rhp_full")))
+
+
+def test_full_method_consumes_task3_prediction_and_reports_qp_stages():
+    result, profiling = run_one_full_frame(task3_calibrated_estimator())
+    assert result.predicted_e2e_delay_consumed
+    assert profiling.qp_solve_ms >= 0.0
+    assert profiling.qp_polish_ms >= 0.0
+    assert profiling.speed_profile_ms >= 0.0
+    assert profiling.qp_polish_iterations_completed <= \
+        profiling.allocated_qp_polish_iterations
+    assert profiling.speed_profile_passes_completed <= \
+        profiling.allocated_speed_profile_passes
 ```
 
 - [ ] **Step 2: Run RED**
@@ -688,25 +732,22 @@ def test_full_method_debug_cannot_report_baseline_identity():
 cd /home/jetson/slash_ws
 PYTHONPATH=src/slash_navigation/vda_rhp_core:src/slash_navigation/vda_rhp_planner \
 python3 -m pytest \
-  src/slash_navigation/vda_rhp_planner/test/test_delay_estimator.py \
   src/slash_navigation/vda_rhp_planner/test/test_full_method_contract.py -q
 ```
 
-Expected: FAIL because the estimator and full method conversion do not exist.
+Expected: FAIL because the full-method node wiring, exact output profiles, and conversion do not exist. The Task-3 estimator test already passes and remains an unchanged regression.
 
 - [ ] **Step 3: Implement configuration separation and evidence publication**
 
-Instantiate `Rhp2025BaselineCore` only for the baseline variant and `VdaRhpPlannerCore` only for the full variant. Reject unknown variants. Reject a missing, stale, zero-sample, or hash-mismatched delay calibration. Require the LaserScan header stamp to remain the original MID360/simulator acquisition stamp through ground segmentation and PointCloud conversion; reject zero/future stamps.
+Instantiate only `VdaRhpPlannerCore` in the new full-method node and require `method_variant=vda_rhp_full`; do not add a second adapter path for `Rhp2025BaselineCore` or modify the frozen Plan-02 baseline executable. Shared message/profile conversion rejects any identity other than the two approved values. Import and use the Task-3 estimator and its already-hashed calibration without creating another estimator type or calibration file. Reject a missing, stale, zero-sample, or hash-mismatched delay calibration. Require the LaserScan header stamp to remain the original MID360/simulator acquisition stamp through ground segmentation and PointCloud conversion; reject zero/future stamps.
 
 Before calling `VdaRhpPlannerCore.plan`, compute a conservative prediction as the maximum of rolling actual E2E P95 and `current scan age + allocated tier P99 + tracker P95 + calibrated command/actuator P95`; pass it through the required `predicted_e2e_delay_s` argument. After planning/tracking, observe actual components. Immediately before publication, recompute the visibility envelope using actual elapsed time to that point plus calibrated command/actuator terms and pass the tighter cap into the supervisor. Add a counter/test that fails if a VDA frame planned or published without consuming a valid prediction.
 
-Publish acquisition-to-receipt sensor-pipeline age, optional instrumented ground-segmentation/conversion/transport breakdown, corridor/planning/tracking time, predicted and observed delay, calibrated command/actuator components, frame deadline, highest completed tier, deadline miss, and superseded input counts every frame. Clear history and committed state on ROS clock rollback.
+Publish acquisition-to-receipt sensor-pipeline age, optional instrumented ground-segmentation/conversion/transport breakdown, corridor/planning/tracking time, QP solve/polish time, speed-profile time, allocated/completed polish iterations and forward/backward passes, predicted and observed delay, calibrated command/actuator components, frame deadline, highest completed tier, deadline miss, and superseded input counts every frame. Clear history and committed state on ROS clock rollback. Do not publish discrete-search-count telemetry.
 
-`vda_rhp_full.yaml` must contain C1 defaults from Task 1, `beta=0.70`, the immutable `vehicle.yaml` reference, the delay-calibration path and hash, full OSQP tracker backend, scan timeout `0.25 s`, odom timeout `0.25 s`, and output `/drive_vda_shadow`.
+`vda_rhp_full.yaml` must contain C1 defaults from Task 1, `beta=0.70`, the immutable `vehicle.yaml` reference, the Task-3 delay-calibration path and hash, full OSQP tracker backend, scan timeout `0.25 s`, odom timeout `0.25 s`, and output `/drive_vda_shadow`.
 
-Populate `delay_calibration.yaml` from the committed `results/vda_rhp/calibration/spielberg_sim_delay.yaml` artifact produced by Plan 02. Preserve its source bag hashes and sample count; do not substitute the illustrative values used by the unit-test fixture.
-
-Update `setup.py` so `vda_rhp_full.yaml` and `delay_calibration.yaml` are installed into the planner package share directory used by launch.
+Register `vda_rhp_full = vda_rhp_planner.reactive_anytime_planner_node:main` and update `setup.py` so `vda_rhp_shadow.launch.py`, `vda_rhp_full.yaml`, and the existing Task-3 `delay_calibration.yaml` are installed into the planner package share directory. The new launch file starts only the full-method executable, defaults to `/drive_vda_shadow`, and rejects production-drive publication without the explicit gate. Configure the exact baseline and full-method output profiles above; add a graph-contract test proving no evidence output is consumed as a privileged controller input.
 
 - [ ] **Step 4: Build, test, and inspect both variants**
 
@@ -739,7 +780,7 @@ git commit -m "feat: expose full VDA-RHP ROS evidence"
 
 - [ ] **Step 1: Create a 60-second shadow case in domain 142**
 
-Set the controller ProcessSpec to `ros2 launch vda_rhp_planner vda_rhp_shadow.launch.py method_variant:=vda_rhp_full params_file:=/home/jetson/slash_ws/install/vda_rhp_planner/share/vda_rhp_planner/config/vda_rhp_full.yaml command_topic:=/drive_vda_shadow allow_production_drive:=false`. Use `relay_enabled: false`, `/drive_sim` for the bridge input, and all approved evidence topics. Keep `auto_reset_on_collision: false`.
+Set the controller ProcessSpec to `ros2 launch vda_rhp_planner vda_rhp_shadow.launch.py method_variant:=vda_rhp_full params_file:=/home/jetson/slash_ws/install/vda_rhp_planner/share/vda_rhp_planner/config/vda_rhp_full.yaml command_topic:=/drive_vda_shadow allow_production_drive:=false`. Use `relay_enabled: false`, `/drive_sim` for the bridge input, and exactly `/vda_rhp/planner_debug`, `/vda_rhp/planner_profiling`, `/vda_rhp/committed_trajectory`, and `/vda_rhp/temporal_corridor` as evidence outputs. Keep `auto_reset_on_collision: false`; prove none of those evidence topics is a controller input.
 
 - [ ] **Step 2: Run from a fully stopped isolated state**
 
@@ -761,8 +802,9 @@ Require all of:
 ```text
 method_variant = vda_rhp_full on 100% of debug frames
 tracker_backend = OSQP_MPC on 100% of command frames
-candidate_feasible rate >= 80%
+reference_qp_feasible rate >= 80%
 committed coverage >= 95%
+QP solve, optional polish, and forward/backward speed-profile pass telemetry present on 100% of profiling frames
 minimum clearance >= 0.43 m
 NaN/Inf count = 0
 planner deadline miss rate < 1%
@@ -789,5 +831,5 @@ git commit -m "docs: record VDA-RHP shadow gate"
 - The allocator changes compute allocation but cannot change any safety or vehicle gate.
 - Every deadline return is a fully validated committed path, safe seed, or explicit braking state.
 - The supervisor emits exactly one of the six approved states and performs final finite/clamp/watchdog enforcement.
-- ROS evidence proves method identity, tracker backend, stage timing, message age, candidate feasibility, and committed coverage.
+- ROS evidence proves method identity, tracker backend, stage timing, message age, reference-QP feasibility, polish/pass allocation and completion, and committed coverage.
 - The 60-second shadow gate passes before any relay or hardware command is allowed.

@@ -12,7 +12,7 @@
 
 - Treat `docs/superpowers/specs/2026-07-13-vda-rhp-mapless-racing-design.md` as the normative design.
 - Do not modify `battle_fast2_node.py`, its launch defaults, or the validated global-raceline minimum-curvature implementation.
-- Do not claim exact reproduction of the 2025 paper until the full paper and any supplement have been inspected.
+- Use the frozen full-text-informed functional-reproduction label from `docs/research/vda_rhp/innovation_boundary.md`; unavailable original source, complete parameters, and the documented solver substitution forbid an exact-reproduction claim.
 - Default command output remains `/drive_vda_shadow`; the harness alone controls the relay to the simulator's private drive input.
 - The simulator must run with `auto_reset_on_collision:=false`; a collision ends and fails the case.
 - Use `ROS_DOMAIN_ID` in the inclusive range `120..179` for VDA-RHP simulation cases; never use the vehicle's ROS domain.
@@ -32,7 +32,7 @@ Execute this suite strictly in order:
 3. `2026-07-13-vda-rhp-03-proposed-method.md`
 4. `2026-07-13-vda-rhp-04-evaluation-deployment.md`
 
-Plan 01 may complete with `NOVELTY_GATE: CLOSED`; that state blocks Plans 02–04 until the full 2025 paper review opens the gate. Every later plan also stops at its own exit criteria rather than carrying a failed result forward.
+Task 5A superseded the original closed-gate branch: `NOVELTY_GATE: OPEN` now permits Plan 02 after the machine-readable Task 8 preflight passes. Plan 03 requires a frozen Plan 02 baseline; its C3 tasks additionally require the standalone C2 gate. Plan 04 remains downstream of the Plan 03 exit criteria. A failed gate is never carried forward.
 
 ## Milestone Interface Freeze
 
@@ -154,26 +154,26 @@ def test_claim_matrix_has_sources_locators_and_required_rows():
     assert all(row["source_id"] in source_ids for row in rows)
     assert all(row["locator"] for row in rows)
     assert {row["status"] for row in rows} <= {
-        "CONFIRMED_FULL_TEXT", "CONFIRMED_PUBLIC", "PROVISIONAL"
+        "CONFIRMED_FULL_TEXT", "CONFIRMED_PUBLIC", "PROVISIONAL",
+        "NO_MATERIAL_OVERLAP_WITH_2025_FULL_TEXT",
     }
 
 
-def test_missing_2025_full_text_keeps_novelty_gate_closed():
+def test_verified_2025_full_text_opens_only_the_implementation_gate():
     sources = yaml.safe_load(SOURCES.read_text())["sources"]
     paper = next(item for item in sources if item["source_id"] == "KUSUMA_KIM_2025")
     boundary = (ROOT / "docs/research/vda_rhp/innovation_boundary.md").read_text()
-    if paper["access_level"] != "FULL_TEXT":
-        assert "NOVELTY_GATE: CLOSED" in boundary
-        assert "Functional reproduction" in boundary
-    else:
-        assert len(paper["local_sha256"]) == 64
-        assert int(paper["page_count"]) > 0
-        assert paper["retrieved_at"]
-        assert "NOVELTY_GATE: OPEN" in boundary
-        assert "REVIEWER:" in boundary
-        assert "APPROVED_AT:" in boundary
-        for claim_id in ("C1", "C2", "C3"):
-            assert "{} OVERLAP_DECISION:".format(claim_id) in boundary
+    assert paper["access_level"] == "FULL_TEXT"
+    assert len(paper["local_sha256"]) == 64
+    assert paper["page_count"] == 13
+    assert boundary.count("NOVELTY_GATE: OPEN") == 1
+    assert "FULL_TEXT_REVIEW: COMPLETE" in boundary
+    assert "REPRODUCTION_FIDELITY: FUNCTIONAL_FULLTEXT_INFORMED" in boundary
+    assert "Broader-literature novelty is not proven" in boundary
+    for claim_id in ("C1", "C2", "C3"):
+        assert "{}_OVERLAP_DECISION: NO_MATERIAL_OVERLAP_WITH_2025_FULL_TEXT".format(
+            claim_id
+        ) in boundary
 ```
 
 - [ ] **Step 2: Run the RED test**
@@ -197,15 +197,13 @@ Create `claim_source_matrix.csv` with this exact header:
 claim_id,component,claim_text,source_id,locator,evidence_type,status,baseline_or_novelty,implementation_consequence
 ```
 
-Include B12, B24, B25, C1, C2, and C3 with non-empty locators. Create `innovation_boundary.md` containing either `NOVELTY_GATE: CLOSED` when the full 2025 paper is unavailable or `NOVELTY_GATE: OPEN` with the dated C1/C2/C3 overlap decision after full-text review. Use these required statements:
+Include B12, B24, B25, C1, C2, and C3 with non-empty locators. Task 5A supersedes the original public-preview-only branch: create `innovation_boundary.md` with exactly one `NOVELTY_GATE: OPEN`, the dated artifact hash/page count, full-text locators, documented source-code search, reproduction label, and explicit C1/C2/C3 overlap decisions. Opening this gate permits implementation without asserting universal novelty.
 
 ```markdown
-The 2025 method remains a Functional reproduction until its full paper, supplementary material, and discoverable author code have been reviewed.
-
-Exact reproduction is forbidden unless parameters and algorithms are source-verifiable.
+Full-text-informed functional reproduction of Kusuma & Kim (2025), independently implemented; original source code and complete parameterization were unavailable. Not an exact reproduction.
 ```
 
-Add a dated review log containing the reviewer, retrieved artifact hash, section/page locators, and whether C1/C2/C3 overlap changed. A closed novelty gate blocks Plans 02 and 03 but does not block completion of the benchmark harness in this plan.
+Add a dated review log containing the reviewer, retrieved artifact hash, section/page locators, source-code search status, and C1/C2/C3 overlap decisions. An incomplete evidence contract fails the Task 8 preflight and blocks Plan 02; Plan 03 is independently blocked until Plan 02 freezes its baseline.
 
 - [ ] **Step 4: Run the GREEN test**
 
@@ -266,7 +264,9 @@ def test_debug_and_profiling_expose_acceptance_metrics():
     debug = (ROOT / "msg/PlannerDebug.msg").read_text(encoding="utf-8")
     profiling = (ROOT / "msg/PlannerProfiling.msg").read_text(encoding="utf-8")
     for field in (
-        "method_variant", "candidate_total", "candidate_feasible",
+        "method_variant", "tracker_backend_identity",
+        "reference_qp_attempted", "reference_qp_feasible",
+        "reference_qp_status", "reference_valid",
         "committed_valid", "fallback", "emergency_brake",
         "minimum_clearance_m", "visibility_speed_limit_mps",
         "remaining_length_speed_limit_mps", "ttc_speed_limit_mps",
@@ -285,7 +285,10 @@ def test_debug_and_profiling_expose_acceptance_metrics():
         "ground_segmentation_ms", "pointcloud_to_scan_ms", "ros_transport_ms",
         "predicted_e2e_delay_ms",
         "age_pressure", "delay_pressure", "braking_pressure",
-        "allocated_candidate_count", "allocated_corridor_history_ms",
+        "qp_solve_ms", "qp_polish_ms", "speed_profile_ms",
+        "allocated_qp_polish_iterations", "qp_polish_iterations_completed",
+        "allocated_speed_profile_passes", "speed_profile_passes_completed",
+        "allocated_corridor_history_ms",
     ):
         assert field in profiling
 ```
@@ -358,10 +361,13 @@ string method_variant
 uint8 TRACKER_GEOMETRIC=0
 uint8 TRACKER_OSQP_MPC=1
 uint8 tracker_backend
+string tracker_backend_identity
 uint8 mode
 string failure_reason
-uint32 candidate_total
-uint32 candidate_feasible
+bool reference_qp_attempted
+bool reference_qp_feasible
+string reference_qp_status
+bool reference_valid
 bool committed_valid
 bool fallback
 bool emergency_brake
@@ -412,6 +418,9 @@ float32 ground_segmentation_ms
 float32 pointcloud_to_scan_ms
 float32 ros_transport_ms
 float32 corridor_ms
+float32 qp_solve_ms
+float32 qp_polish_ms
+float32 speed_profile_ms
 float32 tier0_ms
 float32 tier1_ms
 float32 tier2_ms
@@ -434,7 +443,10 @@ float32 utility_per_compute_ms
 float32 age_pressure
 float32 delay_pressure
 float32 braking_pressure
-uint32 allocated_candidate_count
+uint32 allocated_qp_polish_iterations
+uint32 qp_polish_iterations_completed
+uint32 allocated_speed_profile_passes
+uint32 speed_profile_passes_completed
 float32 allocated_corridor_history_ms
 ```
 
@@ -472,7 +484,7 @@ ros2 interface show vda_rhp_msgs/msg/PlannerDebug
 python3 -m pytest src/slash_navigation/vda_rhp_msgs/test/test_message_contract.py -q
 ```
 
-Expected: build succeeds, the interface output includes `candidate_feasible`, and pytest reports `2 passed`.
+Expected: build succeeds, the interface output includes `reference_qp_feasible`, and pytest reports `2 passed`.
 
 - [ ] **Step 5: Commit the interface package**
 
@@ -540,13 +552,29 @@ def test_corridor_requires_paired_strictly_increasing_stations():
         TemporalCorridor((left,), (), 0.0, 1.0, "both", False, False, 0, True, True)
 
 
-def test_aggregate_models_reject_nonfinite_or_impossible_counts():
+def test_aggregate_models_reject_nonfinite_or_impossible_reference_state():
     with pytest.raises(ValueError, match="finite"):
         Trajectory((), math.nan, 0.0, 1.0, "base_link")
     with pytest.raises(ValueError, match="finite"):
         VehicleState(math.nan, 0.0, 0.0)
-    with pytest.raises(ValueError, match="candidate"):
-        PlannerResult(None, "failure", "none", 1, 2, 0)
+    with pytest.raises(ValueError, match="reference"):
+        PlannerResult(
+            trajectory=None,
+            success=True,
+            mode="NORMAL",
+            failure_reason="",
+            method_variant="rhp_2025_functional",
+            tracker_backend="OSQP_LTV_SUBSTITUTION",
+            regeneration_reason="initial",
+            commit_id="commit-1",
+            reference_qp_attempted=True,
+            reference_qp_feasible=False,
+            reference_valid=True,
+            highest_completed_tier=0,
+            qp_polish_iterations_completed=0,
+            speed_profile_passes_completed=1,
+            predicted_e2e_delay_consumed=False,
+        )
 ```
 
 - [ ] **Step 2: Run the RED tests**
@@ -652,27 +680,39 @@ class VehicleState:
 @dataclass(frozen=True)
 class PlannerResult:
     trajectory: Optional[Trajectory]
+    success: bool
     mode: str
     failure_reason: str
-    candidate_total: int
-    candidate_feasible: int
+    method_variant: str
+    tracker_backend: str
+    regeneration_reason: str
+    commit_id: str
+    reference_qp_attempted: bool
+    reference_qp_feasible: bool
+    reference_valid: bool
     highest_completed_tier: int
+    qp_polish_iterations_completed: int
+    speed_profile_passes_completed: int
+    predicted_e2e_delay_consumed: bool
 ```
 
 Import `math`, export all model names in the core `__init__.py`, and declare only `python3-numpy` and `python3-scipy` as core runtime dependencies. Register no core executable.
 
 Create the empty ROS adapter package with dependencies on `rclpy`, `vda_rhp_core`, `vda_rhp_msgs`, `ackermann_msgs`, `nav_msgs`, and `sensor_msgs`. Install `config/vehicle.yaml` through `setup.py`. Register no planner executable until Plan 02.
 
-Add `__post_init__` validation to every aggregate model: finite/non-negative horizon, clearance, cost, reference stamp, and speed; finite signed steering and yaw rate; non-empty trajectory frame; paired left/right lengths; strictly increasing matching station values; non-negative history/tier/candidate counts; and `candidate_feasible <= candidate_total`. Add `test_package_boundary.py` to assert the Phase-1 adapter package has no console script and that the dependency direction is `vda_rhp_planner -> vda_rhp_core`, never the reverse.
+Add `__post_init__` validation to every aggregate model: finite/non-negative horizon, clearance, cost, reference stamp, and speed; finite signed steering and yaw rate; non-empty trajectory frame; paired left/right lengths; strictly increasing matching station values; non-negative history/tier/polish/pass counts; and consistent result state. Require `success == reference_valid`, require a trajectory on success, require a feasible QP when an attempted QP produced a valid reference, restrict `method_variant` to `rhp_2025_functional` or `vda_rhp_full`, require a non-empty backend/regeneration reason/commit ID on success, and require `predicted_e2e_delay_consumed=false` for the baseline variant. Add `test_package_boundary.py` to assert the Phase-1 adapter package has no console script and that the dependency direction is `vda_rhp_planner -> vda_rhp_core`, never the reverse.
 
 Freeze this initial simulation vehicle contract in `vehicle.yaml` and require a `source` and `validation_status` alongside each group:
 
 ```yaml
 geometry:
   wheelbase_m: 0.25
+  lf_m: 0.125
+  lr_m: 0.125
   vehicle_length_m: 0.50
   vehicle_width_m: 0.29
   laser_x_offset_m: 0.12
+  lidar_dist_m: 0.12
 safety:
   minimum_footprint_clearance_m: 0.43
   collision_check_ds_m: 0.10
@@ -685,12 +725,27 @@ dynamics:
   conservative_brake_deceleration_mps2: 5.0
   maximum_lateral_acceleration_mps2: 6.0
   hardware_speed_limit_mps: 5.0
+f110_dynamics:
+  mu: 1.0489
+  C_Sf: 4.718
+  C_Sr: 5.4562
+  h: 0.074
+  m: 3.74
+  I: 0.04712
+  s_min: -0.4189
+  s_max: 0.4189
+  sv_min: -3.2
+  sv_max: 3.2
+  v_switch: 7.319
+  a_max: 9.51
+  v_min: -5.0
+  v_max: 20.0
 metadata:
   source: existing_f1tenth_and_validated_mincurv_configuration
   validation_status: SIMULATION_ONLY_PROVISIONAL_FOR_HARDWARE
 ```
 
-Derive maximum curvature as `tan(maximum_angle_rad) / wheelbase_m`; do not duplicate it as an independently tunable value. Test exact required keys, finite positive values, `0.43 m` clearance, and the provisional hardware status. Plan 04 must replace only calibration-dependent dynamics with measured hardware evidence before real driving.
+Require `wheelbase_m == lf_m + lr_m`, `laser_x_offset_m == lidar_dist_m`, and the exact F110 dynamics values above. Derive maximum curvature as `tan(maximum_angle_rad) / wheelbase_m`; do not duplicate it as an independently tunable value. Test exact required keys, finite values with sign-aware bounds, `0.43 m` clearance, and the provisional hardware status. Task 6 resolves this file into the one typed simulator `VehicleContract`; Plan 04 may replace only calibration-dependent limits with measured hardware evidence before real driving.
 
 Add `test_no_ros_imports.py` that walks every Python file under `vda_rhp_core`, parses it with `ast`, and fails if any `Import` or `ImportFrom` root name is one of `rclpy`, `sensor_msgs`, `nav_msgs`, `ackermann_msgs`, `geometry_msgs`, `vda_rhp_msgs`, or `tf2_ros`. The same test must run `python3 -m py_compile` on every core module to enforce Python 3.8 syntax compatibility.
 
@@ -961,7 +1016,7 @@ Define immutable `ProcessSpec(name, role, argv, environment, startup_timeout_s, 
 7. start recording before relay, stop immediately on collision, and finalize the recorder with `SIGINT`;
 8. write every lifecycle transition to `events.jsonl`.
 
-Register `vda_rhp_run_case = vda_rhp_benchmark.case_runner:main` in `setup.py`, install the `config` directory, and declare dependencies on `rclpy`, `vda_rhp_msgs`, `rosbag2_py`, `ackermann_msgs`, `nav_msgs`, and `sensor_msgs`.
+Register `vda_rhp_run_case = vda_rhp_benchmark.case_runner:main` in `setup.py`, install the `config` directory, and declare dependencies on `rclpy`, `vda_rhp_msgs`, `ackermann_msgs`, `nav_msgs`, and `sensor_msgs`. Do not declare or require `rosbag2_py`; Task 6 supports it opportunistically and provides the strict SQLite3/CDR path used by the current environment.
 
 Register `vda_rhp_run_campaign = vda_rhp_benchmark.campaign_runner:main`. It expands a pre-registered track/method/seed matrix into immutable CaseManifests, delegates each to `CaseRunner`, retains launch/collision/DNF failures in the result table, and refuses replacement or deletion of a registered row.
 
@@ -1075,6 +1130,16 @@ git commit -m "feat: add isolated VDA-RHP experiment runner"
 ### Task 6: Add Graph, Bag, Metrics, and Verdict Gates
 
 **Files:**
+- Create: `src/slash_navigation/vda_rhp_core/vda_rhp_core/vehicle_contract.py`
+- Create: `src/slash_navigation/vda_rhp_core/test/test_vehicle_contract.py`
+- Modify: `src/slash_navigation/vda_rhp_planner/config/vehicle.yaml`
+- Modify: `src/slash_navigation/vda_rhp_planner/test/test_package_boundary.py`
+- Modify: `src/slash_sim/f1tenth_gym_ros_bridge/f1tenth_gym_ros_bridge/gym_bridge_node.py`
+- Modify: `src/slash_sim/f1tenth_gym_ros_bridge/test/test_experiment_status.py`
+- Modify: `src/slash_sim/vda_rhp_benchmark/package.xml`
+- Modify: `src/slash_sim/vda_rhp_benchmark/setup.py`
+- Modify: `src/slash_sim/vda_rhp_benchmark/vda_rhp_benchmark/case_runner.py`
+- Modify: `src/slash_sim/vda_rhp_benchmark/vda_rhp_benchmark/manifest.py`
 - Create: `src/slash_sim/vda_rhp_benchmark/vda_rhp_benchmark/graph_guard.py`
 - Create: `src/slash_sim/vda_rhp_benchmark/vda_rhp_benchmark/bag_reader.py`
 - Create: `src/slash_sim/vda_rhp_benchmark/vda_rhp_benchmark/metrics.py`
@@ -1083,6 +1148,9 @@ git commit -m "feat: add isolated VDA-RHP experiment runner"
 - Create: `src/slash_sim/vda_rhp_benchmark/config/bag_topics.yaml`
 - Create: `src/slash_sim/vda_rhp_benchmark/config/rosbag_qos.yaml`
 - Create: `src/slash_sim/vda_rhp_benchmark/config/gates.yaml`
+- Modify: `src/slash_sim/vda_rhp_benchmark/test/test_case_runner.py`
+- Modify: `src/slash_sim/vda_rhp_benchmark/test/test_manifest.py`
+- Create: `src/slash_sim/vda_rhp_benchmark/test/test_bag_reader.py`
 - Create: `src/slash_sim/vda_rhp_benchmark/test/test_graph_guard.py`
 - Create: `src/slash_sim/vda_rhp_benchmark/test/test_metrics.py`
 - Create: `src/slash_sim/vda_rhp_benchmark/test/test_map_clearance.py`
@@ -1090,10 +1158,12 @@ git commit -m "feat: add isolated VDA-RHP experiment runner"
 - Modify: `.gitignore`
 
 **Interfaces:**
+- `vda_rhp_core.vehicle_contract.load_vehicle_contract(path) -> VehicleContract` resolves the one geometry/dynamics source used by the runner, simulator, planner, TF, scan origin, and independent clearance evaluator. Bridge, planner, and benchmark import this exact core type; no adapter defines a second vehicle-contract dataclass.
+- `VehicleContract` fixes `length_m=0.50`, `width_m=0.29`, `lf_m=0.125`, `lr_m=0.125`, and `lidar_dist_m=laser_x_offset_m=0.12`, plus the unchanged F110 dynamics recorded in Task 3.
 - `validate_controller_graph(process_roles, node_infos) -> GraphVerdict` checks every controller and relay node, not only the planner node.
 - `read_bag(path, required_topics) -> BagEvidence` rejects missing metadata, counts, or duration.
 - `compute_case_metrics(samples) -> CaseMetrics` uses simulator time for progress and steady wall time for deadlines.
-- `evaluate_case(metrics, gates) -> Verdict` hard-fails collision, reset, missing topics, non-finite data, or graph violations.
+- `CaseEvidence(bag, graph, metrics, vehicle_contract)` is the only input to `evaluate_case(evidence, gates) -> Verdict`; every field is typed and a missing field hard-fails instead of silently producing partial metrics.
 
 - [ ] **Step 1: Write RED graph and evidence tests**
 
@@ -1103,7 +1173,7 @@ import pytest
 from vda_rhp_benchmark.graph_guard import validate_controller_graph
 from vda_rhp_benchmark.map_clearance import MapClearanceEvaluator
 from vda_rhp_benchmark.metrics import compute_case_metrics
-from vda_rhp_benchmark.verdict import evaluate_case
+from vda_rhp_benchmark.verdict import CaseEvidence, evaluate_case
 
 
 def test_graph_guard_rejects_global_or_evaluation_subscriptions():
@@ -1135,7 +1205,10 @@ def test_collision_or_reset_is_a_hard_failure():
         "sim_time_s": [0.0, 1.0],
         "wall_elapsed_s": [0.0, 1.0],
     })
-    verdict = evaluate_case(metrics, {"collision_count_max": 0, "reset_count_max": 0})
+    evidence = CaseEvidence(valid_bag(), valid_graph(), metrics,
+                            canonical_vehicle_contract())
+    verdict = evaluate_case(evidence, {"collision_count_max": 0,
+                                      "reset_count_max": 0})
     assert not verdict.passed
     assert "collision_count" in verdict.failed_gates
 
@@ -1152,37 +1225,82 @@ def test_clearance_gate_uses_independent_truth_not_planner_self_report():
     })
     assert metrics.minimum_clearance_m == min(independent, 0.24)
     assert metrics.minimum_clearance_m < 0.43
+
+
+@pytest.mark.parametrize("missing", ["bag", "graph", "metrics", "vehicle_contract"])
+def test_verdict_fails_closed_when_typed_evidence_is_missing(missing):
+    fields = complete_case_evidence_fields()
+    fields[missing] = None
+    verdict = evaluate_case(CaseEvidence(**fields), gates())
+    assert not verdict.passed
+    assert "missing_{}".format(missing) in verdict.failed_gates
+
+
+def test_vehicle_contract_rejects_any_geometry_or_lidar_mismatch():
+    contract = canonical_vehicle_contract()
+    with pytest.raises(ValueError, match="vehicle contract mismatch"):
+        contract.verify_runtime(
+            gym_params=contract.f110_params,
+            planner_geometry={**contract.planner_geometry, "width_m": 0.31},
+            base_to_laser_x_m=0.12,
+            scan_origin_x_m=0.12,
+            evaluator_geometry=contract.evaluator_geometry,
+        )
+
+
+def test_method_topic_profiles_are_exact_and_output_only():
+    baseline = (
+        "/vda_rhp/planner_debug",
+        "/vda_rhp/planner_profiling",
+        "/vda_rhp/committed_trajectory",
+    )
+    assert bag_topic_profile("rhp_2025_functional").evidence_outputs == baseline
+    assert bag_topic_profile("vda_rhp_full").evidence_outputs == baseline + (
+        "/vda_rhp/temporal_corridor",
+    )
+    assert set(baseline + ("/vda_rhp/temporal_corridor",)).isdisjoint(
+        controller_input_topics())
 ```
 
-- [ ] **Step 2: Run RED and verify bag Python availability**
+In `test_bag_reader.py`, build a temporary one-file SQLite3 bag with ROS 2 `metadata.yaml`, `topics`, and `messages` tables. Serialize `std_msgs/msg/String` with `rclpy.serialization.serialize_message`, force the optional `rosbag2_py` import to fail, and assert that `read_bag` cross-checks metadata counts/timestamps/types against SQL and returns deserialized messages. Add separate corrupt-count, missing-DB, unknown-type, malformed-CDR, and split-DB tests; each must fail closed.
+
+- [ ] **Step 2: Run RED against both bag backends and the geometry contract**
 
 ```bash
 cd /home/jetson/slash_ws
 source /opt/ros/foxy/setup.bash
-python3 -c 'import rosbag2_py'
-PYTHONPATH=src/slash_sim/vda_rhp_benchmark \
+python3 -c 'import sqlite3, rclpy.serialization, rosidl_runtime_py.utilities'
+PYTHONPATH=src/slash_navigation/vda_rhp_core:src/slash_sim/vda_rhp_benchmark \
 python3 -m pytest \
+  src/slash_sim/vda_rhp_benchmark/test/test_bag_reader.py \
+  src/slash_navigation/vda_rhp_core/test/test_vehicle_contract.py \
   src/slash_sim/vda_rhp_benchmark/test/test_graph_guard.py \
   src/slash_sim/vda_rhp_benchmark/test/test_metrics.py \
   src/slash_sim/vda_rhp_benchmark/test/test_map_clearance.py \
   src/slash_sim/vda_rhp_benchmark/test/test_verdict.py -q
 ```
 
-Expected: if `rosbag2_py` is absent, install the matching `ros-foxy-rosbag2-py` system package before continuing; pytest then fails because the benchmark modules do not exist.
+Expected: SQLite3 and CDR imports succeed; the environment may report no `rosbag2_py`. Pytest fails because bag, vehicle, graph, metric, and verdict modules do not yet exist. Absence of `rosbag2_py` is supported and never triggers an install step.
 
 - [ ] **Step 3: Implement the graph whitelist and bag integrity checks**
 
-Inspect every node launched under a `controller` or `relay` ProcessSpec. Allow controller subscriptions only to `/scan`, `/odom`, method-private committed/debug topics, `/parameter_events`, and private parameter services; allow relay subscription only to the selected private command topic. Reject `/map`, `/tf`, `/tf_static`, `/clock`, any topic containing `ground_truth`, `centerline`, `raceline`, or simulator status, and any unknown data subscription. Evaluation nodes may subscribe to ground truth but must run under the separate `evaluator` role. Save roles and every inspected node edge to `graph.json` before relay.
+Inspect every node launched under a `controller` or `relay` ProcessSpec. Allow controller data subscriptions only to `/scan` and `/odom`, plus ROS-internal `/parameter_events` and private parameter services; allow relay subscription only to the selected private command topic. Explicitly reject controller subscriptions to `/vda_rhp/planner_debug`, `/vda_rhp/planner_profiling`, `/vda_rhp/committed_trajectory`, and `/vda_rhp/temporal_corridor`: these are output-only evidence, never privileged control inputs. Also reject `/map`, `/tf`, `/tf_static`, `/clock`, any topic containing `ground_truth`, `centerline`, `raceline`, or simulator status, and any unknown data subscription. Evaluation nodes may subscribe to evidence and ground truth but must run under the separate `evaluator` role. Save roles and every inspected node edge to `graph.json` before relay.
 
-Use `rosbag2_py.SequentialReader` to validate `metadata.yaml`, storage file existence, non-zero byte size, required topic type, per-topic message count, first/last timestamp, and duration. A directory alone is never valid evidence.
+`read_bag` first parses `metadata.yaml` and requires `storage_identifier: sqlite3`, non-empty `relative_file_paths`, positive message counts, topic names/types, starting time, and duration. Every named DB must exist, be non-empty, and contain valid `topics(id,name,type,serialization_format,offered_qos_profiles)` and `messages(id,topic_id,timestamp,data)` tables. Cross-check per-topic and total counts, topic types, first/last timestamp, and duration across all split DBs; reject duplicate topic IDs with conflicting schemas, undeclared topics, missing required topics, malformed rows, and metadata/SQL disagreement.
+
+When `rosbag2_py` imports, its `SequentialReader` may supply records, but the same metadata/SQLite invariants remain mandatory. Otherwise query SQLite3 directly, resolve each ROS type with `rosidl_runtime_py.utilities.get_message`, and deserialize every required-topic CDR blob with `rclpy.serialization.deserialize_message`. Neither backend may return opaque bytes as valid evidence. Do not add `rosbag2_py` to `package.xml`, `setup.py`, a requirements lock, or a preflight install command.
+
+Wire `CaseRunner` to create the recorder command with the installed `rosbag_qos.yaml` path and the fully resolved method-specific topics before the recorder starts. `test_case_runner.py` must assert the exact `--qos-profile-overrides-path` argument, output directory, topic order, SIGINT finalization, and analysis only after recorder exit. `test_manifest.py` must reject an absent vehicle-contract path or a contract hash mismatch.
 
 - [ ] **Step 4: Implement metric time bases and hard verdicts**
 
-Build an occupancy distance field from the registered simulator map. For every ground-truth pose, transform the physical rectangular footprint into map coordinates, sample its perimeter/interior no coarser than the map resolution, and compute executed footprint-to-obstacle clearance. Independently compute current raw-scan endpoint clearance to the measured footprint/extrinsic. Define the simulation acceptance clearance as the minimum of map-truth and raw-scan values; keep planner-reported clearance only as a discrepancy diagnostic. A forged/high planner value must not affect verdict.
+Resolve `vehicle.yaml` once in the runner as immutable `VehicleContract`. Pass its exact F110 parameter dictionary to `gym.make(params=...)`, pass `lidar_dist=0.12`, publish `base_link -> laser` at `x=0.12`, and keep LaserScan origin in `laser`. Require the planner config to use length `0.50`, width `0.29`, `lf=lr=0.125`, wheelbase `0.25`, and laser offset `0.12`. Before startup and again before verdict, compare simulator parameters, planner snapshot, TF/scan origin, and clearance-evaluator geometry bit-for-bit (with only a documented `1e-12` float tolerance); any mismatch fails the case.
 
-Use simulator time for lap/progress/speed statistics, ROS stamps for scan/odom transport age, and monotonic wall time for planner deadlines and real-time factor. Compute collision/reset counts, command finite violations, command maxima, candidate feasible rate, committed coverage, fallback/emergency rates, independently evaluated minimum clearance, maximum absolute curvature, maximum absolute curvature rate, tracking lateral/heading RMS, deadline miss rate, scan/odom age linear slope, and real-time factor.
+Build an occupancy distance field from the registered simulator map. For every ground-truth pose, transform the `0.50 m x 0.29 m` physical rectangular footprint from its `base_link` reference into map coordinates, sample its perimeter/interior no coarser than the map resolution, and compute executed footprint-to-obstacle clearance. Independently transform raw scan endpoints from the `0.12 m` laser origin before evaluating clearance. Define acceptance clearance as the minimum of map truth and raw scan; planner-reported clearance remains discrepancy-only.
 
-`bag_topics.yaml` must define method-specific required topics. `rosbag_qos.yaml` must override `/scan` as best-effort, volatile, keep-last. The runner must execute logic equivalent to:
+Use simulator time for lap/progress/speed statistics, ROS stamps for scan/odom transport age, and monotonic wall time for planner deadlines and real-time factor. Compute collision/reset counts, command finite violations, command maxima, reference-QP attempted/feasible rate, valid-reference and committed coverage, QP solve/polish timing, allocated and completed polish iterations, allocated and completed forward/backward speed-profile passes, fallback/emergency rates, independently evaluated minimum clearance, maximum absolute curvature, maximum absolute curvature rate, tracking lateral/heading RMS, deadline miss rate, scan/odom age linear slope, and real-time factor. Retain no discrete-search-count telemetry.
+
+`bag_topics.yaml` must freeze the method evidence-output profiles exactly. `rhp_2025_functional` publishes `/vda_rhp/planner_debug`, `/vda_rhp/planner_profiling`, and `/vda_rhp/committed_trajectory`; `vda_rhp_full` publishes those three plus `/vda_rhp/temporal_corridor`. Recorder case definitions append common scan, odom, private command, experiment-status, and evaluation-ground-truth capture topics outside those planner-output profiles. Evidence outputs are recorder/evaluator inputs only and graph-invalid as controller subscriptions. `rosbag_qos.yaml` must override `/scan` as best-effort, volatile, keep-last. The foundation `common_only` smoke case must execute exactly the resolved equivalent of:
 
 ```bash
 ros2 bag record \
@@ -1192,7 +1310,7 @@ ros2 bag record \
   /vda_benchmark/ground_truth/odom
 ```
 
-Finalize with `SIGINT`, wait for recorder exit, then run bag integrity checks before metrics. Render both machine-readable `metrics.json`/`metrics.csv` and human-readable `verdict.md`.
+Finalize with `SIGINT`, wait for recorder exit, then create `CaseEvidence` in the strict order bag -> graph -> metrics -> vehicle contract. `evaluate_case` accepts no loose metrics dictionary and fails closed on `None`, invalid, or mismatched evidence. Render machine-readable `metrics.json`/`metrics.csv`, a resolved `vehicle_contract.json`, and human-readable `verdict.md`.
 
 - [ ] **Step 5: Protect raw evidence from accidental commits**
 
@@ -1211,9 +1329,14 @@ Do not ignore manifests, parameters, graph JSON, metrics, or verdicts.
 
 ```bash
 cd /home/jetson/slash_ws
-PYTHONPATH=src/slash_sim/vda_rhp_benchmark \
+PYTHONPATH=src/slash_navigation/vda_rhp_core:src/slash_sim/vda_rhp_benchmark \
 python3 -m pytest src/slash_sim/vda_rhp_benchmark/test -q
-git add .gitignore src/slash_sim/vda_rhp_benchmark
+git add .gitignore \
+  src/slash_navigation/vda_rhp_core \
+  src/slash_navigation/vda_rhp_planner/config/vehicle.yaml \
+  src/slash_navigation/vda_rhp_planner/test/test_package_boundary.py \
+  src/slash_sim/f1tenth_gym_ros_bridge \
+  src/slash_sim/vda_rhp_benchmark
 git commit -m "feat: add auditable VDA-RHP benchmark gates"
 ```
 
@@ -1221,20 +1344,26 @@ git commit -m "feat: add auditable VDA-RHP benchmark gates"
 
 **Files:**
 - Create: `src/slash_sim/vda_rhp_benchmark/vda_rhp_benchmark/baselines/__init__.py`
+- Create: `src/slash_sim/vda_rhp_benchmark/vda_rhp_benchmark/baselines/models.py`
 - Create: `src/slash_sim/vda_rhp_benchmark/vda_rhp_benchmark/baselines/follow_the_gap.py`
 - Create: `src/slash_sim/vda_rhp_benchmark/vda_rhp_benchmark/baselines/disparity_extender.py`
+- Create: `src/slash_sim/vda_rhp_benchmark/vda_rhp_benchmark/baselines/scan_local_map.py`
+- Create: `src/slash_sim/vda_rhp_benchmark/vda_rhp_benchmark/baselines/open_track_min_curvature.py`
 - Create: `src/slash_sim/vda_rhp_benchmark/vda_rhp_benchmark/baselines/two_stage_local_map.py`
 - Create: `src/slash_sim/vda_rhp_benchmark/vda_rhp_benchmark/baseline_node.py`
 - Create: `src/slash_sim/vda_rhp_benchmark/config/baseline_params.yaml`
 - Create: `src/slash_sim/vda_rhp_benchmark/test/test_follow_the_gap.py`
 - Create: `src/slash_sim/vda_rhp_benchmark/test/test_disparity_extender.py`
 - Create: `src/slash_sim/vda_rhp_benchmark/test/test_two_stage_local_map.py`
+- Create: `src/slash_sim/vda_rhp_benchmark/test/test_baseline_upstream_boundary.py`
 - Modify: `src/slash_sim/vda_rhp_benchmark/setup.py`
 
 **Interfaces:**
-- Each pure baseline exposes `plan(scan, speed_mps) -> BaselineCommand`.
+- `FollowTheGap.plan(scan, speed_mps) -> BaselineCommand` and `DisparityExtender.plan(scan, speed_mps) -> BaselineCommand` return only a bounded command result.
+- `TwoStageLocalMap.plan(scan, speed_mps) -> LocalMapTrajectoryResult` returns typed current-scan boundaries, centerline, optimized trajectory, speed profile, and an explicit failure reason. Command and local-map trajectory results are never duck-typed as the same object.
 - Method IDs are `follow_the_gap_2012`, `disparity_extender`, and `two_stage_local_map_2024_functional`.
 - Every ROS adapter subscribes only to common `/scan` and relative `/odom`, and publishes to its private shadow command topic.
+- Task 7 is self-contained and has no import, file, fixture, or behavior dependency on Plan 02.
 
 - [ ] **Step 1: Write RED behavior and graph tests**
 
@@ -1252,44 +1381,67 @@ def test_disparity_extender_rejects_gap_narrower_than_vehicle():
 
 def test_two_stage_local_map_returns_safe_optimized_path():
     result = TwoStageLocalMap(config()).plan(two_wall_scan(), 1.0)
+    assert isinstance(result, LocalMapTrajectoryResult)
     assert len(result.centerline) >= 5
     assert len(result.optimized_path.samples) >= 5
     assert result.optimized_path.minimum_clearance_m >= 0.43
+
+
+@pytest.mark.parametrize("scan,expect_stop", [
+    (no_gap_scan(), True), (nonfinite_scan(), True),
+    (variable_beam_scan(37), False), (variable_beam_scan(1080), False),
+])
+def test_follow_the_gap_fails_safe_for_upstream_edge_cases(scan, expect_stop):
+    command = FollowTheGap(config()).plan(scan, 1.0)
+    assert isinstance(command, BaselineCommand)
+    assert math.isfinite(command.speed_mps)
+    assert math.isfinite(command.target_angle_rad)
+    if expect_stop:
+        assert command.speed_mps == 0.0
 ```
 
 - [ ] **Step 2: Run RED**
 
 ```bash
 cd /home/jetson/slash_ws
+python3 -c 'import osqp; assert osqp.__version__ == "0.6.7.post3"'
 PYTHONPATH=src/slash_navigation/vda_rhp_core:src/slash_sim/vda_rhp_benchmark \
 python3 -m pytest \
   src/slash_sim/vda_rhp_benchmark/test/test_follow_the_gap.py \
   src/slash_sim/vda_rhp_benchmark/test/test_disparity_extender.py \
-  src/slash_sim/vda_rhp_benchmark/test/test_two_stage_local_map.py -q
+  src/slash_sim/vda_rhp_benchmark/test/test_two_stage_local_map.py \
+  src/slash_sim/vda_rhp_benchmark/test/test_baseline_upstream_boundary.py -q
 ```
 
 Expected: FAIL because the baseline modules do not exist.
 
 - [ ] **Step 3: Implement source-bounded functional baselines**
 
-Implement these frozen functional contracts and link each to a locator row in `claim_source_matrix.csv`:
+Implement these frozen contracts and link each to both `claim_source_matrix.csv` and `upstream_sources.yaml`:
 
 ```text
 FTG:
+  derive only the approved scan/gap behavior from pinned FollowTheGap.py;
   sanitize common scan; mask a 0.30 m physical bubble around nearest obstacle;
   select largest contiguous positive-range gap; choose its maximum-range beam nearest gap center;
-  convert target angle with the shared steering and speed gates.
+  convert target angle with the shared steering and speed gates; return finite zero for
+  no gap or invalid input and support any valid beam count/angle increment.
 Disparity Extender:
   detect adjacent range jumps >0.50 m; extend the nearer range over
   ceil(asin((vehicle_width+2*clearance)/(2*near_range))/angle_increment) beams;
   choose the maximum extended range nearest forward direction.
 2024 Two-Stage functional:
-  extract current-scan left/right boundaries only; infer one side from frozen width;
-  form the local centerline; run the same bounded SLSQP quintic curvature refinement
-  used by the functional reproduction, with no history/commit/C1/C2/C3.
+  independently rewrite only the scan-geometry boundary subset guided by pinned
+  LocalMapGenerator.py; extract current-scan boundaries, infer one side from frozen width,
+  and form the local centerline without trajectory_planning_helpers;
+  independently implement an open-track cubic-spline normal-offset minimum-curvature QP
+  with osqp 0.6.7.post3 and a forward/backward speed profile, with no history, committed
+  reference, C1, C2, or C3 behavior and no dependency on the later 2025 baseline plan.
 ```
 
-Reuse immutable footprint and vehicle gates. Put every source-backed and tuned parameter in `baseline_params.yaml` with `source_locator` and `evidence_status`; never hide a value in code. Before closed-loop comparison, unit-test open straight, single-side visibility, hairpin, narrow gap, and non-finite scan fixtures.
+`follow_the_gap.py` and any adapted FTG configuration must carry the Apache-2.0 attribution, pin/hash, and prominent dated modification notice required by `THIRD_PARTY_NOTICES.md`. `scan_local_map.py` is a clean-room, scan-geometry-driven rewrite from an oracle-only file; do not copy it. The optimizer must be derived from the documented mathematical formulation, not `local_opt_min_curv.py` or any upstream TUM/LGPL implementation. `test_baseline_upstream_boundary.py` scans runtime files and fails on `trajectory_planning_helpers`, `quadprog`, `cvxpy`, `casadi`, `hpipm`, copied forbidden filenames, missing FTG notice IDs, or an undeclared source pin/hash.
+
+Reuse the one `VehicleContract` and immutable safety gates. Put every source-backed and tuned parameter in `baseline_params.yaml` with `source_locator`, `upstream_source_id`, `upstream_commit`, and `evidence_status`; never hide a value in code. Unit-test open straight, single-side visibility, hairpin, narrow/no gap, non-finite values, and variable beam counts before closed-loop comparison.
 
 Register `vda_rhp_baseline = vda_rhp_benchmark.baseline_node:main` and reject unknown method IDs. Add graph-contract tests proving no baseline subscribes to map, global TF, ground truth, centerline, or racerline.
 
@@ -1307,6 +1459,7 @@ git commit -m "feat: add Phase-1 mapless comparison baselines"
 
 **Files:**
 - Create: `docs/research/vda_rhp_foundation_gate.md`
+- Create: `docs/research/vda_rhp/plan02_preflight.yaml`
 
 - [ ] **Step 1: Run all foundation tests and build from a clean shell**
 
@@ -1333,15 +1486,29 @@ ros2 interface show vda_rhp_msgs/msg/ExperimentStatus
 
 Expected: build and tests pass; both interfaces are discoverable.
 
-- [ ] **Step 2: Verify no baseline source changed**
+- [ ] **Step 2: Hash every protected Battle/global-mincurv source**
 
 ```bash
-git diff d44fd2594ce4f719d46ec0aca347c9a22866032e -- \
-  src/slash_navigation/roboracer_china_2025/roboracer_china_2025/battle_fast2_node.py \
+protected=(
+  src/slash_navigation/roboracer_china_2025/battle_fast2_node.py
   src/slash_navigation/roboracer_china_2025/launch/battle_fast2.launch.py
+  src/slash_navigation/roboracer_china_2025/launch/global_mpc_battle_arbiter.launch.py
+  src/slash_navigation/roboracer_china_2025/roboracer_china_2025/battle_fast2_node.py
+  src/slash_navigation/roboracer_china_2025/roboracer_china_2025/adaptive_speed_scheduler.py
+  src/slash_navigation/roboracer_china_2025/roboracer_china_2025/advisor_candidate_scoring.py
+  src/slash_navigation/roboracer_china_2025/roboracer_china_2025/drive_arbiter_core.py
+  src/slash_navigation/roboracer_china_2025/roboracer_china_2025/drive_arbiter_node.py
+  src/slash_navigation/roboracer_china_2025/roboracer_china_2025/global_raceline_advisor.py
+  src/slash_navigation/roboracer_china_2025/roboracer_china_2025/global_raceline_advisor_node.py
+  src/slash_navigation/roboracer_china_2025/roboracer_china_2025/local_racing_line.py
+  src/slash_navigation/roboracer_china_2025/roboracer_china_2025/raceline_guided_local_planner.py
+  src/slash_navigation/roboracer_china_2025/roboracer_china_2025/reachability_core.py
+)
+git diff --exit-code d44fd2594ce4f719d46ec0aca347c9a22866032e -- "${protected[@]}"
+sha256sum "${protected[@]}"
 ```
 
-Expected: no output.
+Expected: `git diff` exits zero and `sha256sum` emits one 64-hex hash for each of the 13 unique tracked paths. Record every path/hash pair; omitting a listed file is a failed foundation gate.
 
 - [ ] **Step 3: Record the gate evidence and commit**
 
@@ -1354,10 +1521,15 @@ scripts/run_vda_rhp_benchmark.sh \
   --entrypoint vda_rhp_run_case
 ```
 
-Require relative `/odom` in frame `odom`, evaluation-only ground truth in `map`, no reset, a finalized bag with required topic counts, `graph.json`, `metrics.json`, `metrics.csv`, and `verdict.md`. Write exact commands, commit, package versions, asset hashes, test counts, real-time factor, and whether the 2025 novelty gate is open or closed into `vda_rhp_foundation_gate.md`.
+Require relative `/odom` in frame `odom`, evaluation-only ground truth in `map`, no reset, a finalized bag with required topic counts, `graph.json`, `vehicle_contract.json`, `metrics.json`, `metrics.csv`, and `verdict.md`. Write exact commands, commit, package versions, asset hashes, test counts, real-time factor, and the exact open-gate markers into `vda_rhp_foundation_gate.md`.
+
+Create `plan02_preflight.yaml` with `schema_version: 1`; the observed UTC run timestamp; the tested 40-hex foundation commit; evidence values `novelty_gate: OPEN`, `full_text_review: COMPLETE`, and `reproduction_fidelity: FUNCTIONAL_FULLTEXT_INFORMED`; exact dependency versions `osqp: 0.6.7.post3` and the observed `sqlite3.sqlite_version`; the 64-hex hash of `vehicle_contract.json`; the exact list `[gym_params, planner_config, base_to_laser_tf, scan_origin, clearance_evaluator]`; all 13 Step-2 path/hash pairs; integer passed/failed test counts; `foundation_case_verdict`; and `plan02_preflight_verdict`. Copy observed values exactly with `apply_patch`, then parse the file with `yaml.safe_load` and validate the hex/version/count shapes before committing.
+
+Set `plan02_preflight_verdict: PASS` only when every evidence marker, dependency version, vehicle surface, protected hash, test suite, and foundation case passes; otherwise write `FAIL` plus an exact `failed_keys` list. Plan 02 reads this file and must stop on missing, stale, malformed, or non-PASS evidence.
 
 ```bash
-git add docs/research/vda_rhp_foundation_gate.md
+git add docs/research/vda_rhp_foundation_gate.md \
+  docs/research/vda_rhp/plan02_preflight.yaml
 git commit -m "docs: record VDA-RHP foundation gate"
 ```
 
@@ -1368,8 +1540,9 @@ git commit -m "docs: record VDA-RHP foundation gate"
 - Message fields cover every metric required by the approved design.
 - The case runner cannot publish directly to `/drive`, cannot use a non-isolated domain, and cannot enable collision reset.
 - The gym bridge separates zero-origin control odom from global evaluation truth, publishes collision/reset/progress/lap and both time bases, and zeros stale commands.
+- One resolved `VehicleContract` proves exact agreement across F110 gym parameters, planner geometry, base-to-laser TF, LaserScan origin, and both clearance evaluators.
 - The planner graph guard rejects map, TF, ground-truth, centerline, racerline, and simulator-status subscriptions.
-- The five-second bag passes metadata, topic-count, duration, metrics, and verdict integrity gates.
+- The five-second bag passes strict metadata/SQLite/CDR topic-count, duration, typed `CaseEvidence`, metrics, and verdict integrity gates without requiring `rosbag2_py`.
 - The existing 16 legacy bag/validation tests pass after exact-tool restoration.
 - FTG, Disparity Extender, and the 2024 Two-Stage Local Map functional baseline exist as separately identified, graph-isolated adapters before the 2025 baseline is implemented.
-- Existing Battle Fast2 and global-mincurv files are byte-for-byte unchanged from `d44fd259`.
+- All 13 protected Battle/global-mincurv files are byte-for-byte unchanged from `d44fd259` and their hashes are frozen in a `PASS` Plan-02 preflight verdict.
