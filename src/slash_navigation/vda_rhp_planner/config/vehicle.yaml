@@ -1,0 +1,20 @@
+geometry:
+  wheelbase_m: 0.25
+  vehicle_length_m: 0.50
+  vehicle_width_m: 0.29
+  laser_x_offset_m: 0.12
+safety:
+  minimum_footprint_clearance_m: 0.43
+  collision_check_ds_m: 0.10
+steering:
+  maximum_angle_rad: 0.42
+  maximum_rate_radps: 1.40
+  maximum_curvature_rate_inv_m2: 3.0
+dynamics:
+  maximum_acceleration_mps2: 3.0
+  conservative_brake_deceleration_mps2: 5.0
+  maximum_lateral_acceleration_mps2: 6.0
+  hardware_speed_limit_mps: 5.0
+metadata:
+  source: existing_f1tenth_and_validated_mincurv_configuration
+  validation_status: SIMULATION_ONLY_PROVISIONAL_FOR_HARDWARE
