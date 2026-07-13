@@ -68,3 +68,117 @@ def test_initial_reset_pose_sets_progress_baseline_without_counting_a_reset():
     assert acc.lap_count == 0
     assert acc.rejected_progress_jump_count == 0
     assert acc.reset_count == 0
+
+
+def test_full_lap_uses_arbitrary_initialized_position_as_seam():
+    centerline = np.array([[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]])
+    acc = ExperimentAccumulator(centerline)
+    acc.initialize(x_m=1.0, y_m=1.0, now_s=0.0)
+
+    for index, point in enumerate(
+        (centerline[3], centerline[0], centerline[1], centerline[2]),
+        start=1,
+    ):
+        acc.update(*point, collision=False, reset_happened=False, now_s=float(index))
+
+    assert acc.lap_count == 1
+    assert acc.progress_m == 4.0
+
+
+def test_actual_reset_moves_lap_seam_without_crediting_reset_pose():
+    centerline = np.array([[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]])
+    acc = ExperimentAccumulator(centerline)
+    acc.update(
+        *centerline[2],
+        collision=False,
+        reset_happened=True,
+        now_s=0.0,
+    )
+
+    for index, point in enumerate(
+        (centerline[3], centerline[0], centerline[1], centerline[2]),
+        start=1,
+    ):
+        acc.update(*point, collision=False, reset_happened=False, now_s=float(index))
+
+    assert acc.reset_count == 1
+    assert acc.progress_m == 4.0
+    assert acc.lap_count == 1
+
+
+def test_rejected_forward_jump_rebases_and_next_normal_step_recovers():
+    centerline = np.array([[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]])
+    acc = ExperimentAccumulator(centerline)
+    acc.initialize(x_m=0.0, y_m=0.0, now_s=0.0)
+
+    acc.update(*centerline[2], collision=False, reset_happened=False, now_s=1.0)
+    acc.update(*centerline[3], collision=False, reset_happened=False, now_s=2.0)
+
+    assert acc.rejected_progress_jump_count == 1
+    assert acc.progress_m == 1.0
+
+
+def test_rejected_reverse_wrap_rebases_and_forward_crossing_recovers():
+    centerline = np.array([[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]])
+    acc = ExperimentAccumulator(centerline)
+    acc.initialize(x_m=0.0, y_m=0.0, now_s=0.0)
+
+    acc.update(*centerline[3], collision=False, reset_happened=False, now_s=1.0)
+    acc.update(*centerline[0], collision=False, reset_happened=False, now_s=2.0)
+    acc.update(*centerline[1], collision=False, reset_happened=False, now_s=3.0)
+
+    assert acc.rejected_progress_jump_count == 1
+    assert acc.progress_m == 1.0
+    assert acc.lap_count == 0
+
+
+def test_reverse_seam_jitter_does_not_inflate_public_progress():
+    centerline = np.array([[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]])
+    acc = ExperimentAccumulator(centerline)
+    acc.initialize(x_m=0.0, y_m=0.0, now_s=0.0)
+
+    for index, point in enumerate(
+        ((0.0, 0.1), (0.0, 0.0), (0.0, 0.1), (0.0, 0.0)),
+        start=1,
+    ):
+        acc.update(*point, collision=False, reset_happened=False, now_s=float(index))
+
+    assert acc.rejected_progress_jump_count == 2
+    assert np.isclose(acc.progress_m, 0.0)
+    assert acc.lap_count == 0
+
+
+def test_disconnected_forward_arcs_cannot_be_stitched_into_a_lap():
+    centerline = np.array([[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]])
+    acc = ExperimentAccumulator(centerline)
+    acc.initialize(x_m=0.0, y_m=0.0, now_s=0.0)
+
+    points = (
+        centerline[1],
+        centerline[2],
+        centerline[3],
+        centerline[1],
+        centerline[2],
+        centerline[3],
+        centerline[0],
+    )
+    for index, point in enumerate(points, start=1):
+        acc.update(*point, collision=False, reset_happened=False, now_s=float(index))
+
+    assert acc.rejected_progress_jump_count == 1
+    assert acc.lap_count == 0
+
+
+def test_forward_reverse_oscillation_does_not_inflate_public_progress():
+    centerline = np.array([[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]])
+    acc = ExperimentAccumulator(centerline)
+    acc.initialize(x_m=0.0, y_m=0.0, now_s=0.0)
+
+    for index, point in enumerate(
+        (centerline[1], centerline[0], centerline[1], centerline[0]),
+        start=1,
+    ):
+        acc.update(*point, collision=False, reset_happened=False, now_s=float(index))
+
+    assert acc.progress_m == 0.0
+    assert acc.lap_count == 0

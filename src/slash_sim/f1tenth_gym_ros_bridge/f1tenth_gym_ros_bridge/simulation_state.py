@@ -120,14 +120,19 @@ class ExperimentAccumulator:
         self.last_lap_time_s = 0.0
 
         self._collision_active = False
-        self._previous_s_m = 0.0
+        self._seam_s_m = 0.0
+        self._previous_phase_m = 0.0
+        self._signed_run_progress_m = 0.0
         self._lap_directed_progress_m = 0.0
         self._lap_start_s: Optional[float] = None
 
     def initialize(self, x_m: float, y_m: float, now_s: float) -> None:
         """Set the initial reset pose as the progress and lap-time baseline."""
 
-        self._previous_s_m = self._project(float(x_m), float(y_m))
+        self._seam_s_m = self._project(float(x_m), float(y_m))
+        self._previous_phase_m = 0.0
+        self._signed_run_progress_m = 0.0
+        self.progress_m = 0.0
         self._lap_directed_progress_m = 0.0
         self._lap_start_s = float(now_s)
         self.current_lap_time_s = 0.0
@@ -153,7 +158,8 @@ class ExperimentAccumulator:
 
         if reset_happened:
             self.reset_count += 1
-            self._previous_s_m = projected_s_m
+            self._seam_s_m = projected_s_m
+            self._previous_phase_m = 0.0
             self._lap_directed_progress_m = 0.0
             self._lap_start_s = now_s
             self.current_lap_time_s = 0.0
@@ -162,39 +168,44 @@ class ExperimentAccumulator:
         if self._lap_start_s is None:
             self._lap_start_s = now_s
 
-        raw_delta_m = projected_s_m - self._previous_s_m
-        crossed_forward_start = raw_delta_m < -0.5 * self.track_length_m
-        crossed_reverse_start = raw_delta_m > 0.5 * self.track_length_m
-        if crossed_forward_start:
+        phase_m = (projected_s_m - self._seam_s_m) % self.track_length_m
+        raw_delta_m = phase_m - self._previous_phase_m
+        crossed_forward_seam = raw_delta_m < -0.5 * self.track_length_m
+        crossed_reverse_seam = raw_delta_m > 0.5 * self.track_length_m
+        if crossed_forward_seam:
             directed_delta_m = raw_delta_m + self.track_length_m
-        elif crossed_reverse_start:
+        elif crossed_reverse_seam:
             directed_delta_m = raw_delta_m - self.track_length_m
         else:
             directed_delta_m = raw_delta_m
 
         maximum_step_m = self.maximum_step_fraction * self.track_length_m
-        if crossed_reverse_start or abs(directed_delta_m) > maximum_step_m:
+        if crossed_reverse_seam or abs(directed_delta_m) > maximum_step_m:
             self.rejected_progress_jump_count += 1
-            self._update_lap_time(now_s)
+            if crossed_reverse_seam and abs(directed_delta_m) <= maximum_step_m:
+                self._signed_run_progress_m += directed_delta_m
+                self.progress_m = max(0.0, self._signed_run_progress_m)
+            self._previous_phase_m = phase_m
+            self._lap_directed_progress_m = 0.0
+            self._lap_start_s = now_s
+            self.current_lap_time_s = 0.0
             return
 
-        self._previous_s_m = projected_s_m
+        self._previous_phase_m = phase_m
+        self._signed_run_progress_m += directed_delta_m
+        self.progress_m = max(0.0, self._signed_run_progress_m)
         self._lap_directed_progress_m = max(
             0.0,
             self._lap_directed_progress_m + directed_delta_m,
         )
-        if directed_delta_m > 0.0:
-            self.progress_m += directed_delta_m
 
         minimum_lap_m = self.minimum_lap_fraction * self.track_length_m
-        if crossed_forward_start and self._lap_directed_progress_m >= minimum_lap_m:
-            self.lap_count += 1
-            self.last_lap_time_s = max(0.0, now_s - self._lap_start_s)
+        if crossed_forward_seam:
+            if self._lap_directed_progress_m >= minimum_lap_m:
+                self.lap_count += 1
+                self.last_lap_time_s = max(0.0, now_s - self._lap_start_s)
             self._lap_start_s = now_s
-            self._lap_directed_progress_m = max(
-                0.0,
-                self._lap_directed_progress_m - self.track_length_m,
-            )
+            self._lap_directed_progress_m = phase_m
 
         self._update_lap_time(now_s)
 
