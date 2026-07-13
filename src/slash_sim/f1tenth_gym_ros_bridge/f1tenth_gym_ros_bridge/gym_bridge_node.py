@@ -4,6 +4,7 @@
 import math
 import os
 from pathlib import Path
+import time
 
 import gym
 import numpy as np
@@ -23,9 +24,16 @@ except ImportError:  # Foxy names these enums with a QoS prefix.
 from sensor_msgs.msg import LaserScan
 from std_msgs.msg import ColorRGBA
 from tf2_ros import TransformBroadcaster
+from vda_rhp_msgs.msg import ExperimentStatus
 from visualization_msgs.msg import Marker
 
 import f110_gym  # noqa: F401 - registers f110-v0 with gym
+
+from f1tenth_gym_ros_bridge.simulation_state import (
+    CommandWatchdog,
+    ExperimentAccumulator,
+    RelativeOdomOrigin,
+)
 
 
 def yaw_to_quaternion(yaw):
@@ -39,6 +47,8 @@ class F1TenthGymBridge(Node):
     def __init__(self):
         super().__init__("f1tenth_gym_bridge")
 
+        self.declare_parameter("benchmark_mode", False)
+        self.benchmark_mode = bool(self.get_parameter("benchmark_mode").value)
         self.declare_parameter("map_base", "/workspace/End2Race/f1tenth_racetracks/Spielberg/Spielberg_map")
         self.declare_parameter("map_ext", ".png")
         self.declare_parameter("centerline_csv", "/workspace/End2Race/f1tenth_racetracks/Spielberg/Spielberg_centerline.csv")
@@ -64,6 +74,13 @@ class F1TenthGymBridge(Node):
         self.declare_parameter("laser_x_offset", 0.12)
         self.declare_parameter("auto_reset_on_collision", False)
         self.declare_parameter("map_publish_period", 1.0)
+        self.declare_parameter(
+            "ground_truth_odom_topic", "/vda_benchmark/ground_truth/odom"
+        )
+        self.declare_parameter("command_timeout_s", 0.20)
+        self.declare_parameter("publish_path", not self.benchmark_mode)
+        self.declare_parameter("publish_markers", not self.benchmark_mode)
+        self.declare_parameter("publish_map", not self.benchmark_mode)
 
         self.map_base = str(self.get_parameter("map_base").value)
         self.map_ext = str(self.get_parameter("map_ext").value)
@@ -76,6 +93,10 @@ class F1TenthGymBridge(Node):
         self.vehicle_width = float(self.get_parameter("vehicle_width").value)
         self.laser_x_offset = float(self.get_parameter("laser_x_offset").value)
         self.auto_reset_on_collision = bool(self.get_parameter("auto_reset_on_collision").value)
+        self.command_timeout_s = float(self.get_parameter("command_timeout_s").value)
+        self.publish_path = bool(self.get_parameter("publish_path").value)
+        self.publish_markers = bool(self.get_parameter("publish_markers").value)
+        self.publish_map = bool(self.get_parameter("publish_map").value)
         self.publish_full_scan = bool(self.get_parameter("publish_full_scan").value)
         self.publish_racing_scan = bool(self.get_parameter("publish_racing_scan").value)
         self.racing_half_angle = math.radians(float(self.get_parameter("racing_half_angle_deg").value))
@@ -96,6 +117,24 @@ class F1TenthGymBridge(Node):
         self.obs, _, self.done, _ = self.env.reset(poses=self.start_pose.copy())
         self.last_drive = np.array([[0.0, 0.0]], dtype=np.float64)
         self.sim_step = 0
+        self.episode_stopped = False
+        self.wall_start_s = time.monotonic()
+        self.command_watchdog = CommandWatchdog(self.command_timeout_s)
+        self.experiment = ExperimentAccumulator(self.centerline)
+        self.experiment.initialize(
+            x_m=float(self.obs["poses_x"][0]),
+            y_m=float(self.obs["poses_y"][0]),
+            now_s=0.0,
+        )
+        self.relative_odom_origin = RelativeOdomOrigin(
+            x_m=float(self.obs["poses_x"][0]),
+            y_m=float(self.obs["poses_y"][0]),
+            yaw_rad=float(self.obs["poses_theta"][0]),
+        )
+        self.last_command_source_sec = 0
+        self.last_command_source_nanosec = 0
+        self.command_transport_age_valid = False
+        self.command_transport_age_ms = 0.0
 
         best_effort = QoSProfile(depth=10, reliability=ReliabilityPolicy.BEST_EFFORT)
         latched = QoSProfile(depth=1)
@@ -108,58 +147,199 @@ class F1TenthGymBridge(Node):
             LaserScan, str(self.get_parameter("racing_scan_topic").value), best_effort
         )
         self.odom_pub = self.create_publisher(Odometry, str(self.get_parameter("odom_topic").value), 10)
-        self.map_pub = self.create_publisher(OccupancyGrid, str(self.get_parameter("map_topic").value), latched)
-        self.path_pub = self.create_publisher(NavPath, str(self.get_parameter("path_topic").value), 10)
-        self.centerline_marker_pub = self.create_publisher(
-            Marker, str(self.get_parameter("centerline_marker_topic").value), latched
+        self.ground_truth_odom_pub = None
+        if self.benchmark_mode:
+            self.ground_truth_odom_pub = self.create_publisher(
+                Odometry,
+                str(self.get_parameter("ground_truth_odom_topic").value),
+                10,
+            )
+        self.experiment_status_pub = self.create_publisher(
+            ExperimentStatus,
+            "/f1tenth_gym/experiment_status",
+            10,
         )
-        self.car_marker_pub = self.create_publisher(
-            Marker, str(self.get_parameter("car_marker_topic").value), 10
-        )
+        self.map_pub = None
+        if self.publish_map:
+            self.map_pub = self.create_publisher(
+                OccupancyGrid,
+                str(self.get_parameter("map_topic").value),
+                latched,
+            )
+        self.path_pub = None
+        if self.publish_path:
+            self.path_pub = self.create_publisher(
+                NavPath,
+                str(self.get_parameter("path_topic").value),
+                10,
+            )
+        self.centerline_marker_pub = None
+        self.car_marker_pub = None
+        if self.publish_markers:
+            self.centerline_marker_pub = self.create_publisher(
+                Marker,
+                str(self.get_parameter("centerline_marker_topic").value),
+                latched,
+            )
+            self.car_marker_pub = self.create_publisher(
+                Marker,
+                str(self.get_parameter("car_marker_topic").value),
+                10,
+            )
+        requested_drive_topic = str(self.get_parameter("drive_topic").value)
+        self.drive_topic = "/drive_sim" if self.benchmark_mode else requested_drive_topic
         self.drive_sub = self.create_subscription(
             AckermannDriveStamped,
-            str(self.get_parameter("drive_topic").value),
+            self.drive_topic,
             self._drive_callback,
             10,
         )
         self.tf_broadcaster = TransformBroadcaster(self)
 
-        self.occupancy_grid = self._load_occupancy_grid(self.map_base + ".yaml")
-        self.path_msg = NavPath()
-        self.path_msg.header.frame_id = self.map_frame
+        self.occupancy_grid = None
+        if self.publish_map:
+            self.occupancy_grid = self._load_occupancy_grid(self.map_base + ".yaml")
+        self.path_msg = None
+        if self.publish_path:
+            self.path_msg = NavPath()
+            self.path_msg.header.frame_id = self.map_frame
 
         self.create_timer(self.timestep, self._step)
-        self.create_timer(float(self.get_parameter("map_publish_period").value), self._publish_static_visuals)
-        self._publish_static_visuals()
+        if self.publish_map or self.publish_markers:
+            self.create_timer(
+                float(self.get_parameter("map_publish_period").value),
+                self._publish_static_visuals,
+            )
+            self._publish_static_visuals()
 
         self.get_logger().info(
-            "f1tenth_gym bridge running: map=%s scan=/scan racing_scan=/scan_racing drive=/drive"
-            % self.map_base
+            "f1tenth_gym bridge running: map=%s benchmark=%s drive=%s"
+            % (self.map_base, self.benchmark_mode, self.drive_topic)
         )
 
     def _drive_callback(self, msg):
+        receipt_time = self.get_clock().now()
+        receipt_wall_s = time.monotonic()
         steer = float(np.clip(msg.drive.steering_angle, -math.pi / 4.0, math.pi / 4.0))
         speed = float(np.clip(msg.drive.speed, -1.0, 8.0))
         self.last_drive = np.array([[steer, speed]], dtype=np.float64)
+        if self.benchmark_mode:
+            self.command_watchdog.update(steer, speed, receipt_wall_s)
+
+        self.last_command_source_sec = int(msg.header.stamp.sec)
+        self.last_command_source_nanosec = int(msg.header.stamp.nanosec)
+        source_stamp_is_set = (
+            self.last_command_source_sec != 0
+            or self.last_command_source_nanosec != 0
+        )
+        source_stamp_ns = (
+            self.last_command_source_sec * 1_000_000_000
+            + self.last_command_source_nanosec
+        )
+        transport_age_ns = receipt_time.nanoseconds - source_stamp_ns
+        self.command_transport_age_valid = (
+            source_stamp_is_set and transport_age_ns >= 0
+        )
+        if self.command_transport_age_valid:
+            self.command_transport_age_ms = transport_age_ns / 1_000_000.0
+        else:
+            self.command_transport_age_ms = 0.0
 
     def _step(self):
-        self.obs, _, self.done, _ = self.env.step(self.last_drive)
-        self.sim_step += 1
-        if self.done or bool(self.obs["collisions"][0]):
-            self.get_logger().warn(
-                "gym episode ended: done=%s collision=%s"
-                % (self.done, bool(self.obs["collisions"][0]))
+        step_wall_s = time.monotonic()
+        if not self.episode_stopped:
+            drive = self.last_drive
+            if self.benchmark_mode:
+                command = self.command_watchdog.command_at(step_wall_s)
+                drive = np.array(
+                    [[command.steering_rad, command.speed_mps]],
+                    dtype=np.float64,
+                )
+                self.last_drive = drive
+
+            self.obs, _, self.done, _ = self.env.step(drive)
+            self.sim_step += 1
+            sim_time_s = self.sim_step * self.timestep
+            collision = bool(self.obs["collisions"][0])
+            self.experiment.update(
+                x_m=float(self.obs["poses_x"][0]),
+                y_m=float(self.obs["poses_y"][0]),
+                collision=collision,
+                reset_happened=False,
+                now_s=sim_time_s,
             )
-            if self.auto_reset_on_collision:
-                self.obs, _, self.done, _ = self.env.reset(poses=self.start_pose.copy())
+
+            if collision:
                 self.last_drive = np.array([[0.0, 0.0]], dtype=np.float64)
+                if self.benchmark_mode:
+                    self.command_watchdog.update(0.0, 0.0, step_wall_s)
+
+            if self.done or collision:
+                self.get_logger().warn(
+                    "gym episode ended: done=%s collision=%s"
+                    % (self.done, collision)
+                )
+                if self.auto_reset_on_collision:
+                    self.obs, _, self.done, _ = self.env.reset(
+                        poses=self.start_pose.copy()
+                    )
+                    self.last_drive = np.array([[0.0, 0.0]], dtype=np.float64)
+                    if self.benchmark_mode:
+                        self.command_watchdog.update(0.0, 0.0, step_wall_s)
+                    self.experiment.update(
+                        x_m=float(self.obs["poses_x"][0]),
+                        y_m=float(self.obs["poses_y"][0]),
+                        collision=False,
+                        reset_happened=True,
+                        now_s=sim_time_s,
+                    )
+                    self.relative_odom_origin = RelativeOdomOrigin(
+                        x_m=float(self.obs["poses_x"][0]),
+                        y_m=float(self.obs["poses_y"][0]),
+                        yaw_rad=float(self.obs["poses_theta"][0]),
+                    )
+                elif collision:
+                    self.episode_stopped = True
+
+        if self.episode_stopped:
+            self.last_drive = np.array([[0.0, 0.0]], dtype=np.float64)
 
         stamp = self.get_clock().now().to_msg()
         self._publish_tf(stamp)
         self._publish_odom(stamp)
         self._publish_scans(stamp)
-        self._publish_car_marker(stamp)
-        self._publish_path(stamp)
+        if self.publish_markers:
+            self._publish_car_marker(stamp)
+        if self.publish_path:
+            self._publish_path(stamp)
+        self._publish_experiment_status(stamp, time.monotonic())
+
+    def _publish_experiment_status(self, stamp, now_wall_s):
+        wall_elapsed_s = max(0.0, float(now_wall_s) - self.wall_start_s)
+        sim_time_s = self.sim_step * self.timestep
+        status = ExperimentStatus()
+        status.header.stamp = stamp
+        status.collision = bool(self.experiment.collision)
+        status.collision_count = int(self.experiment.collision_count)
+        status.reset_count = int(self.experiment.reset_count)
+        status.progress_m = float(self.experiment.progress_m)
+        status.lap_count = int(self.experiment.lap_count)
+        status.rejected_progress_jump_count = int(
+            self.experiment.rejected_progress_jump_count
+        )
+        status.current_lap_time_s = float(self.experiment.current_lap_time_s)
+        status.last_lap_time_s = float(self.experiment.last_lap_time_s)
+        status.sim_step = int(self.sim_step)
+        status.sim_time_s = float(sim_time_s)
+        status.wall_elapsed_s = float(wall_elapsed_s)
+        status.real_time_factor = (
+            float(sim_time_s / wall_elapsed_s) if wall_elapsed_s > 0.0 else 0.0
+        )
+        status.last_command_source_stamp.sec = self.last_command_source_sec
+        status.last_command_source_stamp.nanosec = self.last_command_source_nanosec
+        status.command_transport_age_valid = self.command_transport_age_valid
+        status.command_transport_age_ms = float(self.command_transport_age_ms)
+        self.experiment_status_pub.publish(status)
 
     def _publish_scans(self, stamp):
         ranges = np.asarray(self.obs["scans"][0], dtype=np.float64)
@@ -206,9 +386,27 @@ class F1TenthGymBridge(Node):
         x = float(self.obs["poses_x"][0])
         y = float(self.obs["poses_y"][0])
         yaw = float(self.obs["poses_theta"][0])
+        if self.benchmark_mode:
+            relative = self.relative_odom_origin.to_relative(x, y, yaw)
+            odom = self._make_odom(
+                stamp,
+                "odom",
+                relative.x_m,
+                relative.y_m,
+                relative.yaw_rad,
+            )
+        else:
+            odom = self._make_odom(stamp, self.map_frame, x, y, yaw)
+        self.odom_pub.publish(odom)
+
+        if self.ground_truth_odom_pub is not None:
+            ground_truth = self._make_odom(stamp, "map", x, y, yaw)
+            self.ground_truth_odom_pub.publish(ground_truth)
+
+    def _make_odom(self, stamp, frame_id, x, y, yaw):
         odom = Odometry()
         odom.header.stamp = stamp
-        odom.header.frame_id = self.map_frame
+        odom.header.frame_id = frame_id
         odom.child_frame_id = self.base_frame
         odom.pose.pose.position.x = x
         odom.pose.pose.position.y = y
@@ -216,16 +414,23 @@ class F1TenthGymBridge(Node):
         odom.twist.twist.linear.x = float(self.obs["linear_vels_x"][0])
         odom.twist.twist.linear.y = float(self.obs["linear_vels_y"][0])
         odom.twist.twist.angular.z = float(self.obs["ang_vels_z"][0])
-        self.odom_pub.publish(odom)
+        return odom
 
     def _publish_tf(self, stamp):
         x = float(self.obs["poses_x"][0])
         y = float(self.obs["poses_y"][0])
         yaw = float(self.obs["poses_theta"][0])
+        base_frame = self.map_frame
+        if self.benchmark_mode:
+            relative = self.relative_odom_origin.to_relative(x, y, yaw)
+            x = relative.x_m
+            y = relative.y_m
+            yaw = relative.yaw_rad
+            base_frame = "odom"
 
         base_tf = TransformStamped()
         base_tf.header.stamp = stamp
-        base_tf.header.frame_id = self.map_frame
+        base_tf.header.frame_id = base_frame
         base_tf.child_frame_id = self.base_frame
         base_tf.transform.translation = Vector3(x=x, y=y, z=0.0)
         base_tf.transform.rotation = yaw_to_quaternion(yaw)
@@ -271,9 +476,11 @@ class F1TenthGymBridge(Node):
 
     def _publish_static_visuals(self):
         stamp = self.get_clock().now().to_msg()
-        self.occupancy_grid.header.stamp = stamp
-        self.map_pub.publish(self.occupancy_grid)
-        self.centerline_marker_pub.publish(self._centerline_marker(stamp))
+        if self.map_pub is not None:
+            self.occupancy_grid.header.stamp = stamp
+            self.map_pub.publish(self.occupancy_grid)
+        if self.centerline_marker_pub is not None:
+            self.centerline_marker_pub.publish(self._centerline_marker(stamp))
 
     def _centerline_marker(self, stamp):
         marker = Marker()
