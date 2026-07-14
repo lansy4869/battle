@@ -242,7 +242,7 @@ hardware speed limit
 
 端到端延迟增加时，可见域速度上限必须自动降低；不得仅提高 timeout 掩盖队列积压。
 
-C2 还拥有唯一的 ROS-free actuation-time state prediction primitive。Full method 在 tracker invocation 的单调时刻选择与该时刻对齐的 latest/interpolated canonical `VehicleState`，并在同一单调时间基准上记录从 scan acquisition 到该 state 的 `acquisition_to_state_s`。Typed input 保留由校准/滚动实测得到的完整 `tau_e2e` 供审计，严格要求 `0 <= acquisition_to_state_s <= tau_e2e`，predictor 只传播 `remaining_delay_s = tau_e2e - acquisition_to_state_s`，从而不会把 acquisition-to-state 时间重复计入。零 remaining delay 必须原样返回完整输入 `VehicleState`；非零 remaining delay 才在车辆加速度、转向角和转向速率约束内传播 `(x,y,psi,v,delta,yaw_rate)`。错序、跨时基、非有限时间或无法在 tracker invocation 对齐 state 的帧均 fail closed。Typed predicted state 只交给 full-method tracker。2025 baseline 的 `PaperLtvTracker.track(state, reference, now_s)` 签名和当前状态输入保持不变；baseline 不导入、不调用该 primitive。
+C2 还拥有唯一的 ROS-free actuation-time state prediction primitive。Full method 不接受“最新但较旧”的无 stamp `VehicleState`。它把 scan acquisition、odom state 和 tracker invocation 表示为携带同一 boot-scoped monotonic-basis ID 的 `MonotonicTimePoint`，先由包围 invocation 的两个 `TimedVehicleState` 做最短角插值；若没有右侧样本，只允许从左侧最新样本按实测速度/yaw rate 做最多 `0.020 s` 的有界短时前推。两条路径都必须产出 stamp 精确等于 tracker invocation 的 `AlignedVehicleState`；更旧 latest state、缺少左样本、mixed-clock/basis 或非单调样本均 fail closed。`ActuationStateInput` 绑定该 stamped state、scan acquisition time 和 tracker invocation time，并把 `acquisition_to_state_s` 定义为只读差值 `tracker_invocation - acquisition`，不得由调用方另传。Typed input 保留由校准/滚动实测得到的完整 `tau_e2e` 供审计，严格要求 `0 <= acquisition_to_state_s <= tau_e2e`，predictor 只传播 `remaining_delay_s = tau_e2e - acquisition_to_state_s`，从而不会重复计算 acquisition-to-state 时间。零 remaining delay 必须原样返回完整 aligned `VehicleState`；非零 remaining delay 才在车辆加速度、转向角和转向速率约束内传播 `(x,y,psi,v,delta,yaw_rate)`。Typed predicted state 只交给 full-method tracker。2025 baseline 的 `PaperLtvTracker.track(state, reference, now_s)` 签名和当前状态输入保持不变；baseline 不导入、不调用该 primitive。
 
 ### C3: Deadline-Aware Compute Allocation
 
@@ -345,8 +345,9 @@ The core must be independent from ROS messages for unit and offline replay testi
 
 Responsibilities:
 
-- consume measured-derived finite full E2E delay for audit, a tracker-invocation-aligned latest/interpolated typed state, its same-monotonic-clock acquisition-to-state duration, short-term odom rates and a current command within inclusive canonical bounds;
-- validate `0 <= acquisition_to_state_s <= measured_e2e_delay_s`, propagate only their remaining-delay difference under the canonical vehicle limits, and return the complete original state when that difference is zero;
+- accept only a stamped `AlignedVehicleState` whose boot-scoped monotonic time point exactly equals tracker invocation, produced by two-point interpolation or at most `0.020 s` of bounded short forward propagation;
+- bind scan acquisition and tracker invocation as same-basis `MonotonicTimePoint` values, derive rather than separately accept `acquisition_to_state_s`, reject older latest or mixed-clock input, and retain finite full E2E delay for audit;
+- validate `0 <= acquisition_to_state_s <= measured_e2e_delay_s`, propagate only their remaining-delay difference under the canonical vehicle limits, and return the complete aligned state when that difference is zero;
 - pass that predicted state only from the full-method adapter into the otherwise unchanged paper-shaped tracker;
 - reject non-finite or out-of-bound speed/steering commands, while bounding measured acceleration and propagated steering rate under the vehicle contract;
 - embed tracking error and solver timing in the canonical typed planner/profiling result before constructing the evidence envelope.
@@ -355,7 +356,7 @@ The 2025 baseline continues to call the frozen paper-shaped tracker with current
 
 ### `PlannerEvidenceFrame` and ROS Conversion Boundary
 
-The ROS-free immutable `PlannerResult` owns planner/tracker outputs and the core `PlannerProfiling`, including allocated corridor-history time, allocated/completed QP-polish iterations, and allocated/completed complete forward/backward speed-profile passes. After tracking, each ROS adapter constructs exactly one immutable `PlannerEvidenceFrame` containing that final `PlannerResult` plus every adapter-owned acquisition/odom stamp, age, full/predicted/remaining delay, calibrated command-transport/actuator component, deadline, dropped/invalid-input count, and queue-depth field. `message_conversions.py` accepts only this typed envelope and maps it directly to the ROS evidence messages. Loose dictionaries, callback accumulators, bare `PlannerResult` conversion, and any other side channel are forbidden. The baseline may publish observed evidence through the same envelope but keeps remaining propagated delay zero and never consumes delay in control.
+The ROS-free immutable `PlannerResult` owns planner/tracker outputs, an exhaustive `PlannerDebugEvidence`, and the core `PlannerProfiling`, including allocated corridor-history time, allocated/completed QP-polish iterations, and allocated/completed complete forward/backward speed-profile passes. `PlannerDebugEvidence` carries every payload field of `PlannerDebug`, including trusted-horizon validity, TTC and every named speed gate, selected command, tracking errors, history/switch counters, every limit-violation counter, and `selected_reference_source`. The latter distinguishes at least `TIER4_QP_NEW`, `COMMITTED_REUSE`, `TIER1_SAFE_SEED`, `DEADLINE_FALLBACK_COMMIT`, baseline current/reused reference, and `NONE`. After tracking, each ROS adapter constructs exactly one immutable `PlannerEvidenceFrame` containing that final `PlannerResult` plus every adapter-owned acquisition/odom stamp, age, full/predicted/remaining delay, calibrated command-transport/actuator component, deadline, dropped/invalid-input count, and queue-depth field. `message_conversions.py` accepts only this typed envelope and copies the complete Debug and Profiling field sets; it may not reconstruct a field. Loose dictionaries, callback accumulators, bare `PlannerResult` conversion, and any other side channel are forbidden. The baseline may publish observed evidence through the same envelope but keeps remaining propagated delay zero and never consumes delay in control.
 
 ### `ReactiveSafetySupervisor`
 
@@ -494,6 +495,7 @@ vehicle_contract.py                   sole canonical core geometry/dynamics type
 temporal_corridor.py                  scan/odom fusion and trusted horizon
 vda_rhp_core.py                       pure planning core
 visibility_speed_envelope.py          delay/braking/curvature speed limits
+state_time_alignment.py               same-monotonic-basis tracker-invocation state alignment
 actuation_state_prediction.py         C2-only ROS-free measured-delay state propagation
 full_method_tracking.py               C2-only typed predictor-to-tracker adapter
 deadline_allocator.py                 compute-budget policy
