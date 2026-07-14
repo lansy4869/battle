@@ -569,6 +569,9 @@ Load command-transport and actuator-response P95 from the hashed Plan-02 artifac
 Define the monotonic time and stamped-state types exactly once in `state_time_alignment.py`:
 
 ```python
+from typing import Tuple
+
+
 @dataclass(frozen=True)
 class MonotonicTimePoint:
     seconds: float
@@ -597,7 +600,7 @@ class AlignedVehicleState:
 
 
 def align_state_to_tracker_invocation(
-    samples: tuple[TimedVehicleState, ...],
+    samples: Tuple[TimedVehicleState, ...],
     tracker_invocation: MonotonicTimePoint,
     max_forward_s: float,
     vehicle_contract: VehicleContract,
