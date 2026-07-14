@@ -20,6 +20,7 @@
 - Use a persistent OSQP LTV approximation because CasADi/IPOPT is unavailable. State this substitution prominently in code docs, configuration, debug evidence, and the baseline gate; it prevents exact reproduction.
 - Do not add delay-state prediction, measured-delay compensation, visibility-delay speed coupling, dynamic deadline allocation, quintic trajectory sampling, nonlinear refinement, or alternative horizon/rate settings to this baseline.
 - Keep `PaperLtvTracker.track(state, reference, now_s)` and the baseline adapter byte-for-byte independent of `actuation_state_prediction.py`; only Plan 03's full-method adapter may invoke that C2 primitive.
+- Publish adapter-owned evidence only through the canonical ROS-free `PlannerEvidenceFrame`; baseline control never consumes its observed age/delay fields, and its propagated remaining delay is always zero.
 - Import the one canonical `VehicleContract` from `src/slash_navigation/vda_rhp_core/vda_rhp_core/vehicle_contract.py`: length `0.50 m`, width `0.29 m`, `lf=lr=0.125 m`, wheelbase `0.25 m`, and laser offset/lidar distance `0.12 m`, with all unchanged F110 dynamics and immutable safety gates. Planner, bridge, and benchmark must use that exact type and define no local copy.
 - Default command output remains `/drive_vda_shadow`. The baseline evidence profile publishes exactly `/vda_rhp/planner_debug`, `/vda_rhp/planner_profiling`, and `/vda_rhp/committed_trajectory`; it does not publish `/vda_rhp/temporal_corridor`. These three topics are evidence outputs only and are never privileged controller inputs. No baseline node subscribes to map, global TF, ground truth, centerline, racerline, simulator status, or its own evidence outputs.
 - Apply TDD to every task: write a focused failing test, observe the expected RED cause, implement the smallest complete behavior, observe GREEN including frozen earlier tests, then commit.
@@ -372,6 +373,7 @@ def test_first_frame_builds_current_scan_reference_and_commits_it():
     assert result.profiling.qp_polish_iterations_completed == 0
     assert result.profiling.allocated_speed_profile_passes == 1
     assert result.profiling.speed_profile_passes_completed == 1
+    assert result.profiling.allocated_corridor_history_ms == 0.0
 
 
 def test_safe_commit_is_reused_below_both_regeneration_thresholds():
@@ -426,7 +428,7 @@ For every accepted scan, build a fresh current-scan local map, apply origin/nega
 
 Always recheck current raw-scan footprint collision, corridor containment, non-forward samples, finite curvature, finite speed, steering bounds, and remaining-reference sufficiency before handing a reference to the tracker. A failed fresh reference does not replace a still-safe commit; a current-scan conflict always invalidates the commit. There is one bounded normal-offset QP result per frame followed by the forward/backward speed-profile passes; there is no discrete lateral/heading sampling or nonlinear refinement loop.
 
-Every return constructs the canonical Plan-01 `PlannerResult.profiling` in the core. Record the QP status, current-scan corridor time, QP solve time, speed-profile time, planning/total time, and the corresponding fixed stage timings. Because the frozen baseline performs no optional polish or dynamic allocation, set allocated/completed polish iterations to `0`; set allocated speed-profile passes to `1` and completed passes to `1` only after the whole forward/backward pass commits. Initialize tracking time to `0.0`; Task 6 may only create the documented immutable replacement after measuring the unchanged tracker call. Failure returns retain the attempted status/timing and completed count actually reached rather than synthesizing successful evidence.
+Every return constructs the canonical Plan-01 `PlannerResult.profiling` in the core. Record the QP status, current-scan corridor time, QP solve time, speed-profile time, planning/total time, and the corresponding fixed stage timings. Because the frozen baseline performs no optional polish, corridor-history allocation, or dynamic allocation, set allocated/completed polish iterations and `allocated_corridor_history_ms` to `0`; set allocated speed-profile passes to `1` and completed passes to `1` only after the whole forward/backward pass commits. Initialize tracking time to `0.0`; Task 6 may only create the documented immutable replacement after measuring the unchanged tracker call. Failure returns retain the attempted status/timing and completed count actually reached rather than synthesizing successful evidence.
 
 Store every numerical value with `source_locator` and `evidence_status`. Values not completely specified by the paper must be marked `FUNCTIONAL_REPRODUCTION_SENSITIVITY_PARAMETER`, bounded by the shared vehicle/safety contract, and included in Task 7 sensitivity runs.
 
@@ -450,6 +452,7 @@ git commit -m "feat: implement full-text-informed 2025 RHP core"
 
 **Files:**
 - Create: `src/slash_navigation/vda_rhp_planner/vda_rhp_planner/rhp_2025_baseline_node.py`
+- Create: `src/slash_navigation/vda_rhp_planner/vda_rhp_planner/message_conversions.py`
 - Create: `src/slash_navigation/vda_rhp_planner/vda_rhp_planner/odom_time_buffer.py`
 - Create: `src/slash_navigation/vda_rhp_planner/launch/rhp_2025_shadow.launch.py`
 - Create: `src/slash_navigation/vda_rhp_planner/test/test_rhp_2025_baseline_node.py`
@@ -461,6 +464,7 @@ git commit -m "feat: implement full-text-informed 2025 RHP core"
 - Inputs are `/scan` and relative `/odom`; output is `/drive_vda_shadow` unless explicitly remapped after gates.
 - The planner worker calls `Rhp2025BaselineCore.plan`; the `0.125 s` tracker timer calls `PaperLtvTracker.track` with the current state and transformed committed reference.
 - ROS callbacks do not expose boundary-history or delay-compensation inputs to the core.
+- The adapter creates one canonical `PlannerEvidenceFrame` after immutably finalizing `PlannerResult`; `message_conversions.convert_evidence(frame)` accepts only that typed envelope and owns the shared baseline/full ROS mapping boundary.
 
 - [ ] **Step 1: Write RED adapter, graph, and safety tests**
 
@@ -496,17 +500,29 @@ def test_any_failure_publishes_bounded_braking_then_finite_zero():
     assert all(command_is_finite_and_bounded(command) for command in commands)
 
 
-def test_baseline_adapter_maps_only_embedded_typed_profiling():
+def test_baseline_adapter_maps_only_typed_evidence_envelope():
     result = baseline_result_with_profile(reference_qp_status="solved",
         qp_solve_ms=3.3, allocated_speed_profile_passes=1,
-        speed_profile_passes_completed=1)
-    final_result, debug, profiling = convert_after_tracking(
-        result, measured_tracking_ms=15.3, measured_total_ms=19.1)
-    assert final_result.profiling.tracking_ms == pytest.approx(15.3)
-    assert debug.reference_qp_status == result.profiling.reference_qp_status
-    assert profiling.qp_solve_ms == result.profiling.qp_solve_ms
+        speed_profile_passes_completed=1, allocated_corridor_history_ms=0.0)
+    frame = baseline_evidence_after_tracking(
+        result, measured_tracking_ms=15.3, measured_total_ms=19.1,
+        scan_age_ms=12.5, dropped_scan_count=2)
+    debug, profiling = convert_evidence(frame)
+    assert isinstance(frame, PlannerEvidenceFrame)
+    assert frame.final_result.profiling.tracking_ms == pytest.approx(15.3)
+    assert not frame.final_result.predicted_e2e_delay_consumed
+    assert frame.propagated_remaining_delay_ms == 0.0
+    assert debug.reference_qp_status == \
+        frame.final_result.profiling.reference_qp_status
+    assert profiling.qp_solve_ms == \
+        frame.final_result.profiling.qp_solve_ms
     assert profiling.allocated_speed_profile_passes == 1
     assert profiling.speed_profile_passes_completed == 1
+    assert profiling.allocated_corridor_history_ms == 0.0
+    assert profiling.scan_age_ms == pytest.approx(12.5)
+    assert profiling.dropped_scan_count == 2
+    with pytest.raises(TypeError):
+        convert_evidence(frame.final_result)
 ```
 
 - [ ] **Step 2: Run RED**
@@ -525,7 +541,7 @@ Expected: FAIL because the adapter and odometry buffer do not exist.
 
 Use best-effort depth-one scan input and a bounded odometry buffer large enough for interpolation. The scan callback validates and replaces only the newest immutable scan; the odometry callback appends finite stamped relative states. A condition wakes one planner worker outside callback locks. At each scan, interpolate pose at acquisition time and pass scan/current pose/current state to the baseline core. The tracker runs every `0.125 s` and transforms the committed reference to the current relative pose before calling the unchanged `PaperLtvTracker.track(state, reference, now_s)` with current state; it never imports the Plan-03 predictor or extrapolates state by measured delay.
 
-Reject missing brackets, ROS-clock rollback, stale scan/odom, odom discontinuity, worker exception, invalid reference, QP/MPC failure, solver timeout, and non-finite output. Route failure through bounded controlled braking and then finite zero. Measure tracking time, create the one allowed immutable replacement of `PlannerResult.profiling`, and map that final typed result directly to `PlannerDebug` and `PlannerProfiling`; no mutable metrics dictionary or callback side channel is permitted. Publish `method_variant=rhp_2025_functional`, enum `tracker_backend=TRACKER_OSQP_MPC`, string `tracker_backend_identity=TRACKER_OSQP_LTV_SUBSTITUTION_FOR_PAPER_CASADI_IPOPT_NMPC`, reference progress/displacement, schedule branch, Q/R branch, solver status, and functional-reproduction label on every frame.
+Reject missing brackets, ROS-clock rollback, stale scan/odom, odom discontinuity, worker exception, invalid reference, QP/MPC failure, solver timeout, and non-finite output. Route failure through bounded controlled braking and then finite zero. Measure tracking time and create the one allowed immutable replacement of `PlannerResult.profiling`. Then construct the canonical `PlannerEvidenceFrame` with the final result and every adapter-owned stamp, age, observed (not consumed) delay/calibration component, deadline, dropped/invalid-input count, and queue field; set `propagated_remaining_delay_ms=0.0`. `message_conversions.convert_evidence(frame)` accepts only that envelope and maps its typed core and adapter fields to `PlannerDebug` and `PlannerProfiling`; a bare result, mutable metrics dictionary, callback accumulator, or other side channel is forbidden. Publish `method_variant=rhp_2025_functional`, enum `tracker_backend=TRACKER_OSQP_MPC`, string `tracker_backend_identity=TRACKER_OSQP_LTV_SUBSTITUTION_FOR_PAPER_CASADI_IPOPT_NMPC`, reference progress/displacement, schedule branch, Q/R branch, solver status, and functional-reproduction label on every frame. The evidence instrumentation does not instantiate a delay estimator, alter current-state tracking, or feed any measured delay into baseline control.
 
 Register `rhp_2025_baseline = vda_rhp_planner.rhp_2025_baseline_node:main`; install launch and all three YAML contracts. Freeze the three-topic baseline evidence profile exactly as declared above, publish each as output-only evidence, and reject any configuration that adds temporal-corridor publication or subscribes the controller to an evidence topic. Declare no forbidden solver package and no benchmark-package dependency.
 

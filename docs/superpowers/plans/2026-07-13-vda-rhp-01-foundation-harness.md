@@ -55,7 +55,9 @@ TemporalCorridor
 TrajectorySample
 Trajectory
 VehicleState
+PlannerProfiling
 PlannerResult
+PlannerEvidenceFrame
 ```
 
 The ROS package must expose:
@@ -283,7 +285,8 @@ def test_debug_and_profiling_expose_acceptance_metrics():
         "deadline_missed", "sensor_pipeline_ms", "command_transport_ms",
         "actuator_response_ms", "utility_per_compute_ms",
         "ground_segmentation_ms", "pointcloud_to_scan_ms", "ros_transport_ms",
-        "predicted_e2e_delay_ms",
+        "predicted_e2e_delay_ms", "acquisition_to_state_ms",
+        "propagated_remaining_delay_ms",
         "age_pressure", "delay_pressure", "braking_pressure",
         "qp_solve_ms", "qp_polish_ms", "speed_profile_ms",
         "allocated_qp_polish_iterations", "qp_polish_iterations_completed",
@@ -412,6 +415,8 @@ float32 scan_age_ms
 float32 odom_age_ms
 float32 predicted_e2e_delay_ms
 float32 e2e_delay_ms
+float32 acquisition_to_state_ms
+float32 propagated_remaining_delay_ms
 float32 sensor_pipeline_ms
 bool perception_breakdown_valid
 float32 ground_segmentation_ms
@@ -514,6 +519,8 @@ git commit -m "feat: add VDA-RHP evidence messages"
 
 **Interfaces:**
 - Domain models are immutable dataclasses with finite-number validation.
+- `PlannerProfiling` owns only planner/tracker-produced timing and bounded-work fields, including `allocated_corridor_history_ms`.
+- `PlannerEvidenceFrame(final_result: PlannerResult, ...)` is the sole ROS-free adapter envelope for the final result plus every adapter-owned stamp, age, delay/calibration, deadline, dropped/invalid-input, and queue field.
 - ROS conversion belongs in a later adapter module, not in `models.py`.
 
 - [ ] **Step 1: Write RED tests for domain invariants**
@@ -521,12 +528,14 @@ git commit -m "feat: add VDA-RHP evidence messages"
 Create `test_models.py`:
 
 ```python
+from dataclasses import fields, replace
 import math
 
 import pytest
 
 from vda_rhp_core.models import (
     BoundarySample,
+    PlannerEvidenceFrame,
     PlannerProfiling,
     PlannerResult,
     Point2D,
@@ -592,6 +601,7 @@ def test_aggregate_models_reject_nonfinite_or_impossible_reference_state():
                 qp_polish_iterations_completed=0,
                 allocated_speed_profile_passes=1,
                 speed_profile_passes_completed=1,
+                allocated_corridor_history_ms=0.0,
             ),
             predicted_e2e_delay_consumed=False,
         )
@@ -609,7 +619,74 @@ def test_profiling_is_typed_complete_and_allocation_consistent():
             qp_polish_iterations_completed=2,
             allocated_speed_profile_passes=1,
             speed_profile_passes_completed=2,
+            allocated_corridor_history_ms=1.0,
         )
+
+
+def test_planner_evidence_frame_owns_every_adapter_field():
+    assert {field.name for field in fields(PlannerEvidenceFrame)} == {
+        "final_result", "frame_sequence", "scan_stamp_s", "odom_stamp_s",
+        "scan_age_ms", "odom_age_ms", "predicted_e2e_delay_ms",
+        "e2e_delay_ms", "acquisition_to_state_ms",
+        "propagated_remaining_delay_ms", "sensor_pipeline_ms",
+        "perception_breakdown_valid", "ground_segmentation_ms",
+        "pointcloud_to_scan_ms", "ros_transport_ms", "command_transport_ms",
+        "actuator_response_ms", "deadline_ms", "deadline_missed",
+        "dropped_scan_count", "dropped_odom_count", "invalid_scan_count",
+        "invalid_odom_count", "planner_queue_depth", "utility_per_compute_ms",
+        "age_pressure", "delay_pressure", "braking_pressure",
+    }
+    assert "allocated_corridor_history_ms" in {
+        field.name for field in fields(PlannerProfiling)}
+
+
+def valid_planner_evidence_frame():
+    profiling = PlannerProfiling(
+        reference_qp_status="solved", corridor_ms=1.0, qp_solve_ms=2.0,
+        qp_polish_ms=0.0, speed_profile_ms=1.0, tier0_ms=0.0,
+        tier1_ms=1.0, tier2_ms=2.0, tier3_ms=0.0, tier4_ms=1.0,
+        planning_ms=4.0, tracking_ms=1.0, total_ms=5.0,
+        allocated_qp_polish_iterations=0, qp_polish_iterations_completed=0,
+        allocated_speed_profile_passes=1, speed_profile_passes_completed=1,
+        allocated_corridor_history_ms=2.0,
+    )
+    trajectory = Trajectory(
+        samples=(TrajectorySample(0.0, 0.0, 0.0, 0.0, 0.0, 1.0),),
+        minimum_clearance_m=0.50, cost=1.0, reference_stamp_s=1.0,
+        frame_id="base_link",
+    )
+    result = PlannerResult(
+        trajectory=trajectory, success=True, mode="NORMAL", failure_reason="",
+        method_variant="vda_rhp_full", tracker_backend="OSQP_MPC",
+        regeneration_reason="initial", commit_id="commit-1",
+        reference_qp_attempted=True, reference_qp_feasible=True,
+        reference_valid=True, highest_completed_tier=4, profiling=profiling,
+        predicted_e2e_delay_consumed=True,
+    )
+    return PlannerEvidenceFrame(
+        final_result=result, frame_sequence=1, scan_stamp_s=1.0,
+        odom_stamp_s=1.1, scan_age_ms=20.0, odom_age_ms=5.0,
+        predicted_e2e_delay_ms=180.0, e2e_delay_ms=180.0,
+        acquisition_to_state_ms=100.0, propagated_remaining_delay_ms=80.0,
+        sensor_pipeline_ms=20.0, perception_breakdown_valid=False,
+        ground_segmentation_ms=0.0, pointcloud_to_scan_ms=0.0,
+        ros_transport_ms=0.0, command_transport_ms=30.0,
+        actuator_response_ms=50.0, deadline_ms=70.0, deadline_missed=False,
+        dropped_scan_count=0, dropped_odom_count=0, invalid_scan_count=0,
+        invalid_odom_count=0, planner_queue_depth=1,
+        utility_per_compute_ms=0.5, age_pressure=0.2, delay_pressure=1.8,
+        braking_pressure=0.4,
+    )
+
+
+def test_planner_evidence_frame_rejects_inconsistent_or_untyped_evidence():
+    frame = valid_planner_evidence_frame()
+    with pytest.raises(ValueError, match="remaining delay"):
+        replace(frame, propagated_remaining_delay_ms=79.0)
+    with pytest.raises(ValueError, match="finite"):
+        replace(frame, scan_age_ms=math.nan)
+    with pytest.raises(TypeError, match="PlannerResult"):
+        replace(frame, final_result=object())
 ```
 
 - [ ] **Step 2: Run the RED tests**
@@ -734,6 +811,7 @@ class PlannerProfiling:
     qp_polish_iterations_completed: int
     allocated_speed_profile_passes: int
     speed_profile_passes_completed: int
+    allocated_corridor_history_ms: float
 
 
 @dataclass(frozen=True)
@@ -752,13 +830,47 @@ class PlannerResult:
     highest_completed_tier: int
     profiling: PlannerProfiling
     predicted_e2e_delay_consumed: bool
+
+
+@dataclass(frozen=True)
+class PlannerEvidenceFrame:
+    final_result: PlannerResult
+    frame_sequence: int
+    scan_stamp_s: float
+    odom_stamp_s: float
+    scan_age_ms: float
+    odom_age_ms: float
+    predicted_e2e_delay_ms: float
+    e2e_delay_ms: float
+    acquisition_to_state_ms: float
+    propagated_remaining_delay_ms: float
+    sensor_pipeline_ms: float
+    perception_breakdown_valid: bool
+    ground_segmentation_ms: float
+    pointcloud_to_scan_ms: float
+    ros_transport_ms: float
+    command_transport_ms: float
+    actuator_response_ms: float
+    deadline_ms: float
+    deadline_missed: bool
+    dropped_scan_count: int
+    dropped_odom_count: int
+    invalid_scan_count: int
+    invalid_odom_count: int
+    planner_queue_depth: int
+    utility_per_compute_ms: float
+    age_pressure: float
+    delay_pressure: float
+    braking_pressure: float
 ```
 
 Import `math`, export all model names in the core `__init__.py`, and declare only `python3-numpy` and `python3-scipy` as core runtime dependencies. Register no core executable.
 
 Create the empty ROS adapter package with dependencies on `rclpy`, `vda_rhp_core`, `vda_rhp_msgs`, `ackermann_msgs`, `nav_msgs`, and `sensor_msgs`. Install `config/vehicle.yaml` through `setup.py`. Register no planner executable until Plan 02.
 
-Add `__post_init__` validation to every aggregate model: finite/non-negative horizon, clearance, cost, reference stamp, speed, and every timing; finite signed pose, steering, and yaw rate; non-empty trajectory frame and QP status; paired left/right lengths; strictly increasing matching station values; non-negative history/tier/polish/pass counts; completed work never exceeding allocated work; and consistent result state. Require `success == reference_valid`, require a trajectory on success, require a feasible QP when an attempted QP produced a valid reference, restrict `method_variant` to `rhp_2025_functional` or `vda_rhp_full`, require a non-empty backend/regeneration reason/commit ID on success, and require `predicted_e2e_delay_consumed=false` for the baseline variant. `PlannerResult.profiling` is the sole ROS-free profiling path. Planner cores return it with their owned stage timings; after tracking, an adapter may only create an immutable `dataclasses.replace(result, profiling=replace(...))` copy to add measured `tracking_ms` and final `total_ms`. Adapters then copy `profiling.reference_qp_status` to `PlannerDebug.reference_qp_status`, and every same-named timing/allocation/completion field to `vda_rhp_msgs/PlannerProfiling`; they may not reconstruct planner values from callback timers or an unspecified side channel. Add `test_package_boundary.py` to assert the Phase-1 adapter package has no console script and that the dependency direction is `vda_rhp_planner -> vda_rhp_core`, never the reverse.
+Add `__post_init__` validation to every aggregate model: finite/non-negative horizon, clearance, cost, reference stamp, speed, every timing and every adapter evidence duration; finite signed pose, steering, and yaw rate; non-empty trajectory frame and QP status; paired left/right lengths; strictly increasing matching station values; non-negative history/tier/polish/pass/input counts; completed work never exceeding allocated work; and consistent result state. Require `success == reference_valid`, require a trajectory on success, require a feasible QP when an attempted QP produced a valid reference, restrict `method_variant` to `rhp_2025_functional` or `vda_rhp_full`, require a non-empty backend/regeneration reason/commit ID on success, and require `predicted_e2e_delay_consumed=false` for the baseline variant. Validate `PlannerEvidenceFrame.final_result` as an actual `PlannerResult`, require finite non-negative stamps/ages/delays/calibration components/deadline/utility/pressure values, non-negative integer sequence/drop/invalid/queue fields, and `acquisition_to_state_ms <= e2e_delay_ms`. When `final_result.predicted_e2e_delay_consumed` is true, require `propagated_remaining_delay_ms == e2e_delay_ms - acquisition_to_state_ms` with `math.isclose(rel_tol=0.0, abs_tol=1e-6)`; when false, require `propagated_remaining_delay_ms == 0.0`.
+
+`PlannerResult.profiling` is the sole ROS-free path for core-owned profiling. Planner cores return it with their owned stage timings, allocated corridor-history time, and allocated/completed polish/pass counts. After tracking, an adapter may only create an immutable `dataclasses.replace(result, profiling=replace(...))` copy to add measured `tracking_ms` and final `total_ms`, then construct one immutable `PlannerEvidenceFrame` with every adapter-owned field. The shared `message_conversions.py` accepts only that envelope: it copies `final_result.profiling.reference_qp_status` to `PlannerDebug.reference_qp_status`, maps every same-named core timing/allocation/completion field, and maps every same-named envelope field to `vda_rhp_msgs/PlannerProfiling`. A bare `PlannerResult`, loose dictionary, callback accumulator, reconstructed planner value, or unspecified side channel is invalid. Add `test_package_boundary.py` to assert the Phase-1 adapter package has no console script and that the dependency direction is `vda_rhp_planner -> vda_rhp_core`, never the reverse.
 
 Freeze this initial simulation vehicle contract in `vehicle.yaml` and require a `source` and `validation_status` alongside each group:
 
@@ -1341,6 +1453,7 @@ source /opt/ros/foxy/setup.bash
 python3 -c 'import sqlite3, rclpy.serialization, rosidl_runtime_py.utilities'
 PYTHONPATH=src/slash_navigation/vda_rhp_core:src/slash_sim/vda_rhp_benchmark \
 python3 -m pytest \
+  src/slash_navigation/vda_rhp_planner/test/test_package_boundary.py \
   src/slash_sim/vda_rhp_benchmark/test/test_bag_reader.py \
   src/slash_navigation/vda_rhp_core/test/test_vehicle_contract.py \
   src/slash_sim/vda_rhp_benchmark/test/test_graph_guard.py \
@@ -1399,7 +1512,9 @@ Do not ignore manifests, parameters, graph JSON, metrics, or verdicts.
 ```bash
 cd /home/jetson/slash_ws
 PYTHONPATH=src/slash_navigation/vda_rhp_core:src/slash_sim/vda_rhp_benchmark \
-python3 -m pytest src/slash_sim/vda_rhp_benchmark/test -q
+python3 -m pytest \
+  src/slash_navigation/vda_rhp_planner/test/test_package_boundary.py \
+  src/slash_sim/vda_rhp_benchmark/test -q
 git add .gitignore \
   src/slash_navigation/vda_rhp_core \
   src/slash_navigation/vda_rhp_planner/config/vehicle.yaml \

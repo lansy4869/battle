@@ -223,14 +223,13 @@ Stop C1 implementation at this tested provenance/conflict/trusted-horizon bounda
 - `build_speed_envelope(trajectory, trusted_horizon_m, measured_delay_s, front_clearance_m, vehicle_state, config) -> SpeedEnvelope`.
 - `SpeedEnvelope.selected_mps` is the minimum of all named gates.
 - `EndToEndDelayEstimator.predict_before_frame(scan_age_s, planner_p95_s, tracker_p95_s) -> DelayPrediction` uses the hashed Plan-02 calibration; `observe_after_frame(actual_components) -> None` updates the proposed-method rolling window only.
-- `ActuationStateInput(current_state: VehicleState, measured_acceleration_mps2, commanded_speed_mps, commanded_steering_rad, measured_e2e_delay_s)` is a finite immutable C2-only input; `current_state.yaw_rate_radps` is the short-term measured odom yaw rate.
-- `predict_actuation_state(inputs, vehicle_contract) -> ActuationStatePrediction` returns `predicted_state: VehicleState` plus `propagated_delay_s`; it has no ROS imports and no default/nominal delay.
+- `ActuationStateInput(current_state: VehicleState, measured_acceleration_mps2, commanded_speed_mps, commanded_steering_rad, measured_e2e_delay_s, acquisition_to_state_s)` is a finite immutable C2-only input; `current_state` is the latest/interpolated state aligned to tracker invocation, `current_state.yaw_rate_radps` is the short-term measured odom yaw rate, and both durations use the same monotonic time basis.
+- `predict_actuation_state(inputs, vehicle_contract) -> ActuationStatePrediction` retains full measured E2E delay in its input for audit but propagates only `measured_e2e_delay_s - acquisition_to_state_s`; it returns `predicted_state: VehicleState` plus that exact `propagated_delay_s`, has no ROS imports, and has no default/nominal delay.
 - `track_full_method(inputs, vehicle_contract, tracker, reference, now_s, predictor) -> FullMethodTrackingResult` is the sole ROS-free C2 adapter: it invokes the predictor exactly once and passes only `prediction.predicted_state` to the unchanged tracker signature.
 
 - [ ] **Step 1: Write RED closed-form and monotonicity tests**
 
 ```python
-from dataclasses import replace
 import inspect
 
 import pytest
@@ -239,10 +238,12 @@ from vda_rhp_core.actuation_state_prediction import (
     ActuationStateInput,
     predict_actuation_state,
 )
+from vda_rhp_core.full_method_tracking import track_full_method
 from vda_rhp_core.models import VehicleState
 from vda_rhp_core.paper_ltv_tracker import PaperLtvTracker
 from vda_rhp_core.visibility_speed_envelope import (
     SpeedEnvelopeConfig,
+    build_speed_envelope,
     visibility_speed_limit,
 )
 from vda_rhp_planner.delay_estimator import EndToEndDelayEstimator
@@ -309,22 +310,34 @@ def test_baseline_tracker_signature_remains_delay_free():
     assert "delay" not in inspect.signature(PaperLtvTracker.track).parameters
 
 
-def test_zero_delay_is_identity_and_measured_delay_propagates_state():
-    state = ActuationStateInput(
+def test_zero_remaining_delay_returns_complete_original_vehicle_state():
+    inputs = ActuationStateInput(
+        current_state=VehicleState(1.0, -2.0, 0.4, 2.0, 0.1, 0.7),
+        measured_acceleration_mps2=0.0,
+        commanded_speed_mps=2.0,
+        commanded_steering_rad=0.1,
+        measured_e2e_delay_s=0.10,
+        acquisition_to_state_s=0.10,
+    )
+    identity = predict_actuation_state(inputs, vehicle_contract())
+    assert identity.predicted_state == inputs.current_state
+    assert identity.propagated_delay_s == 0.0
+
+
+def test_full_e2e_audit_value_propagates_only_remaining_delay():
+    inputs = ActuationStateInput(
         current_state=VehicleState(0.0, 0.0, 0.0, 2.0, 0.0, 0.0),
         measured_acceleration_mps2=0.0,
         commanded_speed_mps=2.0,
         commanded_steering_rad=0.0,
-        measured_e2e_delay_s=0.0,
+        measured_e2e_delay_s=0.18,
+        acquisition_to_state_s=0.10,
     )
-    identity = predict_actuation_state(
-        replace(state, measured_e2e_delay_s=0.0), vehicle_contract())
-    propagated = predict_actuation_state(
-        replace(state, measured_e2e_delay_s=0.10), vehicle_contract())
-    assert identity.predicted_state.x_m == pytest.approx(0.0)
-    assert propagated.predicted_state.x_m == pytest.approx(0.20)
+    propagated = predict_actuation_state(inputs, vehicle_contract())
+    assert inputs.measured_e2e_delay_s == pytest.approx(0.18)
+    assert propagated.predicted_state.x_m == pytest.approx(0.16)
     assert propagated.predicted_state.y_m == pytest.approx(0.0)
-    assert propagated.propagated_delay_s == pytest.approx(0.10)
+    assert propagated.propagated_delay_s == pytest.approx(0.08)
 
 
 def test_prediction_respects_vehicle_acceleration_and_steering_rate_limits():
@@ -334,6 +347,7 @@ def test_prediction_respects_vehicle_acceleration_and_steering_rate_limits():
         commanded_speed_mps=5.0,
         commanded_steering_rad=0.42,
         measured_e2e_delay_s=0.20,
+        acquisition_to_state_s=0.0,
     )
     predicted = predict_actuation_state(inputs, vehicle_contract())
     assert predicted.predicted_state.speed_mps <= \
@@ -355,8 +369,60 @@ def test_prediction_rejects_invalid_measured_delay(delay):
                 commanded_speed_mps=2.0,
                 commanded_steering_rad=0.0,
                 measured_e2e_delay_s=delay,
+                acquisition_to_state_s=0.0,
             ),
             vehicle_contract(),
+        )
+
+
+@pytest.mark.parametrize("e2e_s,state_s", [
+    (0.10, -0.01), (0.10, 0.11), (0.10, float("nan")),
+    (0.10, float("inf")),
+])
+def test_prediction_rejects_wrong_or_cross_basis_state_time(e2e_s, state_s):
+    with pytest.raises(ValueError, match="acquisition.*state"):
+        ActuationStateInput(
+            current_state=VehicleState(0.0, 0.0, 0.0, 2.0, 0.0, 0.0),
+            measured_acceleration_mps2=0.0,
+            commanded_speed_mps=2.0,
+            commanded_steering_rad=0.0,
+            measured_e2e_delay_s=e2e_s,
+            acquisition_to_state_s=state_s,
+        )
+
+
+@pytest.mark.parametrize("speed_mps,steering_rad", [
+    (-0.01, 0.0), (5.01, 0.0), (2.0, 0.421), (2.0, -0.421),
+])
+def test_prediction_rejects_commands_outside_canonical_bounds(
+        speed_mps, steering_rad):
+    with pytest.raises(ValueError, match="commanded.*canonical bounds"):
+        predict_actuation_state(
+            ActuationStateInput(
+                current_state=VehicleState(0.0, 0.0, 0.0, 2.0, 0.0, 0.0),
+                measured_acceleration_mps2=0.0,
+                commanded_speed_mps=speed_mps,
+                commanded_steering_rad=steering_rad,
+                measured_e2e_delay_s=0.18,
+                acquisition_to_state_s=0.10,
+            ),
+            vehicle_contract(),
+        )
+
+
+@pytest.mark.parametrize("speed_mps,steering_rad", [
+    (float("nan"), 0.0), (float("inf"), 0.0),
+    (2.0, float("nan")), (2.0, float("inf")),
+])
+def test_prediction_rejects_nonfinite_commands(speed_mps, steering_rad):
+    with pytest.raises(ValueError, match="finite"):
+        ActuationStateInput(
+            current_state=VehicleState(0.0, 0.0, 0.0, 2.0, 0.0, 0.0),
+            measured_acceleration_mps2=0.0,
+            commanded_speed_mps=speed_mps,
+            commanded_steering_rad=steering_rad,
+            measured_e2e_delay_s=0.18,
+            acquisition_to_state_s=0.10,
         )
 
 
@@ -370,6 +436,7 @@ def test_ros_free_full_method_adapter_passes_prediction_to_unchanged_tracker():
             commanded_speed_mps=2.0,
             commanded_steering_rad=0.0,
             measured_e2e_delay_s=0.18,
+            acquisition_to_state_s=0.10,
         ),
         vehicle_contract=vehicle_contract(),
         tracker=tracker,
@@ -378,6 +445,7 @@ def test_ros_free_full_method_adapter_passes_prediction_to_unchanged_tracker():
         predictor=predictor,
     )
     assert predictor.call_count == 1
+    assert result.prediction.propagated_delay_s == pytest.approx(0.08)
     assert tracker.last_state == result.prediction.predicted_state
     assert result.tracking == tracker.last_result
     assert "delay" not in inspect.signature(PaperLtvTracker.track).parameters
@@ -449,11 +517,16 @@ class ActuationStateInput:
     commanded_speed_mps: float
     commanded_steering_rad: float
     measured_e2e_delay_s: float
+    acquisition_to_state_s: float
 
     def __post_init__(self):
         if not math.isfinite(self.measured_e2e_delay_s) or \
                 self.measured_e2e_delay_s < 0.0:
             raise ValueError("measured E2E delay must be finite and non-negative")
+        if not math.isfinite(self.acquisition_to_state_s) or not \
+                0.0 <= self.acquisition_to_state_s <= self.measured_e2e_delay_s:
+            raise ValueError(
+                "acquisition-to-state time must share the E2E monotonic basis")
         values = (self.measured_acceleration_mps2, self.commanded_speed_mps,
                   self.commanded_steering_rad)
         if not all(math.isfinite(value) for value in values):
@@ -475,17 +548,27 @@ def predict_actuation_state(
     inputs: ActuationStateInput,
     vehicle_contract: VehicleContract,
 ) -> ActuationStatePrediction:
-    dt = inputs.measured_e2e_delay_s
-    if not math.isfinite(dt) or dt < 0.0:
+    if not math.isfinite(inputs.measured_e2e_delay_s) or \
+            inputs.measured_e2e_delay_s < 0.0:
         raise ValueError("measured E2E delay must be finite and non-negative")
+    if not 0.0 <= inputs.commanded_speed_mps <= \
+            vehicle_contract.hardware_speed_limit_mps:
+        raise ValueError("commanded speed is outside canonical bounds")
+    if abs(inputs.commanded_steering_rad) > \
+            vehicle_contract.maximum_angle_rad:
+        raise ValueError("commanded steering is outside canonical bounds")
     state = inputs.current_state
+    remaining_delay_s = (
+        inputs.measured_e2e_delay_s - inputs.acquisition_to_state_s)
+    if remaining_delay_s == 0.0:
+        return ActuationStatePrediction(state, 0.0)
+    dt = remaining_delay_s
     acceleration = min(
         vehicle_contract.maximum_acceleration_mps2,
         max(-vehicle_contract.conservative_brake_deceleration_mps2,
             inputs.measured_acceleration_mps2),
     )
-    command_speed = min(vehicle_contract.hardware_speed_limit_mps,
-                        max(0.0, inputs.commanded_speed_mps))
+    command_speed = inputs.commanded_speed_mps
     speed_low = min(state.speed_mps, command_speed)
     speed_high = max(state.speed_mps, command_speed)
     speed = min(speed_high, max(speed_low, state.speed_mps + acceleration * dt))
@@ -513,7 +596,7 @@ def predict_actuation_state(
     return ActuationStatePrediction(predicted, dt)
 ```
 
-Implement `predict_actuation_state` as bounded kinematic propagation over the estimator's measured-derived `DelayPrediction.e2e_delay_s`. Clamp measured acceleration to the canonical braking/acceleration limits, advance speed without overshooting the finite commanded speed, and move steering toward the finite commanded steering by at most `maximum_steering_rate_radps * delay_s` before applying the steering-angle bound. Use the trapezoidal yaw rate between current measured odom yaw rate and `v_pred * tan(delta_pred) / wheelbase`, then midpoint yaw to propagate `(x, y, yaw)`. Return every propagated value and the exact consumed delay; reject invalid state, command, contract, or delay instead of substituting zero. This module owns the only actuation-time prediction type and function. It must not import or modify `PaperLtvTracker`, and the baseline adapter must never call it.
+Implement `predict_actuation_state` over the estimator's full measured-derived `DelayPrediction.e2e_delay_s`, retained unchanged in `ActuationStateInput` for audit, but propagate only `remaining_delay_s = measured_e2e_delay_s - acquisition_to_state_s`. Both durations use the same monotonic acquisition origin; strictly reject non-finite, negative, or out-of-order state time. Validate the canonical command bounds before the zero-remaining-delay branch: reject commanded speed outside `[0, hardware_speed_limit_mps]` and commanded steering outside `[-maximum_angle_rad, maximum_angle_rad]` instead of clamping either command. When remaining delay is exactly zero, return `ActuationStatePrediction(inputs.current_state, 0.0)` so every `VehicleState` field, including measured `yaw_rate_radps`, is identical. For nonzero remaining delay, clamp measured acceleration to the canonical braking/acceleration limits, advance speed without overshooting the validated command, and move steering toward the validated command by at most `maximum_steering_rate_radps * remaining_delay_s` before enforcing the propagated steering-angle bound. Use the trapezoidal yaw rate between current measured odom yaw rate and `v_pred * tan(delta_pred) / wheelbase`, then midpoint yaw to propagate `(x, y, yaw)`. Return every propagated value and the exact remaining delay; reject invalid state, command, contract, or time instead of substituting zero. This module owns the only actuation-time prediction type and function. It must not import or modify `PaperLtvTracker`, and the baseline adapter must never call it.
 
 Define the adapter result and implementation exactly once in `full_method_tracking.py`:
 
@@ -555,7 +638,7 @@ git add src/slash_navigation/vda_rhp_core \
 git commit -m "feat: couple trusted visibility delay and speed"
 ```
 
-`vda_rhp_c2_gate.md` must record the frozen baseline commit, calibration hash/count, minimum-C1 configuration, C2-only configuration, monotonicity tests, delay-component accounting, no-double-count proof, zero/nonzero-delay state-propagation tests, proof that the ROS-free `track_full_method` adapter consumes the typed prediction before C3, proof that the frozen baseline tracker remains delay-free, current-scan conflict cases, and paired C2-off/C2-on shadow or replay metrics. Mark `C2_GATE: PASS` only when every hard safety gate remains unchanged and C2 produces the predicted monotone speed response. A failed or missing C2 gate stops before Task 4.
+`vda_rhp_c2_gate.md` must record the frozen baseline commit, calibration hash/count, minimum-C1 configuration, C2-only configuration, monotonicity tests, exact same-monotonic-clock delay-component accounting, the `0.18 - 0.10 = 0.08 s` no-double-count proof, complete-state zero-remaining-delay identity, nonzero remaining-delay propagation, out-of-order/cross-basis rejection, canonical command-bound rejection, proof that the ROS-free `track_full_method` adapter consumes the typed prediction before C3, proof that the frozen baseline tracker remains delay-free, current-scan conflict cases, and paired C2-off/C2-on shadow or replay metrics. Mark `C2_GATE: PASS` only when every hard safety gate remains unchanged and C2 produces the predicted monotone speed response. A failed or missing C2 gate stops before Task 4.
 
 ### Task 4: Implement C3 Allocation Only After the Baseline and C2 Gates
 
@@ -750,7 +833,7 @@ First build the mandatory current-scan corridor and validate raw-scan safety. Ru
 
 Keep `best_complete_result` initialized to a revalidated committed trajectory or `None`, then atomically replace it with the validated Tier-1 seed when that seed is the safer complete result. Tiers 2 and 3 update only a private working geometry; they never replace the returnable result because they do not yet carry the required speed profile. Only after Tier 4 completes at least one whole forward/backward pass and every safety gate may the QP reference atomically replace `best_complete_result`. Corridor association, the QP solve, each polish iteration, each resampling operation, and each complete forward/backward speed-profile pass must cooperatively check the deadline token at bounded boundaries; OSQP receives its remaining time limit. Discard a scan before work if its age already exceeds the configured input deadline. If predicted P99 plus reserve cannot fit, do not enter the stage. If a stage reaches the deadline, discard its partial work and return the previous complete result with `DEADLINE_FALLBACK`. If no complete result exists, return explicit controlled-braking failure.
 
-Every success and failure constructs the canonical Plan-01 `PlannerResult` with an embedded `PlannerProfiling`. The planner core populates `reference_qp_status`, allocated/completed polish iterations, allocated/completed forward/backward passes, corridor/QP-solve/QP-polish/speed-profile timing, Tier 0-4 timing, and planning time directly at their owning stage, initially setting tracking time to zero. Completed counts advance only after an entire iteration/pass commits. After the tracker returns, the adapter creates one immutable `dataclasses.replace` copy whose embedded profile adds measured `tracking_ms` and final `total_ms`, then converts that final typed result to both ROS evidence messages. No core or adapter may publish those values from a separate dictionary, mutable singleton, callback timer, or other side channel.
+Every success and failure constructs the canonical Plan-01 `PlannerResult` with an embedded `PlannerProfiling`. The planner core populates `reference_qp_status`, `allocated_corridor_history_ms`, allocated/completed polish iterations, allocated/completed forward/backward passes, corridor/QP-solve/QP-polish/speed-profile timing, Tier 0-4 timing, and planning time directly at their owning stage, initially setting tracking time to zero. Completed counts advance only after an entire iteration/pass commits. After the tracker returns, the adapter creates one immutable `dataclasses.replace` copy whose embedded profile adds measured `tracking_ms` and final `total_ms`, then wraps that final result in the canonical typed `PlannerEvidenceFrame` before either ROS evidence message is converted. No core or adapter may publish those values from a separate dictionary, mutable singleton, callback timer, or other side channel.
 
 - [ ] **Step 5: Run GREEN, baseline regressions, and commit**
 
@@ -865,7 +948,7 @@ git commit -m "feat: add VDA-RHP degradation supervisor"
 
 **Files:**
 - Create: `src/slash_navigation/vda_rhp_planner/vda_rhp_planner/reactive_anytime_planner_node.py`
-- Create: `src/slash_navigation/vda_rhp_planner/vda_rhp_planner/message_conversions.py`
+- Modify: `src/slash_navigation/vda_rhp_planner/vda_rhp_planner/message_conversions.py` (created once by Plan 02 Task 6)
 - Create: `src/slash_navigation/vda_rhp_planner/launch/vda_rhp_shadow.launch.py`
 - Modify: `src/slash_navigation/vda_rhp_planner/setup.py`
 - Verify: `src/slash_navigation/vda_rhp_planner/vda_rhp_planner/delay_estimator.py` (created and tested once in Task 3)
@@ -877,7 +960,8 @@ git commit -m "feat: add VDA-RHP degradation supervisor"
 **Interfaces:**
 - Shared conversion/profile validation accepts only `rhp_2025_functional` or `vda_rhp_full`; the new `reactive_anytime_planner_node` executable itself requires `method_variant=vda_rhp_full`, while the frozen Plan-02 executable remains the only baseline node.
 - The node imports the Task-3 `EndToEndDelayEstimator`; this task does not define, calibrate, or test a second delay model.
-- The node imports Task 3's sole ROS-free `track_full_method` adapter, supplies its `ActuationStateInput` a measured-derived finite E2E delay, and lets that adapter invoke the sole predictor and unchanged `PaperLtvTracker.track(state, reference, now_s)` call.
+- The node imports Task 3's sole ROS-free `track_full_method` adapter, supplies its `ActuationStateInput` a full measured-derived finite E2E delay plus same-monotonic-clock `acquisition_to_state_s`, and lets that adapter propagate only the remaining delay before the unchanged `PaperLtvTracker.track(state, reference, now_s)` call.
+- After tracking, the node creates one canonical `PlannerEvidenceFrame`; shared `message_conversions.py` accepts only that typed envelope, never a bare `PlannerResult` or loose adapter fields.
 - Baseline output profile is exactly `/vda_rhp/planner_debug`, `/vda_rhp/planner_profiling`, and `/vda_rhp/committed_trajectory`.
 - Full-method output profile is exactly the baseline profile plus `/vda_rhp/temporal_corridor`.
 - These four topics are evidence outputs only and are never privileged controller inputs.
@@ -895,7 +979,7 @@ def test_final_publish_recomputes_cap_from_actual_elapsed_delay():
 
 
 def test_full_method_debug_cannot_report_baseline_identity():
-    debug = convert_debug(full_method_result(), tracker_backend="osqp_mpc")
+    debug, _ = convert_evidence(full_method_evidence_frame())
     assert debug.method_variant == "vda_rhp_full"
     assert debug.tracker_backend == debug.TRACKER_OSQP_MPC
 
@@ -915,8 +999,10 @@ def test_topic_profiles_are_exact_and_evidence_only():
 
 
 def test_full_method_consumes_task3_prediction_and_reports_qp_stages():
-    result = run_one_full_frame(task3_calibrated_estimator())
+    frame = run_one_full_frame(task3_calibrated_estimator())
+    result = frame.final_result
     profiling = result.profiling
+    assert isinstance(frame, PlannerEvidenceFrame)
     assert result.predicted_e2e_delay_consumed
     assert profiling.reference_qp_status in {"solved", "solved inaccurate"}
     assert profiling.qp_solve_ms >= 0.0
@@ -926,33 +1012,52 @@ def test_full_method_consumes_task3_prediction_and_reports_qp_stages():
         profiling.allocated_qp_polish_iterations
     assert profiling.speed_profile_passes_completed <= \
         profiling.allocated_speed_profile_passes
+    assert profiling.allocated_corridor_history_ms >= 0.0
 
 
-def test_measured_delay_prediction_is_consumed_before_full_tracker_call():
+def test_tracker_aligned_state_consumes_only_remaining_delay_once():
     predictor = RecordingActuationStatePredictor()
     tracker = RecordingPaperLtvTracker()
-    result = run_one_full_frame(task3_calibrated_estimator(
+    frame = run_one_full_frame(task3_calibrated_estimator(
         measured_e2e_p95_s=0.18), predictor=predictor, tracker=tracker,
         elapsed_to_tracker_s=0.10, calibrated_command_actuator_s=0.04)
     assert predictor.last_input.measured_e2e_delay_s == pytest.approx(0.18)
+    assert predictor.last_input.acquisition_to_state_s == pytest.approx(0.10)
+    assert predictor.last_prediction.propagated_delay_s == pytest.approx(0.08)
     assert tracker.last_state == predictor.last_prediction.predicted_state
-    assert result.predicted_e2e_delay_consumed
+    assert frame.e2e_delay_ms == pytest.approx(180.0)
+    assert frame.acquisition_to_state_ms == pytest.approx(100.0)
+    assert frame.propagated_remaining_delay_ms == pytest.approx(80.0)
+    assert frame.final_result.predicted_e2e_delay_consumed
     assert "delay" not in inspect.signature(PaperLtvTracker.track).parameters
 
 
-def test_message_conversion_uses_embedded_profile_without_side_channel():
+def test_message_conversion_accepts_only_typed_evidence_envelope():
     result = full_method_result_with_profile(reference_qp_status="solved",
         qp_solve_ms=4.0, allocated_qp_polish_iterations=2,
         qp_polish_iterations_completed=1,
         allocated_speed_profile_passes=3,
-        speed_profile_passes_completed=2)
-    debug, message = convert_evidence(result)
+        speed_profile_passes_completed=2, allocated_corridor_history_ms=6.0)
+    frame = full_method_evidence_frame(final_result=result,
+        scan_age_ms=20.0, predicted_e2e_delay_ms=180.0,
+        e2e_delay_ms=180.0, acquisition_to_state_ms=100.0,
+        propagated_remaining_delay_ms=80.0, deadline_ms=70.0,
+        dropped_scan_count=3, planner_queue_depth=1)
+    debug, message = convert_evidence(frame)
     assert debug.reference_qp_status == result.profiling.reference_qp_status
     assert message.qp_solve_ms == result.profiling.qp_solve_ms
     assert message.allocated_qp_polish_iterations == 2
     assert message.qp_polish_iterations_completed == 1
     assert message.allocated_speed_profile_passes == 3
     assert message.speed_profile_passes_completed == 2
+    assert message.allocated_corridor_history_ms == pytest.approx(6.0)
+    assert message.scan_age_ms == pytest.approx(20.0)
+    assert message.acquisition_to_state_ms == pytest.approx(100.0)
+    assert message.propagated_remaining_delay_ms == pytest.approx(80.0)
+    assert message.dropped_scan_count == 3
+    assert message.planner_queue_depth == 1
+    with pytest.raises(TypeError):
+        convert_evidence(result)
 ```
 
 - [ ] **Step 2: Run RED**
@@ -970,9 +1075,9 @@ Expected: FAIL because the full-method node wiring, exact output profiles, and c
 
 Instantiate only `VdaRhpPlannerCore` in the new full-method node and require `method_variant=vda_rhp_full`; do not add a second adapter path for `Rhp2025BaselineCore` or modify the frozen Plan-02 baseline executable. Shared message/profile conversion rejects any identity other than the two approved values. Import and use the Task-3 estimator and its already-hashed calibration without creating another estimator type or calibration file. Reject a missing, stale, zero-sample, or hash-mismatched delay calibration. Require the LaserScan header stamp to remain the original MID360/simulator acquisition stamp through ground segmentation and PointCloud conversion; reject zero/future stamps.
 
-Before calling `VdaRhpPlannerCore.plan`, compute a conservative prediction as the maximum of rolling measured E2E P95 and `current scan age + allocated tier P99 + tracker P95 + calibrated command/actuator P95`; pass it through the required `predicted_e2e_delay_s` argument. Immediately before tracking, set `tracking_delay_s` to the maximum of that measured-derived prediction and `actual elapsed acquisition-to-tracker time + calibrated command/actuator P95`, construct `ActuationStateInput` from the current interpolated `VehicleState` (including measured odom yaw rate), measured acceleration, and current bounded command, then call `track_full_method` exactly once. That ROS-free adapter invokes `predict_actuation_state` exactly once and passes `ActuationStatePrediction.predicted_state` into the unchanged `PaperLtvTracker.track(state, reference, now_s)` signature. The baseline node never executes this path. After tracking, observe actual components. Immediately before publication, recompute the visibility envelope using actual elapsed time to that point plus calibrated command/actuator terms and pass the tighter cap into the supervisor. Add counters/tests that fail if a full-method frame plans, tracks, or publishes without consuming the valid delay and typed actuation prediction.
+Before calling `VdaRhpPlannerCore.plan`, compute a conservative prediction as the maximum of rolling measured E2E P95 and `current scan age + allocated tier P99 + tracker P95 + calibrated command/actuator P95`; pass it through the required `predicted_e2e_delay_s` argument. At the monotonic tracker-invocation time, select the newest valid odom state or interpolate it exactly to that invocation time without extrapolation; reject a missing bracket, mixed clock, future stamp, or other inability to align the state. Set `acquisition_to_state_s` to the actual acquisition-to-tracker-invocation duration on that same monotonic clock. Set full `tracking_e2e_delay_s` to `max(measured-derived pre-frame prediction, acquisition_to_state_s + calibrated command-transport/actuator P95)`, require `0 <= acquisition_to_state_s <= tracking_e2e_delay_s`, and pass both durations with the aligned `VehicleState` (including measured odom yaw rate), measured acceleration, and strictly validated canonical-bounds command into `ActuationStateInput`. Call `track_full_method` exactly once. Its ROS-free predictor consumes only `tracking_e2e_delay_s - acquisition_to_state_s`, so acquisition-to-state time is not counted twice, and passes the predicted state into the unchanged `PaperLtvTracker.track(state, reference, now_s)` signature. The baseline node never executes this path. After tracking, observe actual components. Immediately before publication, recompute the visibility envelope using actual elapsed time to that point plus calibrated command/actuator terms and pass the tighter cap into the supervisor. Add counters/tests that fail if a full-method frame plans, tracks, or publishes without consuming the valid delay and typed actuation prediction.
 
-After tracking, create one immutable replacement of `result.profiling` with measured tracking and total timing. `message_conversions.py` consumes only that final `PlannerResult`: it maps `result.profiling.reference_qp_status` to `PlannerDebug.reference_qp_status` and every same-named timing/allocation/completion field to `PlannerProfiling`. No tuple return, mutable profiling dictionary, callback accumulator, or other evidence side channel is allowed. Publish acquisition-to-receipt sensor-pipeline age, optional instrumented ground-segmentation/conversion/transport breakdown, corridor/planning/tracking time, QP solve/polish time, speed-profile time, allocated/completed polish iterations and forward/backward passes, predicted and observed delay, calibrated command/actuator components, frame deadline, highest completed tier, deadline miss, and superseded input counts every frame. Clear history and committed state on ROS clock rollback. Do not publish discrete-search-count telemetry.
+After tracking, create one immutable replacement of `result.profiling` with measured tracking and total timing, then construct one canonical Plan-01 `PlannerEvidenceFrame` around that final result. Populate every typed adapter-owned field: acquisition/odom stamps and ages; predicted and selected full E2E delay; acquisition-to-state and propagated remaining delay; optional instrumented ground-segmentation/conversion/transport breakdown; calibrated command-transport/actuator components; frame deadline and miss; dropped/invalid scan/odom counts; queue depth; utility and the three pressure values. `message_conversions.py` consumes only this envelope: it maps `frame.final_result.profiling.reference_qp_status` to `PlannerDebug.reference_qp_status`, every same-named core timing/allocation/completion field (including `allocated_corridor_history_ms`) from the embedded profile, and every same-named adapter field from the envelope to ROS `PlannerProfiling`. No bare `PlannerResult`, tuple return, loose dictionary, mutable callback accumulator, reconstructed planner metric, or other evidence side channel is allowed. Publish the complete typed evidence every frame. Clear history and committed state on ROS clock rollback. Do not publish discrete-search-count telemetry.
 
 `vda_rhp_full.yaml` must contain C1 defaults from Task 1, `beta=0.70`, the immutable `vehicle.yaml` reference, the Task-3 delay-calibration path and hash, full OSQP tracker backend, scan timeout `0.25 s`, odom timeout `0.25 s`, and output `/drive_vda_shadow`.
 
