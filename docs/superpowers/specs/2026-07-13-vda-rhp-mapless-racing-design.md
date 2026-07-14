@@ -102,7 +102,7 @@ Anytime feasible SQP、提前终止 MPC 和高效最短时间运动基元已有�
 
 VDA-RHP 的区别必须是：
 
-> 使用可信可见域、制动需求、消息年龄和实际计算延迟，在线决定计算预算应投入到走廊延长、轨迹候选扩展还是速度剖面细化。
+> 使用可信可见域、制动需求、消息年龄和实际计算延迟，在线决定计算预算应投入到当前帧走廊验证、bounded normal-offset QP solve、可选 OSQP polish/重采样，还是完整的前后向速度剖面 pass。
 
 ## Definitions
 
@@ -242,6 +242,8 @@ hardware speed limit
 
 端到端延迟增加时，可见域速度上限必须自动降低；不得仅提高 timeout 掩盖队列积压。
 
+C2 还拥有唯一的 ROS-free actuation-time state prediction primitive。它以 canonical `VehicleState`、实测加速度/odom yaw rate、当前有界命令和由校准/滚动实测得到的 `tau_e2e` 为 typed input，在车辆加速度、转向角和转向速率约束内传播 `(x,y,psi,v,delta)`，并把 typed predicted state 交给 full-method tracker。2025 baseline 的 `PaperLtvTracker.track(state, reference, now_s)` 签名和当前状态输入保持不变；baseline 不导入、不调用该 primitive。
+
 ### C3: Deadline-Aware Compute Allocation
 
 C3 是次序贡献；它必须在冻结 2025 功能基线与单独 C2 门均通过后实施，以避免将速度耦合收益和计算分配收益混在同一次实验中。
@@ -339,16 +341,17 @@ Responsibilities:
 
 The core must be independent from ROS messages for unit and offline replay testing.
 
-### `DelayAwareTracker`
+### `ActuationTimeStatePredictor` and Full-Method Tracker Wiring
 
 Responsibilities:
 
-- predict vehicle state to expected actuation time using short-term odom and current command;
-- track the committed path at a higher frequency than geometric replanning;
+- consume only measured-derived finite E2E delay, current typed state, short-term odom rates and current bounded command;
+- propagate a typed actuation-time state in a ROS-free primitive under the canonical vehicle limits;
+- pass that predicted state only from the full-method adapter into the otherwise unchanged paper-shaped tracker;
 - enforce steering angle, steering rate and acceleration limits;
-- expose tracking error and solver timing.
+- embed tracking error and solver timing in the canonical typed planner/profiling result before ROS conversion.
 
-MPC is the target tracker because the 2025 baseline uses MPC. A simpler geometric tracker may exist only as a baseline or degraded fallback.
+The 2025 baseline continues to call the frozen paper-shaped tracker with current state and no delay argument. A simpler geometric tracker may exist only as a baseline or degraded fallback.
 
 ### `ReactiveSafetySupervisor`
 
@@ -487,6 +490,8 @@ vehicle_contract.py                   sole canonical core geometry/dynamics type
 temporal_corridor.py                  scan/odom fusion and trusted horizon
 vda_rhp_core.py                       pure planning core
 visibility_speed_envelope.py          delay/braking/curvature speed limits
+actuation_state_prediction.py         C2-only ROS-free measured-delay state propagation
+full_method_tracking.py               C2-only typed predictor-to-tracker adapter
 deadline_allocator.py                 compute-budget policy
 delay_estimator.py                    proposed-method C2 delay measurement/prediction
 paper_ltv_tracker.py                  baseline-shaped persistent OSQP tracking

@@ -527,6 +527,7 @@ import pytest
 
 from vda_rhp_core.models import (
     BoundarySample,
+    PlannerProfiling,
     PlannerResult,
     Point2D,
     TemporalCorridor,
@@ -556,7 +557,9 @@ def test_aggregate_models_reject_nonfinite_or_impossible_reference_state():
     with pytest.raises(ValueError, match="finite"):
         Trajectory((), math.nan, 0.0, 1.0, "base_link")
     with pytest.raises(ValueError, match="finite"):
-        VehicleState(math.nan, 0.0, 0.0)
+        VehicleState(x_m=0.0, y_m=0.0, yaw_rad=0.0,
+                     speed_mps=math.nan, steering_rad=0.0,
+                     yaw_rate_radps=0.0)
     with pytest.raises(ValueError, match="reference"):
         PlannerResult(
             trajectory=None,
@@ -571,9 +574,41 @@ def test_aggregate_models_reject_nonfinite_or_impossible_reference_state():
             reference_qp_feasible=False,
             reference_valid=True,
             highest_completed_tier=0,
-            qp_polish_iterations_completed=0,
-            speed_profile_passes_completed=1,
+            profiling=PlannerProfiling(
+                reference_qp_status="failed",
+                corridor_ms=1.0,
+                qp_solve_ms=1.0,
+                qp_polish_ms=0.0,
+                speed_profile_ms=1.0,
+                tier0_ms=0.0,
+                tier1_ms=0.0,
+                tier2_ms=1.0,
+                tier3_ms=0.0,
+                tier4_ms=1.0,
+                planning_ms=3.0,
+                tracking_ms=1.0,
+                total_ms=4.0,
+                allocated_qp_polish_iterations=0,
+                qp_polish_iterations_completed=0,
+                allocated_speed_profile_passes=1,
+                speed_profile_passes_completed=1,
+            ),
             predicted_e2e_delay_consumed=False,
+        )
+
+
+def test_profiling_is_typed_complete_and_allocation_consistent():
+    with pytest.raises(ValueError, match="completed.*allocated"):
+        PlannerProfiling(
+            reference_qp_status="solved",
+            corridor_ms=1.0, qp_solve_ms=2.0, qp_polish_ms=1.0,
+            speed_profile_ms=1.0, tier0_ms=0.1, tier1_ms=0.2,
+            tier2_ms=2.0, tier3_ms=1.0, tier4_ms=1.0,
+            planning_ms=5.0, tracking_ms=1.0, total_ms=6.0,
+            allocated_qp_polish_iterations=1,
+            qp_polish_iterations_completed=2,
+            allocated_speed_profile_passes=1,
+            speed_profile_passes_completed=2,
         )
 ```
 
@@ -672,9 +707,33 @@ class Trajectory:
 
 @dataclass(frozen=True)
 class VehicleState:
+    x_m: float
+    y_m: float
+    yaw_rad: float
     speed_mps: float
     steering_rad: float
     yaw_rate_radps: float
+
+
+@dataclass(frozen=True)
+class PlannerProfiling:
+    reference_qp_status: str
+    corridor_ms: float
+    qp_solve_ms: float
+    qp_polish_ms: float
+    speed_profile_ms: float
+    tier0_ms: float
+    tier1_ms: float
+    tier2_ms: float
+    tier3_ms: float
+    tier4_ms: float
+    planning_ms: float
+    tracking_ms: float
+    total_ms: float
+    allocated_qp_polish_iterations: int
+    qp_polish_iterations_completed: int
+    allocated_speed_profile_passes: int
+    speed_profile_passes_completed: int
 
 
 @dataclass(frozen=True)
@@ -691,8 +750,7 @@ class PlannerResult:
     reference_qp_feasible: bool
     reference_valid: bool
     highest_completed_tier: int
-    qp_polish_iterations_completed: int
-    speed_profile_passes_completed: int
+    profiling: PlannerProfiling
     predicted_e2e_delay_consumed: bool
 ```
 
@@ -700,7 +758,7 @@ Import `math`, export all model names in the core `__init__.py`, and declare onl
 
 Create the empty ROS adapter package with dependencies on `rclpy`, `vda_rhp_core`, `vda_rhp_msgs`, `ackermann_msgs`, `nav_msgs`, and `sensor_msgs`. Install `config/vehicle.yaml` through `setup.py`. Register no planner executable until Plan 02.
 
-Add `__post_init__` validation to every aggregate model: finite/non-negative horizon, clearance, cost, reference stamp, and speed; finite signed steering and yaw rate; non-empty trajectory frame; paired left/right lengths; strictly increasing matching station values; non-negative history/tier/polish/pass counts; and consistent result state. Require `success == reference_valid`, require a trajectory on success, require a feasible QP when an attempted QP produced a valid reference, restrict `method_variant` to `rhp_2025_functional` or `vda_rhp_full`, require a non-empty backend/regeneration reason/commit ID on success, and require `predicted_e2e_delay_consumed=false` for the baseline variant. Add `test_package_boundary.py` to assert the Phase-1 adapter package has no console script and that the dependency direction is `vda_rhp_planner -> vda_rhp_core`, never the reverse.
+Add `__post_init__` validation to every aggregate model: finite/non-negative horizon, clearance, cost, reference stamp, speed, and every timing; finite signed pose, steering, and yaw rate; non-empty trajectory frame and QP status; paired left/right lengths; strictly increasing matching station values; non-negative history/tier/polish/pass counts; completed work never exceeding allocated work; and consistent result state. Require `success == reference_valid`, require a trajectory on success, require a feasible QP when an attempted QP produced a valid reference, restrict `method_variant` to `rhp_2025_functional` or `vda_rhp_full`, require a non-empty backend/regeneration reason/commit ID on success, and require `predicted_e2e_delay_consumed=false` for the baseline variant. `PlannerResult.profiling` is the sole ROS-free profiling path. Planner cores return it with their owned stage timings; after tracking, an adapter may only create an immutable `dataclasses.replace(result, profiling=replace(...))` copy to add measured `tracking_ms` and final `total_ms`. Adapters then copy `profiling.reference_qp_status` to `PlannerDebug.reference_qp_status`, and every same-named timing/allocation/completion field to `vda_rhp_msgs/PlannerProfiling`; they may not reconstruct planner values from callback timers or an unspecified side channel. Add `test_package_boundary.py` to assert the Phase-1 adapter package has no console script and that the dependency direction is `vda_rhp_planner -> vda_rhp_core`, never the reverse.
 
 Freeze this initial simulation vehicle contract in `vehicle.yaml` and require a `source` and `validation_status` alongside each group:
 
@@ -1016,7 +1074,7 @@ Define immutable `ProcessSpec(name, role, argv, environment, startup_timeout_s, 
 7. start recording before relay, stop immediately on collision, and finalize the recorder with `SIGINT`;
 8. write every lifecycle transition to `events.jsonl`.
 
-Register `vda_rhp_run_case = vda_rhp_benchmark.case_runner:main` in `setup.py`, install the `config` directory, and declare dependencies on `rclpy`, `vda_rhp_msgs`, `ackermann_msgs`, `nav_msgs`, and `sensor_msgs`. Do not declare or require `rosbag2_py`; Task 6 supports it opportunistically and provides the strict SQLite3/CDR path used by the current environment.
+Register `vda_rhp_run_case = vda_rhp_benchmark.case_runner:main` in `setup.py`, install the `config` directory, and declare package runtime dependencies on `rclpy`, `vda_rhp_core`, `vda_rhp_msgs`, `rosidl_runtime_py`, `ackermann_msgs`, `nav_msgs`, and `sensor_msgs`. In `package.xml`, require exact `<exec_depend>vda_rhp_core</exec_depend>` and `<exec_depend>rosidl_runtime_py</exec_depend>` entries; the first supplies the canonical vehicle/evidence types and the second resolves message classes for strict CDR deserialization. Do not declare or require `rosbag2_py`; Task 6 supports it opportunistically and provides the strict SQLite3/CDR path used by the current environment.
 
 Register `vda_rhp_run_campaign = vda_rhp_benchmark.campaign_runner:main`. It expands a pre-registered track/method/seed matrix into immutable CaseManifests, delegates each to `CaseRunner`, retains launch/collision/DNF failures in the result table, and refuses replacement or deletion of a registered row.
 
@@ -1160,6 +1218,7 @@ git commit -m "feat: add isolated VDA-RHP experiment runner"
 **Interfaces:**
 - `vda_rhp_core.vehicle_contract.load_vehicle_contract(path) -> VehicleContract` resolves the one geometry/dynamics source used by the runner, simulator, planner, TF, scan origin, and independent clearance evaluator. Bridge, planner, and benchmark import this exact core type; no adapter defines a second vehicle-contract dataclass.
 - `VehicleContract` fixes `length_m=0.50`, `width_m=0.29`, `lf_m=0.125`, `lr_m=0.125`, and `lidar_dist_m=laser_x_offset_m=0.12`, plus the unchanged F110 dynamics recorded in Task 3.
+- The resolved type exposes finite read-only `wheelbase_m`, `maximum_angle_rad`, `maximum_steering_rate_radps`, `maximum_acceleration_mps2`, `conservative_brake_deceleration_mps2`, and `hardware_speed_limit_mps` properties from the same `vehicle.yaml`; later C2 code imports these properties rather than reopening YAML or duplicating limits.
 - `validate_controller_graph(process_roles, node_infos) -> GraphVerdict` checks every controller and relay node, not only the planner node.
 - `read_bag(path, required_topics) -> BagEvidence` rejects missing metadata, counts, or duration.
 - `compute_case_metrics(samples) -> CaseMetrics` uses simulator time for progress and steady wall time for deadlines.
@@ -1248,6 +1307,16 @@ def test_vehicle_contract_rejects_any_geometry_or_lidar_mismatch():
         )
 
 
+# Add to vda_rhp_planner/test/test_package_boundary.py; its ROOT is the
+# workspace root resolved from Path(__file__).resolve().parents[4].
+def test_benchmark_declares_core_and_cdr_runtime_dependencies_only():
+    package_xml = (ROOT / "src/slash_sim/vda_rhp_benchmark/package.xml").read_text(
+        encoding="utf-8")
+    assert "<exec_depend>vda_rhp_core</exec_depend>" in package_xml
+    assert "<exec_depend>rosidl_runtime_py</exec_depend>" in package_xml
+    assert "rosbag2_py" not in package_xml
+
+
 def test_method_topic_profiles_are_exact_and_output_only():
     baseline = (
         "/vda_rhp/planner_debug",
@@ -1288,7 +1357,7 @@ Inspect every node launched under a `controller` or `relay` ProcessSpec. Allow c
 
 `read_bag` first parses `metadata.yaml` and requires `storage_identifier: sqlite3`, non-empty `relative_file_paths`, positive message counts, topic names/types, starting time, and duration. Every named DB must exist, be non-empty, and contain valid `topics(id,name,type,serialization_format,offered_qos_profiles)` and `messages(id,topic_id,timestamp,data)` tables. Cross-check per-topic and total counts, topic types, first/last timestamp, and duration across all split DBs; reject duplicate topic IDs with conflicting schemas, undeclared topics, missing required topics, malformed rows, and metadata/SQL disagreement.
 
-When `rosbag2_py` imports, its `SequentialReader` may supply records, but the same metadata/SQLite invariants remain mandatory. Otherwise query SQLite3 directly, resolve each ROS type with `rosidl_runtime_py.utilities.get_message`, and deserialize every required-topic CDR blob with `rclpy.serialization.deserialize_message`. Neither backend may return opaque bytes as valid evidence. Do not add `rosbag2_py` to `package.xml`, `setup.py`, a requirements lock, or a preflight install command.
+When `rosbag2_py` imports, its `SequentialReader` may supply records, but the same metadata/SQLite invariants remain mandatory. Otherwise query SQLite3 directly, resolve each ROS type with `rosidl_runtime_py.utilities.get_message`, and deserialize every required-topic CDR blob with `rclpy.serialization.deserialize_message`. Neither backend may return opaque bytes as valid evidence. `vda_rhp_benchmark/package.xml` must keep `vda_rhp_core` and `rosidl_runtime_py` as explicit runtime dependencies. Do not add `rosbag2_py` to `package.xml`, `setup.py`, a requirements lock, or a preflight install command.
 
 Wire `CaseRunner` to create the recorder command with the installed `rosbag_qos.yaml` path and the fully resolved method-specific topics before the recorder starts. `test_case_runner.py` must assert the exact `--qos-profile-overrides-path` argument, output directory, topic order, SIGINT finalization, and analysis only after recorder exit. `test_manifest.py` must reject an absent vehicle-contract path or a contract hash mismatch.
 
@@ -1357,6 +1426,9 @@ git commit -m "feat: add auditable VDA-RHP benchmark gates"
 - Create: `src/slash_sim/vda_rhp_benchmark/test/test_two_stage_local_map.py`
 - Create: `src/slash_sim/vda_rhp_benchmark/test/test_baseline_upstream_boundary.py`
 - Modify: `src/slash_sim/vda_rhp_benchmark/setup.py`
+- Modify: `docs/research/vda_rhp/upstream_sources.yaml`
+- Modify: `docs/research/vda_rhp/THIRD_PARTY_NOTICES.md`
+- Modify: `src/slash_navigation/vda_rhp_core/test/test_upstream_sources.py`
 
 **Interfaces:**
 - `FollowTheGap.plan(scan, speed_mps) -> BaselineCommand` and `DisparityExtender.plan(scan, speed_mps) -> BaselineCommand` return only a bounded command result.
@@ -1364,6 +1436,7 @@ git commit -m "feat: add auditable VDA-RHP benchmark gates"
 - Method IDs are `follow_the_gap_2012`, `disparity_extender`, and `two_stage_local_map_2024_functional`.
 - Every ROS adapter subscribes only to common `/scan` and relative `/odom`, and publishes to its private shadow command topic.
 - Task 7 is self-contained and has no import, file, fixture, or behavior dependency on Plan 02.
+- The Task-7 commit atomically adds the FTG runtime files and their matching Apache-2.0 local-modification records to both `upstream_sources.yaml` and `THIRD_PARTY_NOTICES.md`, including exact local path, ISO date, and nature of modification.
 
 - [ ] **Step 1: Write RED behavior and graph tests**
 
@@ -1398,6 +1471,35 @@ def test_follow_the_gap_fails_safe_for_upstream_edge_cases(scan, expect_stop):
     assert math.isfinite(command.target_angle_rad)
     if expect_stop:
         assert command.speed_mps == 0.0
+
+
+# Add this function to src/slash_navigation/vda_rhp_core/test/test_upstream_sources.py,
+# where _upstream_document and NOTICES are already defined.
+def test_ftg_apache_records_name_local_paths_date_and_modifications():
+    ledger = _upstream_document()
+    ftg = next(source for source in ledger["sources"]
+               if source["source_id"] == "F1TENTH_BENCHMARKS")
+    records = ftg["local_modifications"]
+    assert records == [
+        {
+            "notice_id": "BDEVAN5_FOLLOW_THE_GAP_PY",
+            "local_path": "src/slash_sim/vda_rhp_benchmark/vda_rhp_benchmark/baselines/follow_the_gap.py",
+            "modification_date": "2026-07-15",
+            "nature_of_modification": "Adapted finite scan sanitization, physical safety-bubble masking, largest contiguous safe-gap selection, and bounded steering/speed output; added no-gap, non-finite, and variable-beam fail-safe behavior.",
+        },
+        {
+            "notice_id": "BDEVAN5_FOLLOW_THE_GAP_PARAMS",
+            "local_path": "src/slash_sim/vda_rhp_benchmark/config/baseline_params.yaml",
+            "modification_date": "2026-07-15",
+            "nature_of_modification": "Mapped approved FTG parameter meanings into the canonical vehicle/safety contract and independently validated local bounds; copied no unchecked upstream value.",
+        },
+    ]
+    notices = NOTICES.read_text(encoding="utf-8")
+    for record in records:
+        assert record["notice_id"] in notices
+        assert record["local_path"] in notices
+        assert record["modification_date"] in notices
+        assert record["nature_of_modification"] in notices
 ```
 
 - [ ] **Step 2: Run RED**
@@ -1410,10 +1512,11 @@ python3 -m pytest \
   src/slash_sim/vda_rhp_benchmark/test/test_follow_the_gap.py \
   src/slash_sim/vda_rhp_benchmark/test/test_disparity_extender.py \
   src/slash_sim/vda_rhp_benchmark/test/test_two_stage_local_map.py \
-  src/slash_sim/vda_rhp_benchmark/test/test_baseline_upstream_boundary.py -q
+  src/slash_sim/vda_rhp_benchmark/test/test_baseline_upstream_boundary.py \
+  src/slash_navigation/vda_rhp_core/test/test_upstream_sources.py -q
 ```
 
-Expected: FAIL because the baseline modules do not exist.
+Expected: FAIL because the baseline modules and dated local Apache modification records do not exist.
 
 - [ ] **Step 3: Implement source-bounded functional baselines**
 
@@ -1441,6 +1544,8 @@ Disparity Extender:
 
 `follow_the_gap.py` and any adapted FTG configuration must carry the Apache-2.0 attribution, pin/hash, and prominent dated modification notice required by `THIRD_PARTY_NOTICES.md`. `scan_local_map.py` is a clean-room, scan-geometry-driven rewrite from an oracle-only file; do not copy it. The optimizer must be derived from the documented mathematical formulation, not `local_opt_min_curv.py` or any upstream TUM/LGPL implementation. `test_baseline_upstream_boundary.py` scans runtime files and fails on `trajectory_planning_helpers`, `quadprog`, `cvxpy`, `casadi`, `hpipm`, copied forbidden filenames, missing FTG notice IDs, or an undeclared source pin/hash.
 
+In the same Task-7 commit, append `local_modifications` records under `F1TENTH_BENCHMARKS` in `upstream_sources.yaml` for both `follow_the_gap.py` and `baseline_params.yaml`. Each record must contain the exact local path shown in the RED test, `modification_date: "2026-07-15"`, the matching Apache notice ID, and the exact `nature_of_modification` text asserted above. Add matching dated subsections to `THIRD_PARTY_NOTICES.md` containing the notice ID, local path, date, and identical nature text. The notice must say these are Apache-2.0-derived local adaptations and preserve the upstream pin/hash/license; a generic future-obligation paragraph does not satisfy this implemented-file record.
+
 Reuse the one `VehicleContract` and immutable safety gates. Put every source-backed and tuned parameter in `baseline_params.yaml` with `source_locator`, `upstream_source_id`, `upstream_commit`, and `evidence_status`; never hide a value in code. Unit-test open straight, single-side visibility, hairpin, narrow/no gap, non-finite values, and variable beam counts before closed-loop comparison.
 
 Register `vda_rhp_baseline = vda_rhp_benchmark.baseline_node:main` and reject unknown method IDs. Add graph-contract tests proving no baseline subscribes to map, global TF, ground truth, centerline, or racerline.
@@ -1450,8 +1555,14 @@ Register `vda_rhp_baseline = vda_rhp_benchmark.baseline_node:main` and reject un
 ```bash
 cd /home/jetson/slash_ws
 PYTHONPATH=src/slash_navigation/vda_rhp_core:src/slash_sim/vda_rhp_benchmark \
-python3 -m pytest src/slash_sim/vda_rhp_benchmark/test -q
-git add src/slash_sim/vda_rhp_benchmark
+python3 -m pytest \
+  src/slash_sim/vda_rhp_benchmark/test \
+  src/slash_navigation/vda_rhp_core/test/test_upstream_sources.py -q
+git add \
+  src/slash_sim/vda_rhp_benchmark \
+  src/slash_navigation/vda_rhp_core/test/test_upstream_sources.py \
+  docs/research/vda_rhp/upstream_sources.yaml \
+  docs/research/vda_rhp/THIRD_PARTY_NOTICES.md
 git commit -m "feat: add Phase-1 mapless comparison baselines"
 ```
 
