@@ -575,14 +575,16 @@ def _audit_clearance_geometry(metrics, vehicle_contract):
         or metrics.clearance_geometry is not geometry
     ):
         return ["clearance_geometry_mismatch"]
-    if not isinstance(vehicle_contract, VehicleContract):
+    if not _vehicle_contract_matches(
+        vehicle_contract, _canonical_vehicle_contract()
+    ):
         return []
-    expected_pairs = (
-        (geometry.vehicle_length_m, vehicle_contract.length_m),
-        (geometry.vehicle_width_m, vehicle_contract.width_m),
-        (geometry.laser_x_offset_m, vehicle_contract.lidar_dist_m),
-    )
     try:
+        expected_pairs = (
+            (geometry.vehicle_length_m, vehicle_contract.length_m),
+            (geometry.vehicle_width_m, vehicle_contract.width_m),
+            (geometry.laser_x_offset_m, vehicle_contract.lidar_dist_m),
+        )
         for observed, expected in expected_pairs:
             if (
                 isinstance(observed, bool)
@@ -596,7 +598,7 @@ def _audit_clearance_geometry(metrics, vehicle_contract):
                 )
             ):
                 return ["clearance_geometry_mismatch"]
-    except (TypeError, ValueError, OverflowError):
+    except (AttributeError, TypeError, ValueError, OverflowError):
         return ["clearance_geometry_mismatch"]
     return []
 

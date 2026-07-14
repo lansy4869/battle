@@ -288,6 +288,36 @@ def test_vehicle_contract_audit_rechecks_axle_sum_invariant():
     assert "vehicle_contract_mismatch" in verdict.failed_gates
 
 
+def test_incomplete_typed_vehicle_contract_fails_closed():
+    incomplete = object.__new__(VehicleContract)
+
+    verdict = evaluate_case(
+        replace(complete_evidence(), vehicle_contract=incomplete),
+        foundation_gates(),
+    )
+
+    assert not verdict.passed
+    assert "vehicle_contract_mismatch" in verdict.failed_gates
+
+
+def test_incomplete_typed_clearance_geometry_fails_closed():
+    incomplete_geometry = object.__new__(ClearanceGeometry)
+    incomplete_measurement = object.__new__(ClearanceMeasurement)
+    object.__setattr__(incomplete_measurement, "clearance_m", 0.55)
+    object.__setattr__(
+        incomplete_measurement, "geometry", incomplete_geometry
+    )
+    metrics = replace(
+        compute_case_metrics(metric_samples()),
+        minimum_clearance_measurement=incomplete_measurement,
+    )
+
+    verdict = evaluate_case(complete_evidence(metrics), foundation_gates())
+
+    assert not verdict.passed
+    assert "clearance_geometry_mismatch" in verdict.failed_gates
+
+
 def test_complete_typed_evidence_passes_all_explicit_thresholds():
     verdict = evaluate_case(complete_evidence(), foundation_gates())
 
