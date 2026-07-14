@@ -44,8 +44,12 @@ _OPTIONAL_FIELDS = (
     "lap_count",
     "speed_mps",
 )
+_CLEARANCE_MEASUREMENT_FIELDS = {
+    "independent_map_clearance_m",
+    "independent_scan_clearance_m",
+}
 _SERIES_FIELDS = {"sim_time_s", "wall_elapsed_s", *_OPTIONAL_FIELDS}
-_ALL_FIELDS = _SERIES_FIELDS | {"clearance_geometry"}
+_ALL_FIELDS = _SERIES_FIELDS
 
 
 def _numeric_series(name, value):
@@ -160,6 +164,63 @@ class ClearanceGeometry:
         return cls(**dict(value))
 
 
+def _clearance_geometry_matches(first, second):
+    if (
+        type(first) is not ClearanceGeometry
+        or type(second) is not ClearanceGeometry
+    ):
+        return False
+    return all(
+        math.isclose(observed, expected, rel_tol=0.0, abs_tol=1.0e-12)
+        for observed, expected in (
+            (first.vehicle_length_m, second.vehicle_length_m),
+            (first.vehicle_width_m, second.vehicle_width_m),
+            (first.laser_x_offset_m, second.laser_x_offset_m),
+        )
+    )
+
+
+@dataclass(frozen=True)
+class ClearanceMeasurement:
+    """One clearance scalar inseparably bound to evaluated geometry."""
+
+    clearance_m: float
+    geometry: ClearanceGeometry
+
+    def __post_init__(self):
+        if isinstance(self.clearance_m, bool) or not isinstance(
+            self.clearance_m, (int, float)
+        ):
+            raise TypeError("clearance_m must be numeric")
+        clearance = float(self.clearance_m)
+        if math.isnan(clearance) or clearance < 0.0:
+            raise ValueError("clearance_m must be non-negative and not NaN")
+        if type(self.geometry) is not ClearanceGeometry:
+            raise TypeError("geometry must be a ClearanceGeometry")
+        object.__setattr__(self, "clearance_m", clearance)
+
+
+def _clearance_measurement_series(name, value):
+    if isinstance(value, (str, bytes)) or not hasattr(value, "__iter__"):
+        raise TypeError("{} must be a clearance measurement series".format(name))
+    normalized = tuple(value)
+    if not normalized:
+        raise ValueError("{} must not be empty".format(name))
+    if any(type(item) is not ClearanceMeasurement for item in normalized):
+        raise TypeError(
+            "{} must contain bound ClearanceMeasurement values".format(name)
+        )
+    if any(not math.isfinite(item.clearance_m) for item in normalized):
+        raise ValueError("{} must contain finite measurements".format(name))
+    reference = normalized[0].geometry
+    if any(
+        not _clearance_geometry_matches(item.geometry, reference)
+        for item in normalized[1:]
+    ):
+        raise ValueError("{} measurements use inconsistent geometry".format(name))
+    return normalized
+
+
 @dataclass(frozen=True)
 class MetricSamples:
     sim_time_s: tuple
@@ -209,6 +270,10 @@ class MetricSamples:
         for name in ("sim_time_s", "wall_elapsed_s") + _OPTIONAL_FIELDS:
             if name not in samples or samples[name] is None:
                 normalized[name] = None
+            elif name in _CLEARANCE_MEASUREMENT_FIELDS:
+                normalized[name] = _clearance_measurement_series(
+                    name, samples[name]
+                )
             elif name in _BOOLEAN_FIELDS:
                 normalized[name] = _boolean_series(name, samples[name])
             elif name in _INTEGER_FIELDS:
@@ -260,8 +325,6 @@ class MetricSamples:
             raise ValueError("candidate_feasible cannot exceed candidate_total")
 
         for name in (
-            "independent_map_clearance_m",
-            "independent_scan_clearance_m",
             "planner_reported_clearance_m",
             "planner_elapsed_s",
             "planner_deadline_s",
@@ -274,22 +337,18 @@ class MetricSamples:
         if deadline is not None and any(value <= 0.0 for value in deadline):
             raise ValueError("planner_deadline_s must contain positive values")
 
-        geometry_value = samples.get("clearance_geometry")
-        geometry = (
-            None
-            if geometry_value is None
-            else ClearanceGeometry.from_value(geometry_value)
+        clearance_series = tuple(
+            normalized[name]
+            for name in sorted(_CLEARANCE_MEASUREMENT_FIELDS)
+            if normalized[name] is not None
         )
-        has_independent_clearance = any(
-            normalized[name] is not None
-            for name in (
-                "independent_map_clearance_m",
-                "independent_scan_clearance_m",
-            )
-        )
-        if has_independent_clearance and geometry is None:
+        geometry = clearance_series[0][0].geometry if clearance_series else None
+        if any(
+            not _clearance_geometry_matches(series[0].geometry, geometry)
+            for series in clearance_series[1:]
+        ):
             raise ValueError(
-                "independent clearance requires clearance geometry provenance"
+                "independent clearance sources use inconsistent geometry"
             )
         normalized["clearance_geometry"] = geometry
 
@@ -413,7 +472,7 @@ def compute_case_metrics(samples):
         and normalized.independent_scan_clearance_m is not None
     ):
         independent_clearance = tuple(
-            min(map_clearance, scan_clearance)
+            min(map_clearance.clearance_m, scan_clearance.clearance_m)
             for map_clearance, scan_clearance in zip(
                 normalized.independent_map_clearance_m,
                 normalized.independent_scan_clearance_m,
@@ -535,6 +594,7 @@ def compute_case_metrics(samples):
 __all__ = (
     "CaseMetrics",
     "ClearanceGeometry",
+    "ClearanceMeasurement",
     "MetricSamples",
     "compute_case_metrics",
 )

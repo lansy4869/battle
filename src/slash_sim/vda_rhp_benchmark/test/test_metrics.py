@@ -3,7 +3,23 @@ import math
 
 import pytest
 
-from vda_rhp_benchmark.metrics import MetricSamples, compute_case_metrics
+from vda_rhp_benchmark.metrics import (
+    ClearanceGeometry,
+    ClearanceMeasurement,
+    MetricSamples,
+    compute_case_metrics,
+)
+
+
+CANONICAL_CLEARANCE_GEOMETRY = ClearanceGeometry(
+    vehicle_length_m=0.50,
+    vehicle_width_m=0.29,
+    laser_x_offset_m=0.12,
+)
+
+
+def clearance_measurements(values, geometry=CANONICAL_CLEARANCE_GEOMETRY):
+    return [ClearanceMeasurement(value, geometry) for value in values]
 
 
 def complete_samples():
@@ -20,13 +36,12 @@ def complete_samples():
         "committed_valid": [True, True, True, False],
         "fallback": [False, False, True, False],
         "emergency_brake": [False, False, False, True],
-        "independent_map_clearance_m": [0.8, 0.7, 0.6, 0.5],
-        "independent_scan_clearance_m": [0.9, 0.4, 0.7, 0.6],
-        "clearance_geometry": {
-            "vehicle_length_m": 0.50,
-            "vehicle_width_m": 0.29,
-            "laser_x_offset_m": 0.12,
-        },
+        "independent_map_clearance_m": clearance_measurements(
+            [0.8, 0.7, 0.6, 0.5]
+        ),
+        "independent_scan_clearance_m": clearance_measurements(
+            [0.9, 0.4, 0.7, 0.6]
+        ),
         "planner_reported_clearance_m": [5.0, 5.0, 5.0, 5.0],
         "curvature_1pm": [-2.0, 1.0, 3.0, -4.0],
         "curvature_rate_1pm2": [0.0, -5.0, 2.0, 1.0],
@@ -196,8 +211,12 @@ def test_candidate_counts_validate_pairs_bounds_and_zero_denominator():
 
 def test_clearance_uses_independent_minimum_and_not_planner_self_report():
     samples = complete_samples()
-    samples["independent_map_clearance_m"] = [0.8, 0.8, 0.8, 0.8]
-    samples["independent_scan_clearance_m"] = [0.42, 0.7, 0.6, 0.5]
+    samples["independent_map_clearance_m"] = clearance_measurements(
+        [0.8, 0.8, 0.8, 0.8]
+    )
+    samples["independent_scan_clearance_m"] = clearance_measurements(
+        [0.42, 0.7, 0.6, 0.5]
+    )
     samples["planner_reported_clearance_m"] = [100.0] * 4
 
     metrics = compute_case_metrics(samples)
@@ -218,9 +237,30 @@ def test_clearance_requires_both_independent_sources():
 
 def test_independent_clearance_requires_immutable_geometry_provenance():
     samples = complete_samples()
-    samples.pop("clearance_geometry", None)
+    samples["independent_scan_clearance_m"] = clearance_measurements(
+        [0.9, 0.4, 0.7, 0.6],
+        geometry=ClearanceGeometry(
+            vehicle_length_m=0.10,
+            vehicle_width_m=0.10,
+            laser_x_offset_m=0.12,
+        ),
+    )
 
-    with pytest.raises(ValueError, match="clearance.*geometry"):
+    with pytest.raises(ValueError, match="clearance.*geometry|inconsistent"):
+        compute_case_metrics(samples)
+
+
+def test_independent_clearance_rejects_bare_scalars_and_detached_geometry():
+    samples = complete_samples()
+    samples["independent_map_clearance_m"] = [0.8, 0.7, 0.6, 0.5]
+    samples["independent_scan_clearance_m"] = [0.9, 0.4, 0.7, 0.6]
+    samples["clearance_geometry"] = {
+        "vehicle_length_m": 0.50,
+        "vehicle_width_m": 0.29,
+        "laser_x_offset_m": 0.12,
+    }
+
+    with pytest.raises((TypeError, ValueError), match="measurement|unknown"):
         compute_case_metrics(samples)
 
 

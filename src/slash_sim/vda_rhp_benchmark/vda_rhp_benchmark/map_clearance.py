@@ -8,7 +8,7 @@ from typing import Any, Iterable, Optional, Tuple
 import numpy as np
 from scipy.ndimage import distance_transform_edt, map_coordinates
 
-from .metrics import ClearanceGeometry
+from .metrics import ClearanceGeometry, ClearanceMeasurement
 
 
 def _finite_number(value: Any, field_name: str) -> float:
@@ -53,12 +53,14 @@ class MapClearanceEvaluator:
     origin_y_m: float
     vehicle_length_m: float
     vehicle_width_m: float
+    laser_x_offset_m: float
     local_footprint_samples: Tuple[Tuple[float, float], ...] = field(
         init=False, repr=False
     )
     distance_field_m: np.ndarray = field(init=False, repr=False)
     unknown_mask: np.ndarray = field(init=False, repr=False)
     unknown_cell_count: int = field(init=False)
+    geometry: ClearanceGeometry = field(init=False)
 
     def __post_init__(self) -> None:
         resolution = _positive_number(self.resolution_m, "resolution_m")
@@ -66,6 +68,9 @@ class MapClearanceEvaluator:
         origin_y = _finite_number(self.origin_y_m, "origin_y_m")
         length = _positive_number(self.vehicle_length_m, "vehicle_length_m")
         width = _positive_number(self.vehicle_width_m, "vehicle_width_m")
+        laser_x_offset = _finite_number(
+            self.laser_x_offset_m, "laser_x_offset_m"
+        )
         occupied, unknown = _normalize_occupied_mask(self.occupied_mask)
         samples = _rectangle_samples(length, width, resolution)
 
@@ -91,6 +96,16 @@ class MapClearanceEvaluator:
         object.__setattr__(self, "origin_y_m", origin_y)
         object.__setattr__(self, "vehicle_length_m", length)
         object.__setattr__(self, "vehicle_width_m", width)
+        object.__setattr__(self, "laser_x_offset_m", laser_x_offset)
+        object.__setattr__(
+            self,
+            "geometry",
+            ClearanceGeometry(
+                vehicle_length_m=length,
+                vehicle_width_m=width,
+                laser_x_offset_m=laser_x_offset,
+            ),
+        )
         object.__setattr__(self, "local_footprint_samples", samples)
         object.__setattr__(self, "distance_field_m", distance_field)
         object.__setattr__(self, "unknown_mask", unknown)
@@ -98,8 +113,8 @@ class MapClearanceEvaluator:
             self, "unknown_cell_count", int(np.count_nonzero(unknown))
         )
 
-    def footprint_clearance(self, pose: Pose2D) -> float:
-        """Return minimum map-obstacle distance over the transformed body."""
+    def footprint_clearance(self, pose: Pose2D) -> ClearanceMeasurement:
+        """Return map clearance bound to the evaluator's exact geometry."""
 
         if not isinstance(pose, Pose2D):
             raise TypeError("pose must be a Pose2D")
@@ -119,7 +134,7 @@ class MapClearanceEvaluator:
             or np.any(world_y < self.origin_y_m)
             or np.any(world_y >= maximum_y)
         ):
-            return 0.0
+            return ClearanceMeasurement(0.0, self.geometry)
 
         cell_columns = np.floor(
             (world_x - self.origin_x_m) / self.resolution_m
@@ -128,10 +143,10 @@ class MapClearanceEvaluator:
             (world_y - self.origin_y_m) / self.resolution_m
         ).astype(int)
         if np.any(self.occupied_mask[cell_rows, cell_columns]):
-            return 0.0
+            return ClearanceMeasurement(0.0, self.geometry)
 
         if not np.any(self.occupied_mask):
-            return float("inf")
+            return ClearanceMeasurement(float("inf"), self.geometry)
         # OccupancyGrid/YAML origins locate the outer corner of cell (0, 0),
         # whereas the EDT sample at array index zero is that cell's center.
         columns = (world_x - self.origin_x_m) / self.resolution_m - 0.5
@@ -143,15 +158,8 @@ class MapClearanceEvaluator:
             mode="nearest",
             prefilter=False,
         )
-        return float(np.min(clearances))
-
-    def clearance_geometry(self, laser_x_offset_m: float) -> ClearanceGeometry:
-        """Bind the body and LiDAR geometry used for clearance evidence."""
-
-        return ClearanceGeometry(
-            vehicle_length_m=self.vehicle_length_m,
-            vehicle_width_m=self.vehicle_width_m,
-            laser_x_offset_m=laser_x_offset_m,
+        return ClearanceMeasurement(
+            float(np.min(clearances)), self.geometry
         )
 
 
@@ -209,7 +217,7 @@ def scan_footprint_clearance(
     laser_x_offset_m: float,
     vehicle_length_m: float,
     vehicle_width_m: float,
-) -> Optional[float]:
+) -> Optional[ClearanceMeasurement]:
     """Return minimum finite scan-endpoint distance to the vehicle body.
 
     Endpoints are transformed from the laser frame to the vehicle frame using
@@ -229,10 +237,15 @@ def scan_footprint_clearance(
         angle_increment_rad, "angle_increment_rad"
     )
     laser_x_offset = _finite_number(laser_x_offset_m, "laser_x_offset_m")
-    half_length = _positive_number(
-        vehicle_length_m, "vehicle_length_m"
-    ) / 2.0
-    half_width = _positive_number(vehicle_width_m, "vehicle_width_m") / 2.0
+    vehicle_length = _positive_number(vehicle_length_m, "vehicle_length_m")
+    vehicle_width = _positive_number(vehicle_width_m, "vehicle_width_m")
+    geometry = ClearanceGeometry(
+        vehicle_length_m=vehicle_length,
+        vehicle_width_m=vehicle_width,
+        laser_x_offset_m=laser_x_offset,
+    )
+    half_length = vehicle_length / 2.0
+    half_width = vehicle_width / 2.0
     minimum = None
 
     for index, raw_range in enumerate(ranges):
@@ -253,11 +266,14 @@ def scan_footprint_clearance(
         clearance = math.hypot(outside_x, outside_y)
         minimum = clearance if minimum is None else min(minimum, clearance)
 
-    return minimum
+    if minimum is None:
+        return None
+    return ClearanceMeasurement(minimum, geometry)
 
 
 __all__ = [
     "ClearanceGeometry",
+    "ClearanceMeasurement",
     "MapClearanceEvaluator",
     "Pose2D",
     "scan_footprint_clearance",

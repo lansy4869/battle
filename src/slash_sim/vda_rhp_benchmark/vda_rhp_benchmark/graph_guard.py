@@ -13,6 +13,14 @@ _CONTROLLER_SUBSCRIPTIONS = frozenset(
 _FORBIDDEN_GLOBAL_SUBSCRIPTIONS = frozenset(
     {"/map", "/tf", "/tf_static", "/clock", "/drive"}
 )
+_OUTPUT_ONLY_EVIDENCE_TOPICS = frozenset(
+    {
+        "/vda_rhp/planner_debug",
+        "/vda_rhp/planner_profiling",
+        "/vda_rhp/committed_trajectory",
+        "/vda_rhp/temporal_corridor",
+    }
+)
 _FORBIDDEN_TOPIC_MARKERS = (
     "ground_truth",
     "centerline",
@@ -121,7 +129,10 @@ def _forbidden_controller_topic(topic: str) -> bool:
 
 
 def _controller_subscription_allowed(topic: str) -> bool:
-    if _forbidden_controller_topic(topic):
+    if (
+        _forbidden_controller_topic(topic)
+        or topic in _OUTPUT_ONLY_EVIDENCE_TOPICS
+    ):
         return False
     return topic in _CONTROLLER_SUBSCRIPTIONS or topic.startswith("/vda_rhp/")
 

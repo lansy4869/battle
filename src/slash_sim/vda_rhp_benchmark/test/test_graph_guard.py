@@ -191,6 +191,30 @@ def test_graph_guard_rejects_forbidden_and_unknown_controller_topics(topic):
 @pytest.mark.parametrize(
     "topic",
     [
+        "/vda_rhp/planner_debug",
+        "/vda_rhp/planner_profiling",
+        "/vda_rhp/committed_trajectory",
+        "/vda_rhp/temporal_corridor",
+    ],
+)
+def test_controller_rejects_output_only_evidence_topics(topic):
+    verdict = validate_controller_graph(
+        {"planner": "controller"},
+        {
+            "planner": {
+                "subscriptions": ["/scan", "/odom", topic],
+                "publishers": ["/drive_vda_shadow"],
+            }
+        },
+    )
+
+    assert not verdict.accepted
+    assert any(topic in violation for violation in verdict.violations)
+
+
+@pytest.mark.parametrize(
+    "topic",
+    [
         "/drive",
         "/drive_sim",
         "/vda_benchmark/ground_truth/odom",

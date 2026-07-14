@@ -48,6 +48,34 @@ def _canonical_vehicle_contract():
     )
 
 
+def _vehicle_contract_matches(observed, expected):
+    if not isinstance(observed, VehicleContract):
+        return False
+    for field in fields(VehicleContract):
+        try:
+            observed_value = getattr(observed, field.name)
+            expected_value = getattr(expected, field.name)
+            if isinstance(observed_value, bool) or not isinstance(
+                observed_value, (int, float)
+            ):
+                return False
+            observed_number = float(observed_value)
+            expected_number = float(expected_value)
+        except (AttributeError, TypeError, ValueError, OverflowError):
+            return False
+        if (
+            not math.isfinite(observed_number)
+            or not math.isclose(
+                observed_number,
+                expected_number,
+                rel_tol=0.0,
+                abs_tol=1.0e-12,
+            )
+        ):
+            return False
+    return True
+
+
 def _finite_number(value, label, allow_none=False):
     if value is None and allow_none:
         return None
@@ -508,15 +536,21 @@ def _audit_clearance_geometry(metrics, vehicle_contract):
         (geometry.vehicle_width_m, vehicle_contract.width_m),
         (geometry.laser_x_offset_m, vehicle_contract.lidar_dist_m),
     )
-    if any(
-        not math.isclose(
-            float(observed),
-            float(expected),
-            rel_tol=0.0,
-            abs_tol=1.0e-12,
-        )
-        for observed, expected in expected_pairs
-    ):
+    try:
+        for observed, expected in expected_pairs:
+            if (
+                isinstance(observed, bool)
+                or not isinstance(observed, (int, float))
+                or not math.isfinite(float(observed))
+                or not math.isclose(
+                    float(observed),
+                    float(expected),
+                    rel_tol=0.0,
+                    abs_tol=1.0e-12,
+                )
+            ):
+                return ["clearance_geometry_mismatch"]
+    except (TypeError, ValueError, OverflowError):
         return ["clearance_geometry_mismatch"]
     return []
 
@@ -619,9 +653,8 @@ def evaluate_case(evidence, gates):
             _append_once(failures, failure)
     if evidence.vehicle_contract is None:
         _append_once(failures, "missing_vehicle_contract")
-    elif (
-        not isinstance(evidence.vehicle_contract, VehicleContract)
-        or evidence.vehicle_contract != _canonical_vehicle_contract()
+    elif not _vehicle_contract_matches(
+        evidence.vehicle_contract, _canonical_vehicle_contract()
     ):
         _append_once(failures, "vehicle_contract_mismatch")
     for failure in _audit_clearance_geometry(

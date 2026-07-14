@@ -5,6 +5,7 @@ from pathlib import Path
 import sys
 from types import ModuleType
 
+import numpy as np
 import pytest
 
 from vda_rhp_benchmark.bag_reader import (
@@ -17,7 +18,16 @@ from vda_rhp_benchmark.graph_guard import (
     InspectedNode,
     validate_controller_graph,
 )
-from vda_rhp_benchmark.metrics import compute_case_metrics
+from vda_rhp_benchmark.map_clearance import (
+    MapClearanceEvaluator,
+    Pose2D,
+    scan_footprint_clearance,
+)
+from vda_rhp_benchmark.metrics import (
+    ClearanceGeometry,
+    ClearanceMeasurement,
+    compute_case_metrics,
+)
 from vda_rhp_benchmark.verdict import (
     CaseEvidence,
     GateSet,
@@ -82,6 +92,17 @@ def canonical_vehicle_contract():
         lr_m=0.125,
         lidar_dist_m=0.12,
     )
+
+
+CANONICAL_CLEARANCE_GEOMETRY = ClearanceGeometry(
+    vehicle_length_m=0.50,
+    vehicle_width_m=0.29,
+    laser_x_offset_m=0.12,
+)
+
+
+def clearance_measurements(values, geometry=CANONICAL_CLEARANCE_GEOMETRY):
+    return [ClearanceMeasurement(value, geometry) for value in values]
 
 
 def valid_bag():
@@ -149,13 +170,8 @@ def metric_samples(**changes):
         "committed_valid": [True, True],
         "fallback": [False, False],
         "emergency_brake": [False, False],
-        "independent_map_clearance_m": [0.60, 0.60],
-        "independent_scan_clearance_m": [0.55, 0.55],
-        "clearance_geometry": {
-            "vehicle_length_m": 0.50,
-            "vehicle_width_m": 0.29,
-            "laser_x_offset_m": 0.12,
-        },
+        "independent_map_clearance_m": clearance_measurements([0.60, 0.60]),
+        "independent_scan_clearance_m": clearance_measurements([0.55, 0.55]),
         "planner_reported_clearance_m": [0.70, 0.70],
         "curvature_1pm": [1.0, 1.0],
         "curvature_rate_1pm2": [1.0, 1.0],
@@ -228,6 +244,34 @@ def test_case_evidence_uses_the_single_core_vehicle_contract_type():
     )
 
 
+def test_vehicle_contract_audit_uses_the_core_absolute_tolerance():
+    within_tolerance = replace(
+        canonical_vehicle_contract(), length_m=0.50 + 0.5e-12
+    )
+
+    verdict = evaluate_case(
+        replace(complete_evidence(), vehicle_contract=within_tolerance),
+        foundation_gates(),
+    )
+
+    assert verdict.passed
+
+
+def test_vehicle_contract_audit_rejects_forged_value_outside_tolerance():
+    forged = object.__new__(VehicleContract)
+    for name, value in canonical_vehicle_contract().__dict__.items():
+        object.__setattr__(forged, name, value)
+    object.__setattr__(forged, "length_m", 0.50 + 2.0e-12)
+
+    verdict = evaluate_case(
+        replace(complete_evidence(), vehicle_contract=forged),
+        foundation_gates(),
+    )
+
+    assert not verdict.passed
+    assert "vehicle_contract_mismatch" in verdict.failed_gates
+
+
 def test_complete_typed_evidence_passes_all_explicit_thresholds():
     verdict = evaluate_case(complete_evidence(), foundation_gates())
 
@@ -253,15 +297,72 @@ def test_typed_verdict_reaudits_every_required_cdr_record(forged_payload):
 
 
 def test_clearance_geometry_provenance_must_match_canonical_contract():
+    noncanonical_geometry = ClearanceGeometry(
+        vehicle_length_m=0.10,
+        vehicle_width_m=0.10,
+        laser_x_offset_m=0.12,
+    )
     metrics = compute_case_metrics(
         metric_samples(
-            clearance_geometry={
-                "vehicle_length_m": 0.10,
-                "vehicle_width_m": 0.10,
-                "laser_x_offset_m": 0.12,
-            }
+            independent_map_clearance_m=clearance_measurements(
+                [0.60, 0.60], noncanonical_geometry
+            ),
+            independent_scan_clearance_m=clearance_measurements(
+                [0.55, 0.55], noncanonical_geometry
+            ),
         )
     )
+
+    verdict = evaluate_case(complete_evidence(metrics), foundation_gates())
+
+    assert not verdict.passed
+    assert "clearance_geometry_mismatch" in verdict.failed_gates
+
+
+def test_small_evaluator_cannot_be_relabelled_with_detached_canonical_geometry():
+    size = 61
+    resolution = 0.05
+    origin = -(size // 2) * resolution - resolution / 2.0
+    occupied = np.zeros((size, size), dtype=bool)
+    obstacle_column = int(round((0.70 - origin) / resolution - 0.5))
+    obstacle_row = int(round((0.0 - origin) / resolution - 0.5))
+    occupied[obstacle_row, obstacle_column] = True
+    evaluator = MapClearanceEvaluator(
+        occupied_mask=occupied,
+        resolution_m=resolution,
+        origin_x_m=origin,
+        origin_y_m=origin,
+        vehicle_length_m=0.10,
+        vehicle_width_m=0.10,
+        laser_x_offset_m=0.12,
+    )
+    map_measurement = evaluator.footprint_clearance(
+        Pose2D(0.0, 0.0, 0.0)
+    )
+    scan_measurement = scan_footprint_clearance(
+        ranges_m=[0.60],
+        angle_min_rad=0.0,
+        angle_increment_rad=0.1,
+        laser_x_offset_m=0.12,
+        vehicle_length_m=0.10,
+        vehicle_width_m=0.10,
+    )
+    samples = metric_samples(
+        independent_map_clearance_m=[map_measurement, map_measurement],
+        independent_scan_clearance_m=[scan_measurement, scan_measurement],
+    )
+    samples["clearance_geometry"] = {
+        "vehicle_length_m": 0.50,
+        "vehicle_width_m": 0.29,
+        "laser_x_offset_m": 0.12,
+    }
+
+    with pytest.raises(ValueError, match="unknown.*clearance_geometry"):
+        compute_case_metrics(samples)
+
+    samples.pop("clearance_geometry")
+    metrics = compute_case_metrics(samples)
+    assert metrics.minimum_clearance_m > 0.43
 
     verdict = evaluate_case(complete_evidence(metrics), foundation_gates())
 
@@ -486,8 +587,12 @@ def test_zero_age_slope_and_inclusive_bounds_pass():
 def test_planner_self_report_cannot_satisfy_independent_clearance_gate():
     metrics = compute_case_metrics(
         metric_samples(
-            independent_map_clearance_m=[0.42, 0.60],
-            independent_scan_clearance_m=[0.50, 0.50],
+            independent_map_clearance_m=clearance_measurements(
+                [0.42, 0.60]
+            ),
+            independent_scan_clearance_m=clearance_measurements(
+                [0.50, 0.50]
+            ),
             planner_reported_clearance_m=[100.0, 100.0],
         )
     )

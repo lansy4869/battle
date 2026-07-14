@@ -35,6 +35,7 @@ def evaluator_with_point_obstacle(x, y):
         origin_y_m=origin,
         vehicle_length_m=0.50,
         vehicle_width_m=0.20,
+        laser_x_offset_m=0.12,
     )
 
 
@@ -43,7 +44,7 @@ def test_axis_aligned_footprint_uses_physical_rectangle_not_center_distance():
 
     clearance = evaluator.footprint_clearance(Pose2D(0.0, 0.0, 0.0))
 
-    assert clearance == pytest.approx(0.25, abs=0.06)
+    assert clearance.clearance_m == pytest.approx(0.25, abs=0.06)
     with pytest.raises(FrozenInstanceError):
         evaluator.resolution_m = 1.0
 
@@ -53,7 +54,9 @@ def test_occupied_cell_area_is_conservatively_closer_than_its_center():
 
     clearance = evaluator.footprint_clearance(Pose2D(0.0, 0.0, 0.0))
 
-    assert clearance == pytest.approx(0.25 - 0.05 / math.sqrt(2.0))
+    assert clearance.clearance_m == pytest.approx(
+        0.25 - 0.05 / math.sqrt(2.0)
+    )
 
 
 def test_rotated_footprint_is_transformed_at_the_ground_truth_pose():
@@ -64,15 +67,18 @@ def test_rotated_footprint_is_transformed_at_the_ground_truth_pose():
         Pose2D(0.0, 0.0, math.pi / 2.0)
     )
 
-    assert axis_aligned > rotated
-    assert axis_aligned == pytest.approx(0.20, abs=0.06)
-    assert rotated == pytest.approx(0.05, abs=0.06)
+    assert axis_aligned.clearance_m > rotated.clearance_m
+    assert axis_aligned.clearance_m == pytest.approx(0.20, abs=0.06)
+    assert rotated.clearance_m == pytest.approx(0.05, abs=0.06)
 
 
 def test_footprint_interior_is_sampled_no_coarser_than_map_resolution():
     evaluator = evaluator_with_point_obstacle(0.0, 0.0)
 
-    assert evaluator.footprint_clearance(Pose2D(0.0, 0.0, 0.0)) == 0.0
+    assert (
+        evaluator.footprint_clearance(Pose2D(0.0, 0.0, 0.0)).clearance_m
+        == 0.0
+    )
     local_points = evaluator.local_footprint_samples
     assert any(np.allclose(point, (0.0, 0.0), atol=0.026) for point in local_points)
     unique_x = sorted(set(round(point[0], 9) for point in local_points))
@@ -92,7 +98,7 @@ def test_footprint_interior_is_sampled_no_coarser_than_map_resolution():
 def test_any_footprint_sample_outside_the_registered_map_is_zero(pose):
     evaluator = evaluator_with_point_obstacle(0.0, 0.0)
 
-    assert evaluator.footprint_clearance(pose) == 0.0
+    assert evaluator.footprint_clearance(pose).clearance_m == 0.0
 
 
 def test_nonzero_origin_is_the_outer_corner_of_occupancy_cell_zero():
@@ -105,13 +111,16 @@ def test_nonzero_origin_is_the_outer_corner_of_occupancy_cell_zero():
         origin_y_m=-3.0,
         vehicle_length_m=0.20,
         vehicle_width_m=0.20,
+        laser_x_offset_m=0.12,
     )
 
     clearance = evaluator.footprint_clearance(
         Pose2D(x_m=2.25, y_m=-2.55, yaw_rad=0.0)
     )
 
-    assert clearance == pytest.approx(0.30 - 0.10 / math.sqrt(2.0))
+    assert clearance.clearance_m == pytest.approx(
+        0.30 - 0.10 / math.sqrt(2.0)
+    )
 
 
 def test_unknown_occupancy_cells_are_fail_closed_and_auditable():
@@ -124,14 +133,18 @@ def test_unknown_occupancy_cells_are_fail_closed_and_auditable():
         origin_y_m=-3.0,
         vehicle_length_m=0.20,
         vehicle_width_m=0.20,
+        laser_x_offset_m=0.12,
     )
 
     assert evaluator.unknown_cell_count == 1
     assert evaluator.unknown_mask[4, 4]
     assert evaluator.occupied_mask[4, 4]
-    assert evaluator.footprint_clearance(
-        Pose2D(x_m=2.45, y_m=-2.55, yaw_rad=0.0)
-    ) == 0.0
+    assert (
+        evaluator.footprint_clearance(
+            Pose2D(x_m=2.45, y_m=-2.55, yaw_rad=0.0)
+        ).clearance_m
+        == 0.0
+    )
 
 
 def test_scan_clearance_applies_laser_extrinsic_before_footprint_distance():
@@ -144,7 +157,7 @@ def test_scan_clearance_applies_laser_extrinsic_before_footprint_distance():
         vehicle_width_m=0.29,
     )
 
-    assert clearance == pytest.approx(0.17)
+    assert clearance.clearance_m == pytest.approx(0.17)
     no_offset = scan_footprint_clearance(
         ranges_m=[0.30],
         angle_min_rad=0.0,
@@ -153,13 +166,40 @@ def test_scan_clearance_applies_laser_extrinsic_before_footprint_distance():
         vehicle_length_m=0.50,
         vehicle_width_m=0.29,
     )
-    assert no_offset == pytest.approx(0.05)
+    assert no_offset.clearance_m == pytest.approx(0.05)
+
+
+def test_map_and_scan_clearance_return_bound_immutable_measurements():
+    evaluator = evaluator_with_point_obstacle(0.50, 0.0)
+
+    map_measurement = evaluator.footprint_clearance(
+        Pose2D(0.0, 0.0, 0.0)
+    )
+    scan_measurement = scan_footprint_clearance(
+        ranges_m=[0.30],
+        angle_min_rad=0.0,
+        angle_increment_rad=0.1,
+        laser_x_offset_m=0.12,
+        vehicle_length_m=0.50,
+        vehicle_width_m=0.29,
+    )
+
+    assert map_measurement.clearance_m == pytest.approx(0.25, abs=0.06)
+    assert map_measurement.geometry.vehicle_length_m == 0.50
+    assert map_measurement.geometry.vehicle_width_m == 0.20
+    assert map_measurement.geometry.laser_x_offset_m == 0.12
+    assert scan_measurement.clearance_m == pytest.approx(0.17)
+    assert scan_measurement.geometry.vehicle_length_m == 0.50
+    assert scan_measurement.geometry.vehicle_width_m == 0.29
+    assert scan_measurement.geometry.laser_x_offset_m == 0.12
+    with pytest.raises(FrozenInstanceError):
+        map_measurement.clearance_m = 100.0
 
 
 def test_map_evaluator_binds_its_physical_geometry_for_metric_evidence():
     evaluator = evaluator_with_point_obstacle(0.50, 0.0)
 
-    geometry = evaluator.clearance_geometry(laser_x_offset_m=0.12)
+    geometry = evaluator.geometry
 
     assert geometry.vehicle_length_m == 0.50
     assert geometry.vehicle_width_m == 0.20
@@ -184,7 +224,7 @@ def test_scan_clearance_ignores_nonfinite_endpoints_and_detects_inside_hits():
         laser_x_offset_m=0.12,
         vehicle_length_m=0.50,
         vehicle_width_m=0.29,
-    ) == 0.0
+    ).clearance_m == 0.0
 
 
 def test_forged_planner_clearance_cannot_override_map_or_scan_truth():
@@ -198,17 +238,33 @@ def test_forged_planner_clearance_cannot_override_map_or_scan_truth():
             "reset_count": [0, 0],
             "command_finite": [True, True],
             "independent_map_clearance_m": [map_clearance, map_clearance],
-            "independent_scan_clearance_m": [0.24, 0.50],
-            "clearance_geometry": evaluator.clearance_geometry(
-                laser_x_offset_m=0.12
-            ),
+            "independent_scan_clearance_m": [
+                scan_footprint_clearance(
+                    ranges_m=[0.37],
+                    angle_min_rad=0.0,
+                    angle_increment_rad=0.1,
+                    laser_x_offset_m=0.12,
+                    vehicle_length_m=0.50,
+                    vehicle_width_m=0.20,
+                ),
+                scan_footprint_clearance(
+                    ranges_m=[0.63],
+                    angle_min_rad=0.0,
+                    angle_increment_rad=0.1,
+                    laser_x_offset_m=0.12,
+                    vehicle_length_m=0.50,
+                    vehicle_width_m=0.20,
+                ),
+            ],
             "planner_reported_clearance_m": [100.0, 100.0],
         }
     )
 
-    assert metrics.minimum_clearance_m == pytest.approx(map_clearance)
+    assert metrics.minimum_clearance_m == pytest.approx(
+        map_clearance.clearance_m
+    )
     assert metrics.planner_clearance_discrepancy_max_m == pytest.approx(
-        100.0 - map_clearance
+        100.0 - map_clearance.clearance_m
     )
 
 
@@ -229,6 +285,7 @@ def test_map_clearance_rejects_invalid_geometry(kwargs, match):
         "origin_y_m": 0.0,
         "vehicle_length_m": 0.50,
         "vehicle_width_m": 0.29,
+        "laser_x_offset_m": 0.12,
     }
     arguments.update(kwargs)
     with pytest.raises((TypeError, ValueError), match=match):
