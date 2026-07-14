@@ -14,17 +14,27 @@ from typing import Optional
 
 from vda_rhp_core.vehicle_contract import VehicleContract, make_vehicle_contract
 
-from .bag_reader import BagEvidence, BagMessage, BagTopicEvidence
+from .bag_reader import (
+    BagEvidence,
+    BagMessage,
+    BagTopicEvidence,
+    BagValidationError,
+    validate_cdr_messages,
+)
 from .graph_guard import (
     GraphEdge,
     GraphVerdict,
     InspectedNode,
     validate_controller_graph,
 )
-from .metrics import CaseMetrics
+from .metrics import CaseMetrics, ClearanceGeometry
 
 
-_CASE_METRIC_NAMES = {field.name for field in fields(CaseMetrics)}
+_CASE_METRIC_NAMES = {
+    field.name
+    for field in fields(CaseMetrics)
+    if field.name != "clearance_geometry"
+}
 
 
 def _canonical_vehicle_contract():
@@ -323,6 +333,7 @@ def _audit_bag(bag, expected_topics):
             _append_once(failures, "bag_invalid")
 
     selected_counts = Counter()
+    required_messages = []
     messages = bag.messages if isinstance(bag.messages, tuple) else ()
     if not isinstance(bag.messages, tuple):
         _append_once(failures, "bag_invalid")
@@ -347,6 +358,7 @@ def _audit_bag(bag, expected_topics):
         if not valid_storage_files or message.storage_file not in bag.storage_files:
             _append_once(failures, "bag_invalid")
         if message.topic_name in required_map:
+            required_messages.append(message)
             selected_counts[message.topic_name] += 1
             if message.type_name != required_map[message.topic_name]:
                 _append_once(failures, "bag_required_topics")
@@ -359,6 +371,10 @@ def _audit_bag(bag, expected_topics):
             or selected_counts[name] != topic.sql_count
         ):
             _append_once(failures, "bag_required_topics")
+    try:
+        validate_cdr_messages(tuple(required_messages))
+    except BagValidationError:
+        _append_once(failures, "bag_invalid")
     return failures
 
 
@@ -378,8 +394,6 @@ def _audit_graph(graph):
     if any(not isinstance(node, InspectedNode) for node in graph.inspected_nodes):
         return ["graph_rejected"]
     if any(not isinstance(edge, GraphEdge) for edge in graph.inspected_edges):
-        return ["graph_rejected"]
-    if any(node.role not in {"controller", "relay"} for node in graph.inspected_nodes):
         return ["graph_rejected"]
     node_names = [node.node_name for node in graph.inspected_nodes]
     if len(set(node_names)) != len(node_names):
@@ -427,6 +441,10 @@ def _audit_metrics(metrics):
         value = getattr(metrics, field.name)
         if value is None:
             continue
+        if field.name == "clearance_geometry":
+            if not isinstance(value, ClearanceGeometry):
+                _append_once(failures, "metrics_invalid")
+            continue
         if field.name in integer_fields:
             valid_type = not isinstance(value, bool) and isinstance(value, int)
             if not valid_type or value < 0:
@@ -467,7 +485,40 @@ def _audit_metrics(metrics):
         _append_once(failures, "metrics_invalid")
     elif metrics.real_time_factor <= 0.0:
         _append_once(failures, "real_time_factor")
+    if (
+        metrics.minimum_clearance_m is not None
+        and metrics.clearance_geometry is None
+    ):
+        _append_once(failures, "missing_clearance_geometry")
     return failures
+
+
+def _audit_clearance_geometry(metrics, vehicle_contract):
+    if not isinstance(metrics, CaseMetrics):
+        return []
+    geometry = metrics.clearance_geometry
+    if geometry is None:
+        return []
+    if not isinstance(geometry, ClearanceGeometry):
+        return ["clearance_geometry_mismatch"]
+    if not isinstance(vehicle_contract, VehicleContract):
+        return []
+    expected_pairs = (
+        (geometry.vehicle_length_m, vehicle_contract.length_m),
+        (geometry.vehicle_width_m, vehicle_contract.width_m),
+        (geometry.laser_x_offset_m, vehicle_contract.lidar_dist_m),
+    )
+    if any(
+        not math.isclose(
+            float(observed),
+            float(expected),
+            rel_tol=0.0,
+            abs_tol=1.0e-12,
+        )
+        for observed, expected in expected_pairs
+    ):
+        return ["clearance_geometry_mismatch"]
+    return []
 
 
 def _evaluate_metric_gate(metrics, gate):
@@ -573,6 +624,10 @@ def evaluate_case(evidence, gates):
         or evidence.vehicle_contract != _canonical_vehicle_contract()
     ):
         _append_once(failures, "vehicle_contract_mismatch")
+    for failure in _audit_clearance_geometry(
+        evidence.metrics, evidence.vehicle_contract
+    ):
+        _append_once(failures, failure)
 
     results = tuple(
         _evaluate_metric_gate(evidence.metrics, gate) for gate in gates.metric_gates

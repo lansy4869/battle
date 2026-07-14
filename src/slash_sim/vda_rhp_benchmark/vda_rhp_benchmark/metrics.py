@@ -44,7 +44,8 @@ _OPTIONAL_FIELDS = (
     "lap_count",
     "speed_mps",
 )
-_ALL_FIELDS = {"sim_time_s", "wall_elapsed_s", *_OPTIONAL_FIELDS}
+_SERIES_FIELDS = {"sim_time_s", "wall_elapsed_s", *_OPTIONAL_FIELDS}
+_ALL_FIELDS = _SERIES_FIELDS | {"clearance_geometry"}
 
 
 def _numeric_series(name, value):
@@ -92,6 +93,73 @@ def _count_series(name, value, cumulative=False):
     return normalized
 
 
+def _geometry_number(name, value, positive=False):
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise TypeError("{} must be numeric".format(name))
+    normalized = float(value)
+    if not math.isfinite(normalized):
+        raise ValueError("{} must be finite".format(name))
+    if positive and normalized <= 0.0:
+        raise ValueError("{} must be positive".format(name))
+    return normalized
+
+
+@dataclass(frozen=True)
+class ClearanceGeometry:
+    """Immutable physical geometry used by independent clearance evaluators."""
+
+    vehicle_length_m: float
+    vehicle_width_m: float
+    laser_x_offset_m: float
+
+    def __post_init__(self):
+        object.__setattr__(
+            self,
+            "vehicle_length_m",
+            _geometry_number(
+                "vehicle_length_m", self.vehicle_length_m, positive=True
+            ),
+        )
+        object.__setattr__(
+            self,
+            "vehicle_width_m",
+            _geometry_number(
+                "vehicle_width_m", self.vehicle_width_m, positive=True
+            ),
+        )
+        object.__setattr__(
+            self,
+            "laser_x_offset_m",
+            _geometry_number("laser_x_offset_m", self.laser_x_offset_m),
+        )
+
+    @classmethod
+    def from_value(cls, value):
+        if isinstance(value, cls):
+            return cls(
+                vehicle_length_m=value.vehicle_length_m,
+                vehicle_width_m=value.vehicle_width_m,
+                laser_x_offset_m=value.laser_x_offset_m,
+            )
+        if not isinstance(value, Mapping):
+            raise TypeError(
+                "clearance_geometry must be a mapping or ClearanceGeometry"
+            )
+        expected = {
+            "vehicle_length_m",
+            "vehicle_width_m",
+            "laser_x_offset_m",
+        }
+        unknown = sorted(set(value) - expected)
+        missing = sorted(expected - set(value))
+        if unknown or missing:
+            raise ValueError(
+                "clearance_geometry fields mismatch "
+                "(missing: {}, unknown: {})".format(missing, unknown)
+            )
+        return cls(**dict(value))
+
+
 @dataclass(frozen=True)
 class MetricSamples:
     sim_time_s: tuple
@@ -122,6 +190,7 @@ class MetricSamples:
     progress: tuple = None
     lap_count: tuple = None
     speed_mps: tuple = None
+    clearance_geometry: ClearanceGeometry = None
 
     @classmethod
     def from_mapping(cls, samples):
@@ -205,6 +274,25 @@ class MetricSamples:
         if deadline is not None and any(value <= 0.0 for value in deadline):
             raise ValueError("planner_deadline_s must contain positive values")
 
+        geometry_value = samples.get("clearance_geometry")
+        geometry = (
+            None
+            if geometry_value is None
+            else ClearanceGeometry.from_value(geometry_value)
+        )
+        has_independent_clearance = any(
+            normalized[name] is not None
+            for name in (
+                "independent_map_clearance_m",
+                "independent_scan_clearance_m",
+            )
+        )
+        if has_independent_clearance and geometry is None:
+            raise ValueError(
+                "independent clearance requires clearance geometry provenance"
+            )
+        normalized["clearance_geometry"] = geometry
+
         return cls(**normalized)
 
 
@@ -221,6 +309,7 @@ class CaseMetrics:
     fallback_rate: float = None
     emergency_brake_rate: float = None
     minimum_clearance_m: float = None
+    clearance_geometry: ClearanceGeometry = None
     planner_clearance_discrepancy_max_m: float = None
     maximum_absolute_curvature_1pm: float = None
     maximum_absolute_curvature_rate_1pm2: float = None
@@ -409,6 +498,7 @@ def compute_case_metrics(samples):
             if independent_clearance is not None
             else None
         ),
+        clearance_geometry=normalized.clearance_geometry,
         planner_clearance_discrepancy_max_m=planner_discrepancy,
         maximum_absolute_curvature_1pm=_maximum_absolute(
             normalized.curvature_1pm
@@ -442,4 +532,9 @@ def compute_case_metrics(samples):
     )
 
 
-__all__ = ("CaseMetrics", "MetricSamples", "compute_case_metrics")
+__all__ = (
+    "CaseMetrics",
+    "ClearanceGeometry",
+    "MetricSamples",
+    "compute_case_metrics",
+)

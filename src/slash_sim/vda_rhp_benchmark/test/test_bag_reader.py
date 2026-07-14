@@ -126,17 +126,26 @@ def install_fake_ros_deserializer(monkeypatch):
     rosidl = ModuleType("rosidl_runtime_py")
     rosidl.__path__ = []
     utilities = ModuleType("rosidl_runtime_py.utilities")
+    message_types = {}
 
     def get_message(type_name):
         if type_name.startswith("unknown_msgs/"):
             raise LookupError(type_name)
-        return "support:{}".format(type_name)
+        message_types.setdefault(
+            type_name,
+            type("FakeRosMessage", (), {"_type_name": type_name}),
+        )
+        return message_types[type_name]
 
     def deserialize_message(payload, type_support):
         calls.append((bytes(payload), type_support))
         if bytes(payload) == b"MALFORMED":
             raise ValueError("malformed CDR")
-        return {"payload": bytes(payload), "type_support": type_support}
+        if bytes(payload) == b"WRONG_OBJECT":
+            return object()
+        message = type_support()
+        message.payload = bytes(payload)
+        return message
 
     utilities.get_message = get_message
     serialization.deserialize_message = deserialize_message
@@ -177,7 +186,7 @@ def test_read_bag_validates_and_deserializes_a_two_topic_sqlite_bag(
         "/odom",
     ]
     assert len(calls) == 2
-    assert evidence.messages[0].deserialize()["payload"] == b"scan-cdr"
+    assert evidence.messages[0].deserialize().payload == b"scan-cdr"
     with pytest.raises(FrozenInstanceError):
         evidence.duration_ns = 0
 
@@ -303,6 +312,22 @@ def test_read_bag_rejects_unknown_types_and_malformed_cdr(tmp_path, monkeypatch)
     )
     with pytest.raises(BagValidationError, match="deserialize.*scan"):
         read_bag(malformed, TOPICS)
+
+    wrong_object = make_bag(
+        tmp_path / "wrong-object",
+        files_and_messages=[
+            (
+                "bag_0.db3",
+                [
+                    ("/scan", 100, b"WRONG_OBJECT"),
+                    ("/odom", 200, b"odom"),
+                ],
+                False,
+            )
+        ],
+    )
+    with pytest.raises(BagValidationError, match="message object.*scan"):
+        read_bag(wrong_object, TOPICS)
 
 
 def test_split_databases_are_validated_in_metadata_order(tmp_path, monkeypatch):

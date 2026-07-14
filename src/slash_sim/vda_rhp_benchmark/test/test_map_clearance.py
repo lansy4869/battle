@@ -156,6 +156,18 @@ def test_scan_clearance_applies_laser_extrinsic_before_footprint_distance():
     assert no_offset == pytest.approx(0.05)
 
 
+def test_map_evaluator_binds_its_physical_geometry_for_metric_evidence():
+    evaluator = evaluator_with_point_obstacle(0.50, 0.0)
+
+    geometry = evaluator.clearance_geometry(laser_x_offset_m=0.12)
+
+    assert geometry.vehicle_length_m == 0.50
+    assert geometry.vehicle_width_m == 0.20
+    assert geometry.laser_x_offset_m == 0.12
+    with pytest.raises(FrozenInstanceError):
+        geometry.vehicle_length_m = 0.10
+
+
 def test_scan_clearance_ignores_nonfinite_endpoints_and_detects_inside_hits():
     assert scan_footprint_clearance(
         ranges_m=[float("nan"), float("inf")],
@@ -187,6 +199,9 @@ def test_forged_planner_clearance_cannot_override_map_or_scan_truth():
             "command_finite": [True, True],
             "independent_map_clearance_m": [map_clearance, map_clearance],
             "independent_scan_clearance_m": [0.24, 0.50],
+            "clearance_geometry": evaluator.clearance_geometry(
+                laser_x_offset_m=0.12
+            ),
             "planner_reported_clearance_m": [100.0, 100.0],
         }
     )

@@ -52,8 +52,9 @@ def test_graph_guard_inspects_every_controller_and_relay_edge():
         "planner",
         "safety",
         "relay",
+        "monitor",
     }
-    assert ("monitor", "evaluator") not in {
+    assert ("monitor", "evaluator") in {
         (node.node_name, node.role) for node in verdict.inspected_nodes
     }
     assert {
@@ -64,12 +65,96 @@ def test_graph_guard_inspects_every_controller_and_relay_edge():
         ("safety", "controller", "subscription", "/odom"),
         ("relay", "relay", "subscription", "/drive_vda_shadow"),
         ("relay", "relay", "publisher", "/drive_sim"),
+        (
+            "monitor",
+            "evaluator",
+            "subscription",
+            "/vda_benchmark/ground_truth/odom",
+        ),
     }
 
     payload = verdict.to_dict()
     assert json.loads(json.dumps(payload))["accepted"] is True
     with pytest.raises(FrozenInstanceError):
         verdict.accepted = False
+
+
+@pytest.mark.parametrize(
+    "controller_publishers",
+    [[], ["/drive_vda_shadow"]],
+)
+def test_shadow_command_has_exactly_one_global_controller_owner(
+    controller_publishers,
+):
+    verdict = validate_controller_graph(
+        {"planner": "controller", "monitor": "evaluator"},
+        {
+            "planner": {
+                "subscriptions": ["/scan", "/odom"],
+                "publishers": controller_publishers,
+            },
+            "monitor": {
+                "subscriptions": [],
+                "publishers": ["/drive_vda_shadow"],
+            },
+        },
+    )
+
+    assert not verdict.accepted
+    assert any(
+        "/drive_vda_shadow" in violation
+        and ("controller" in violation or "exactly one" in violation)
+        for violation in verdict.violations
+    )
+
+
+def test_evaluator_outputs_cannot_feed_a_controller_input():
+    verdict = validate_controller_graph(
+        {"planner": "controller", "monitor": "evaluator"},
+        {
+            "planner": {
+                "subscriptions": ["/scan", "/odom", "/vda_rhp/evaluator/score"],
+                "publishers": ["/drive_vda_shadow"],
+            },
+            "monitor": {
+                "subscriptions": ["/vda_benchmark/ground_truth/odom"],
+                "publishers": ["/vda_rhp/evaluator/score"],
+            },
+        },
+    )
+
+    assert not verdict.accepted
+    assert any(
+        "evaluator" in violation
+        and "controller" in violation
+        and "/vda_rhp/evaluator/score" in violation
+        for violation in verdict.violations
+    )
+
+
+def test_undeclared_supplied_node_cannot_hide_a_shadow_publisher():
+    verdict = validate_controller_graph(
+        {"planner": "controller"},
+        {
+            "planner": {
+                "subscriptions": ["/scan", "/odom"],
+                "publishers": ["/drive_vda_shadow"],
+            },
+            "rogue": {
+                "subscriptions": [],
+                "publishers": ["/drive_vda_shadow"],
+            },
+        },
+    )
+
+    assert not verdict.accepted
+    assert any(
+        edge.node_name == "rogue"
+        and edge.direction == "publisher"
+        and edge.topic == "/drive_vda_shadow"
+        for edge in verdict.inspected_edges
+    )
+    assert any("role" in violation and "rogue" in violation for violation in verdict.violations)
 
 
 @pytest.mark.parametrize(

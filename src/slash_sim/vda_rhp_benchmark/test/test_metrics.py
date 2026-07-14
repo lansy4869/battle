@@ -22,6 +22,11 @@ def complete_samples():
         "emergency_brake": [False, False, False, True],
         "independent_map_clearance_m": [0.8, 0.7, 0.6, 0.5],
         "independent_scan_clearance_m": [0.9, 0.4, 0.7, 0.6],
+        "clearance_geometry": {
+            "vehicle_length_m": 0.50,
+            "vehicle_width_m": 0.29,
+            "laser_x_offset_m": 0.12,
+        },
         "planner_reported_clearance_m": [5.0, 5.0, 5.0, 5.0],
         "curvature_1pm": [-2.0, 1.0, 3.0, -4.0],
         "curvature_rate_1pm2": [0.0, -5.0, 2.0, 1.0],
@@ -209,6 +214,14 @@ def test_clearance_requires_both_independent_sources():
 
     assert metrics.minimum_clearance_m is None
     assert metrics.planner_clearance_discrepancy_max_m is None
+
+
+def test_independent_clearance_requires_immutable_geometry_provenance():
+    samples = complete_samples()
+    samples.pop("clearance_geometry", None)
+
+    with pytest.raises(ValueError, match="clearance.*geometry"):
+        compute_case_metrics(samples)
 
 
 @pytest.mark.parametrize(

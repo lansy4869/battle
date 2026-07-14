@@ -326,7 +326,9 @@ def _read_storage_file(root, relative_path):
     return topics, tuple(records)
 
 
-def _validate_ros_messages(messages):
+def validate_cdr_messages(messages):
+    """Resolve, deserialize, and type-check every supplied CDR record."""
+
     try:
         from rclpy.serialization import deserialize_message
         from rosidl_runtime_py.utilities import get_message
@@ -335,6 +337,8 @@ def _validate_ros_messages(messages):
 
     resolved_types = {}
     for message in messages:
+        if not isinstance(message, BagMessage):
+            _fail("CDR evidence contains a non-BagMessage object")
         if message.type_name not in resolved_types:
             try:
                 resolved_types[message.type_name] = get_message(message.type_name)
@@ -344,14 +348,22 @@ def _validate_ros_messages(messages):
                         message.type_name, error
                     )
                 )
+        message_type = resolved_types[message.type_name]
         try:
-            deserialize_message(
+            deserialized = deserialize_message(
                 message.serialized_data, resolved_types[message.type_name]
             )
         except Exception as error:
             _fail(
                 "cannot deserialize topic {} CDR: {}".format(
                     message.topic_name, error
+                )
+            )
+        if type(deserialized) is not message_type:
+            _fail(
+                "deserialized message object for topic {} does not match "
+                "declared ROS type {}".format(
+                    message.topic_name, message.type_name
                 )
             )
 
@@ -459,7 +471,7 @@ def read_bag(path, required_topics):
     if duration_ns != metadata["duration_ns"]:
         _fail("metadata/SQLite duration mismatch")
 
-    _validate_ros_messages(selected_messages)
+    validate_cdr_messages(selected_messages)
     return BagEvidence(
         path=root.resolve(),
         storage_id="sqlite3",
@@ -482,4 +494,5 @@ __all__ = (
     "BagTopicEvidence",
     "BagValidationError",
     "read_bag",
+    "validate_cdr_messages",
 )

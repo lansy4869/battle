@@ -8,6 +8,8 @@ from typing import Any, Iterable, Optional, Tuple
 import numpy as np
 from scipy.ndimage import distance_transform_edt, map_coordinates
 
+from .metrics import ClearanceGeometry
+
 
 def _finite_number(value: Any, field_name: str) -> float:
     if isinstance(value, bool) or not isinstance(value, Real):
@@ -143,6 +145,15 @@ class MapClearanceEvaluator:
         )
         return float(np.min(clearances))
 
+    def clearance_geometry(self, laser_x_offset_m: float) -> ClearanceGeometry:
+        """Bind the body and LiDAR geometry used for clearance evidence."""
+
+        return ClearanceGeometry(
+            vehicle_length_m=self.vehicle_length_m,
+            vehicle_width_m=self.vehicle_width_m,
+            laser_x_offset_m=laser_x_offset_m,
+        )
+
 
 def _normalize_occupied_mask(value: Any) -> Tuple[np.ndarray, np.ndarray]:
     masked_unknown = None
@@ -246,6 +257,7 @@ def scan_footprint_clearance(
 
 
 __all__ = [
+    "ClearanceGeometry",
     "MapClearanceEvaluator",
     "Pose2D",
     "scan_footprint_clearance",

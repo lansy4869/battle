@@ -4,7 +4,6 @@ from dataclasses import dataclass
 from typing import Any, Dict, Mapping, Sequence, Tuple
 
 
-_OWNED_ROLES = frozenset({"controller", "relay"})
 _KNOWN_ROLES = frozenset(
     {"simulator", "controller", "relay", "evaluator", "infrastructure"}
 )
@@ -28,7 +27,7 @@ _RELAY_PUBLISHERS = ("/drive_sim",)
 
 @dataclass(frozen=True)
 class GraphEdge:
-    """One observed publisher or subscription edge for an owned process."""
+    """One observed publisher or subscription edge for a supplied process."""
 
     node_name: str
     role: str
@@ -46,7 +45,7 @@ class GraphEdge:
 
 @dataclass(frozen=True)
 class InspectedNode:
-    """Normalized graph evidence inspected for an owned process."""
+    """Normalized graph evidence inspected for a supplied process."""
 
     node_name: str
     role: str
@@ -64,7 +63,7 @@ class InspectedNode:
 
 @dataclass(frozen=True)
 class GraphVerdict:
-    """Serializable result of validating all controller and relay edges."""
+    """Serializable result of validating the complete supplied graph."""
 
     accepted: bool
     violations: Tuple[str, ...]
@@ -137,35 +136,46 @@ def validate_controller_graph(
     process_roles: Mapping[str, str],
     node_infos: Mapping[str, Mapping[str, Sequence[str]]],
 ) -> GraphVerdict:
-    """Validate all owned controller/relay edges from a graph snapshot.
+    """Validate every supplied node and edge from a graph snapshot.
 
-    Evaluator, simulator, and infrastructure nodes are intentionally outside
-    the controller input boundary. Unknown roles are rejected so a process
-    cannot evade inspection by inventing a role.
+    Controller and relay roles retain their role-specific edge contracts.
+    Other roles are still recorded so global command ownership and evaluator
+    isolation can be proven. Unknown or missing roles are rejected so a process
+    cannot evade inspection by omitting or inventing a role.
     """
 
     roles = _mapping(process_roles, "process_roles")
     infos = _mapping(node_infos, "node_infos")
-    normalized_roles = []
+    normalized_roles = {}
     violations = []
 
     for raw_name, role in roles.items():
         name = _node_name(raw_name)
         if not isinstance(role, str):
             raise TypeError("process role for {} must be a string".format(name))
-        normalized_roles.append((name, role))
+        normalized_roles[name] = role
         if role not in _KNOWN_ROLES:
             violations.append(
                 "{} has unknown process role {!r}".format(name, role)
             )
 
+    normalized_infos = {}
+    for raw_name, raw_info in infos.items():
+        name = _node_name(raw_name)
+        normalized_infos[name] = raw_info
+        if name not in normalized_roles:
+            violations.append(
+                "{} has node evidence but is missing process role evidence".format(
+                    name
+                )
+            )
+
     inspected_nodes = []
     inspected_edges = []
-    for name, role in sorted(normalized_roles):
-        if role not in _OWNED_ROLES:
-            continue
-
-        raw_info = infos.get(name)
+    supplied_names = sorted(set(normalized_roles) | set(normalized_infos))
+    for name in supplied_names:
+        role = normalized_roles.get(name, "unassigned")
+        raw_info = normalized_infos.get(name)
         if raw_info is None:
             violations.append("{} {} is missing node evidence".format(role, name))
             subscriptions = ()
@@ -221,7 +231,7 @@ def validate_controller_graph(
                             name, topic
                         )
                     )
-        elif subscriptions != _RELAY_SUBSCRIPTIONS:
+        elif role == "relay" and subscriptions != _RELAY_SUBSCRIPTIONS:
             violations.append(
                 "relay {} subscriptions must be exactly {}".format(
                     name, _RELAY_SUBSCRIPTIONS[0]
@@ -235,17 +245,45 @@ def validate_controller_graph(
             )
 
     shadow_publishers = tuple(
-        node.node_name
+        (node.node_name, node.role)
         for node in inspected_nodes
-        if node.role == "controller"
-        and "/drive_vda_shadow" in node.publishers
+        if "/drive_vda_shadow" in node.publishers
     )
     if len(shadow_publishers) != 1:
-        owners = ", ".join(shadow_publishers) if shadow_publishers else "none"
+        owners = (
+            ", ".join(
+                "{} ({})".format(name, role)
+                for name, role in shadow_publishers
+            )
+            if shadow_publishers
+            else "none"
+        )
         violations.append(
-            "exactly one controller must publish /drive_vda_shadow; "
+            "exactly one node must publish /drive_vda_shadow globally; "
             "observed {} ({})".format(len(shadow_publishers), owners)
         )
+    elif shadow_publishers[0][1] != "controller":
+        name, role = shadow_publishers[0]
+        violations.append(
+            "the sole /drive_vda_shadow publisher {} has role {}; "
+            "controller role required".format(name, role)
+        )
+
+    controller_nodes = tuple(
+        node for node in inspected_nodes if node.role == "controller"
+    )
+    evaluator_nodes = tuple(
+        node for node in inspected_nodes if node.role == "evaluator"
+    )
+    for evaluator in evaluator_nodes:
+        outputs = set(evaluator.publishers)
+        for controller in controller_nodes:
+            for topic in sorted(outputs.intersection(controller.subscriptions)):
+                violations.append(
+                    "evaluator {} output {} feeds controller {} input".format(
+                        evaluator.node_name, topic, controller.node_name
+                    )
+                )
 
     evidence_nodes = tuple(inspected_nodes)
     evidence_edges = tuple(inspected_edges)

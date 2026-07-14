@@ -2,6 +2,8 @@ import csv
 from dataclasses import replace
 import json
 from pathlib import Path
+import sys
+from types import ModuleType
 
 import pytest
 
@@ -32,6 +34,43 @@ REQUIRED_TOPICS = {
     "/f1tenth_gym/experiment_status": "vda_rhp_msgs/msg/ExperimentStatus",
     "/vda_benchmark/ground_truth/odom": "nav_msgs/msg/Odometry",
 }
+
+
+@pytest.fixture(autouse=True)
+def fake_ros_deserializer(monkeypatch):
+    rclpy = ModuleType("rclpy")
+    rclpy.__path__ = []
+    serialization = ModuleType("rclpy.serialization")
+    rosidl = ModuleType("rosidl_runtime_py")
+    rosidl.__path__ = []
+    utilities = ModuleType("rosidl_runtime_py.utilities")
+    message_types = {}
+
+    def get_message(type_name):
+        message_types.setdefault(
+            type_name,
+            type("FakeRosMessage", (), {"_type_name": type_name}),
+        )
+        return message_types[type_name]
+
+    def deserialize_message(payload, message_type):
+        payload = bytes(payload)
+        if payload == b"MALFORMED":
+            raise ValueError("malformed CDR")
+        if payload == b"WRONG_OBJECT":
+            return object()
+        message = message_type()
+        message.payload = payload
+        return message
+
+    utilities.get_message = get_message
+    serialization.deserialize_message = deserialize_message
+    rclpy.serialization = serialization
+    rosidl.utilities = utilities
+    monkeypatch.setitem(sys.modules, "rclpy", rclpy)
+    monkeypatch.setitem(sys.modules, "rclpy.serialization", serialization)
+    monkeypatch.setitem(sys.modules, "rosidl_runtime_py", rosidl)
+    monkeypatch.setitem(sys.modules, "rosidl_runtime_py.utilities", utilities)
 
 
 def canonical_vehicle_contract():
@@ -112,6 +151,11 @@ def metric_samples(**changes):
         "emergency_brake": [False, False],
         "independent_map_clearance_m": [0.60, 0.60],
         "independent_scan_clearance_m": [0.55, 0.55],
+        "clearance_geometry": {
+            "vehicle_length_m": 0.50,
+            "vehicle_width_m": 0.29,
+            "laser_x_offset_m": 0.12,
+        },
         "planner_reported_clearance_m": [0.70, 0.70],
         "curvature_1pm": [1.0, 1.0],
         "curvature_rate_1pm2": [1.0, 1.0],
@@ -190,6 +234,39 @@ def test_complete_typed_evidence_passes_all_explicit_thresholds():
     assert verdict.passed
     assert verdict.failed_gates == ()
     assert all(result.passed for result in verdict.results)
+
+
+@pytest.mark.parametrize("forged_payload", [b"MALFORMED", b"WRONG_OBJECT"])
+def test_typed_verdict_reaudits_every_required_cdr_record(forged_payload):
+    bag = valid_bag()
+    forged_messages = (
+        replace(bag.messages[0], serialized_data=forged_payload),
+    ) + bag.messages[1:]
+
+    verdict = evaluate_case(
+        replace(complete_evidence(), bag=replace(bag, messages=forged_messages)),
+        foundation_gates(),
+    )
+
+    assert not verdict.passed
+    assert "bag_invalid" in verdict.failed_gates
+
+
+def test_clearance_geometry_provenance_must_match_canonical_contract():
+    metrics = compute_case_metrics(
+        metric_samples(
+            clearance_geometry={
+                "vehicle_length_m": 0.10,
+                "vehicle_width_m": 0.10,
+                "laser_x_offset_m": 0.12,
+            }
+        )
+    )
+
+    verdict = evaluate_case(complete_evidence(metrics), foundation_gates())
+
+    assert not verdict.passed
+    assert "clearance_geometry_mismatch" in verdict.failed_gates
 
 
 def test_zero_command_profile_does_not_invent_future_debug_requirements():
