@@ -1,7 +1,7 @@
 """Strict, time-base-aware offline benchmark metric computation."""
 
 from collections.abc import Mapping
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 import math
 
 
@@ -251,7 +251,23 @@ class MetricSamples:
     progress: tuple = None
     lap_count: tuple = None
     speed_mps: tuple = None
-    clearance_geometry: ClearanceGeometry = None
+    clearance_geometry: ClearanceGeometry = field(init=False, default=None)
+
+    def __post_init__(self):
+        geometry = None
+        for name in sorted(_CLEARANCE_MEASUREMENT_FIELDS):
+            series = getattr(self, name)
+            if (
+                series
+                and all(type(item) is ClearanceMeasurement for item in series)
+            ):
+                candidate = series[0].geometry
+                if geometry is None:
+                    geometry = candidate
+                elif not _clearance_geometry_matches(candidate, geometry):
+                    geometry = None
+                    break
+        object.__setattr__(self, "clearance_geometry", geometry)
 
     @classmethod
     def from_mapping(cls, samples):
@@ -350,9 +366,10 @@ class MetricSamples:
             raise ValueError(
                 "independent clearance sources use inconsistent geometry"
             )
-        normalized["clearance_geometry"] = geometry
-
-        return cls(**normalized)
+        normalized.pop("clearance_geometry", None)
+        result = cls(**normalized)
+        object.__setattr__(result, "clearance_geometry", geometry)
+        return result
 
 
 @dataclass(frozen=True)
@@ -367,8 +384,9 @@ class CaseMetrics:
     committed_coverage: float = None
     fallback_rate: float = None
     emergency_brake_rate: float = None
-    minimum_clearance_m: float = None
-    clearance_geometry: ClearanceGeometry = None
+    minimum_clearance_measurement: ClearanceMeasurement = None
+    minimum_clearance_m: float = field(init=False, default=None)
+    clearance_geometry: ClearanceGeometry = field(init=False, default=None)
     planner_clearance_discrepancy_max_m: float = None
     maximum_absolute_curvature_1pm: float = None
     maximum_absolute_curvature_rate_1pm2: float = None
@@ -389,6 +407,19 @@ class CaseMetrics:
     speed_p90_mps: float = None
     speed_p99_mps: float = None
     real_time_factor: float = None
+
+    def __post_init__(self):
+        measurement = self.minimum_clearance_measurement
+        if measurement is None:
+            return
+        if type(measurement) is not ClearanceMeasurement:
+            raise TypeError(
+                "minimum_clearance_measurement must be a ClearanceMeasurement"
+            )
+        object.__setattr__(
+            self, "minimum_clearance_m", measurement.clearance_m
+        )
+        object.__setattr__(self, "clearance_geometry", measurement.geometry)
 
     def to_dict(self):
         return asdict(self)
@@ -467,16 +498,29 @@ def compute_case_metrics(samples):
         normalized = MetricSamples.from_mapping(samples)
 
     independent_clearance = None
+    minimum_clearance_measurement = None
     if (
         normalized.independent_map_clearance_m is not None
         and normalized.independent_scan_clearance_m is not None
     ):
-        independent_clearance = tuple(
-            min(map_clearance.clearance_m, scan_clearance.clearance_m)
+        independent_measurements = tuple(
+            (
+                map_clearance
+                if map_clearance.clearance_m <= scan_clearance.clearance_m
+                else scan_clearance
+            )
             for map_clearance, scan_clearance in zip(
                 normalized.independent_map_clearance_m,
                 normalized.independent_scan_clearance_m,
             )
+        )
+        independent_clearance = tuple(
+            measurement.clearance_m
+            for measurement in independent_measurements
+        )
+        minimum_clearance_measurement = min(
+            independent_measurements,
+            key=lambda measurement: measurement.clearance_m,
         )
 
     planner_discrepancy = None
@@ -552,12 +596,7 @@ def compute_case_metrics(samples):
         committed_coverage=_rate(normalized.committed_valid),
         fallback_rate=_rate(normalized.fallback),
         emergency_brake_rate=_rate(normalized.emergency_brake),
-        minimum_clearance_m=(
-            min(independent_clearance)
-            if independent_clearance is not None
-            else None
-        ),
-        clearance_geometry=normalized.clearance_geometry,
+        minimum_clearance_measurement=minimum_clearance_measurement,
         planner_clearance_discrepancy_max_m=planner_discrepancy,
         maximum_absolute_curvature_1pm=_maximum_absolute(
             normalized.curvature_1pm

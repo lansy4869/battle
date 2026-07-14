@@ -118,6 +118,15 @@ def test_direct_metric_samples_cannot_bypass_strict_normalization():
         compute_case_metrics(samples)
 
 
+def test_direct_metric_samples_rejects_detached_clearance_geometry():
+    with pytest.raises(TypeError, match="clearance_geometry"):
+        MetricSamples(
+            sim_time_s=(0.0, 1.0),
+            wall_elapsed_s=(0.0, 1.0),
+            clearance_geometry=CANONICAL_CLEARANCE_GEOMETRY,
+        )
+
+
 def test_method_specific_series_remain_explicitly_unavailable():
     metrics = compute_case_metrics(
         {

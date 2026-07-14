@@ -27,13 +27,14 @@ from .graph_guard import (
     InspectedNode,
     validate_controller_graph,
 )
-from .metrics import CaseMetrics, ClearanceGeometry
+from .metrics import CaseMetrics, ClearanceGeometry, ClearanceMeasurement
 
 
 _CASE_METRIC_NAMES = {
     field.name
     for field in fields(CaseMetrics)
-    if field.name != "clearance_geometry"
+    if field.name
+    not in {"clearance_geometry", "minimum_clearance_measurement"}
 }
 
 
@@ -73,6 +74,16 @@ def _vehicle_contract_matches(observed, expected):
             )
         ):
             return False
+    try:
+        if not math.isclose(
+            float(observed.lf_m) + float(observed.lr_m),
+            float(observed.wheelbase_m),
+            rel_tol=0.0,
+            abs_tol=1.0e-12,
+        ):
+            return False
+    except (AttributeError, TypeError, ValueError, OverflowError):
+        return False
     return True
 
 
@@ -469,8 +480,12 @@ def _audit_metrics(metrics):
         value = getattr(metrics, field.name)
         if value is None:
             continue
+        if field.name == "minimum_clearance_measurement":
+            if type(value) is not ClearanceMeasurement:
+                _append_once(failures, "metrics_invalid")
+            continue
         if field.name == "clearance_geometry":
-            if not isinstance(value, ClearanceGeometry):
+            if type(value) is not ClearanceGeometry:
                 _append_once(failures, "metrics_invalid")
             continue
         if field.name in integer_fields:
@@ -518,16 +533,47 @@ def _audit_metrics(metrics):
         and metrics.clearance_geometry is None
     ):
         _append_once(failures, "missing_clearance_geometry")
+    measurement = metrics.minimum_clearance_measurement
+    if measurement is None:
+        if (
+            metrics.minimum_clearance_m is not None
+            or metrics.clearance_geometry is not None
+        ):
+            _append_once(failures, "metrics_invalid")
+    elif type(measurement) is not ClearanceMeasurement:
+        _append_once(failures, "metrics_invalid")
+    else:
+        try:
+            bound = (
+                type(measurement.geometry) is ClearanceGeometry
+                and metrics.clearance_geometry is measurement.geometry
+                and type(metrics.minimum_clearance_m) is float
+                and math.isfinite(measurement.clearance_m)
+                and metrics.minimum_clearance_m == measurement.clearance_m
+            )
+        except (AttributeError, TypeError, ValueError, OverflowError):
+            bound = False
+        if not bound:
+            _append_once(failures, "metrics_invalid")
     return failures
 
 
 def _audit_clearance_geometry(metrics, vehicle_contract):
     if not isinstance(metrics, CaseMetrics):
         return []
-    geometry = metrics.clearance_geometry
-    if geometry is None:
+    measurement = metrics.minimum_clearance_measurement
+    if measurement is None:
         return []
-    if not isinstance(geometry, ClearanceGeometry):
+    if type(measurement) is not ClearanceMeasurement:
+        return ["clearance_geometry_mismatch"]
+    try:
+        geometry = measurement.geometry
+    except (AttributeError, TypeError):
+        return ["clearance_geometry_mismatch"]
+    if (
+        type(geometry) is not ClearanceGeometry
+        or metrics.clearance_geometry is not geometry
+    ):
         return ["clearance_geometry_mismatch"]
     if not isinstance(vehicle_contract, VehicleContract):
         return []

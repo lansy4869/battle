@@ -272,6 +272,22 @@ def test_vehicle_contract_audit_rejects_forged_value_outside_tolerance():
     assert "vehicle_contract_mismatch" in verdict.failed_gates
 
 
+def test_vehicle_contract_audit_rechecks_axle_sum_invariant():
+    forged = object.__new__(VehicleContract)
+    for name, value in canonical_vehicle_contract().__dict__.items():
+        object.__setattr__(forged, name, value)
+    object.__setattr__(forged, "lf_m", 0.125 + 0.75e-12)
+    object.__setattr__(forged, "lr_m", 0.125 + 0.75e-12)
+
+    verdict = evaluate_case(
+        replace(complete_evidence(), vehicle_contract=forged),
+        foundation_gates(),
+    )
+
+    assert not verdict.passed
+    assert "vehicle_contract_mismatch" in verdict.failed_gates
+
+
 def test_complete_typed_evidence_passes_all_explicit_thresholds():
     verdict = evaluate_case(complete_evidence(), foundation_gates())
 
@@ -363,6 +379,9 @@ def test_small_evaluator_cannot_be_relabelled_with_detached_canonical_geometry()
     samples.pop("clearance_geometry")
     metrics = compute_case_metrics(samples)
     assert metrics.minimum_clearance_m > 0.43
+
+    with pytest.raises((TypeError, ValueError), match="clearance_geometry"):
+        replace(metrics, clearance_geometry=CANONICAL_CLEARANCE_GEOMETRY)
 
     verdict = evaluate_case(complete_evidence(metrics), foundation_gates())
 
