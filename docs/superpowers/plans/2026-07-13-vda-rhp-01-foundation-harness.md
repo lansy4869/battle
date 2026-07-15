@@ -1465,7 +1465,8 @@ git commit -m "feat: add isolated VDA-RHP experiment runner"
 - `validate_controller_graph(process_roles, node_infos) -> GraphVerdict` checks every controller and relay node, not only the planner node.
 - `read_bag(path, required_topics) -> BagEvidence` rejects missing metadata, counts, or duration.
 - `compute_case_metrics(samples) -> CaseMetrics` uses simulator time for progress and steady wall time for deadlines.
-- `CaseEvidence(bag, graph, metrics, vehicle_contract)` is the only input to `evaluate_case(evidence, gates) -> Verdict`; every field is typed and a missing field hard-fails instead of silently producing partial metrics.
+- `GraphIdentityContract(expected_control_roles, trusted_non_control_roles, relay_enabled)` is derived from the validated manifest rather than from the graph event; it is the external authority that prevents a coherently rewritten snapshot from renaming the controller or deleting the relay policy.
+- `CaseEvidence(bag, graph, graph_identity_contract, metrics, vehicle_contract)` is the only input to `evaluate_case(evidence, gates) -> Verdict`; every field is typed and a missing field hard-fails instead of silently producing partial metrics.
 
 - [ ] **Step 1: Write RED graph and evidence tests**
 
@@ -1507,7 +1508,8 @@ def test_collision_or_reset_is_a_hard_failure():
         "sim_time_s": [0.0, 1.0],
         "wall_elapsed_s": [0.0, 1.0],
     })
-    evidence = CaseEvidence(valid_bag(), valid_graph(), metrics,
+    evidence = CaseEvidence(valid_bag(), valid_graph(),
+                            manifest_graph_identity_contract(), metrics,
                             canonical_vehicle_contract())
     verdict = evaluate_case(evidence, {"collision_count_max": 0,
                                       "reset_count_max": 0})
@@ -1529,7 +1531,9 @@ def test_clearance_gate_uses_independent_truth_not_planner_self_report():
     assert metrics.minimum_clearance_m < 0.43
 
 
-@pytest.mark.parametrize("missing", ["bag", "graph", "metrics", "vehicle_contract"])
+@pytest.mark.parametrize("missing", [
+    "bag", "graph", "graph_identity_contract", "metrics", "vehicle_contract"
+])
 def test_verdict_fails_closed_when_typed_evidence_is_missing(missing):
     fields = complete_case_evidence_fields()
     fields[missing] = None

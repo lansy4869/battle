@@ -15,6 +15,7 @@ from vda_rhp_benchmark.bag_reader import (
 )
 from vda_rhp_benchmark.graph_guard import (
     GraphEdge,
+    GraphVerdict,
     InspectedNode,
     validate_controller_graph,
 )
@@ -31,6 +32,7 @@ from vda_rhp_benchmark.metrics import (
 from vda_rhp_benchmark.verdict import (
     CaseEvidence,
     GateSet,
+    GraphIdentityContract,
     evaluate_case,
     write_case_outputs,
 )
@@ -146,12 +148,21 @@ def valid_bag():
 
 def valid_graph():
     return validate_controller_graph(
-        {"planner": "controller"},
+        {"/planner": "controller", "/relay": "relay"},
         {
-            "planner": {
+            "/planner": {
                 "subscriptions": ["/scan", "/odom"],
                 "publishers": ["/drive_vda_shadow"],
-            }
+            },
+            "/relay": {
+                "subscriptions": ["/drive_vda_shadow"],
+                "publishers": ["/drive_sim"],
+            },
+        },
+        required_role_counts={"controller": 1, "relay": 1},
+        expected_control_roles={
+            "/planner": "controller",
+            "/relay": "relay",
         },
     )
 
@@ -230,6 +241,14 @@ def complete_evidence(metrics=None):
     return CaseEvidence(
         bag=valid_bag(),
         graph=valid_graph(),
+        graph_identity_contract=GraphIdentityContract(
+            expected_control_roles=(
+                ("/planner", "controller"),
+                ("/relay", "relay"),
+            ),
+            trusted_non_control_roles=(),
+            relay_enabled=True,
+        ),
         metrics=metrics or compute_case_metrics(metric_samples()),
         vehicle_contract=canonical_vehicle_contract(),
     )
@@ -324,6 +343,35 @@ def test_complete_typed_evidence_passes_all_explicit_thresholds():
     assert verdict.passed
     assert verdict.failed_gates == ()
     assert all(result.passed for result in verdict.results)
+
+
+def test_typed_verdict_allows_a_manifest_configured_zero_relay_graph():
+    controller_only_graph = validate_controller_graph(
+        {"/planner": "controller"},
+        {
+            "/planner": {
+                "subscriptions": ["/scan", "/odom"],
+                "publishers": ["/drive_vda_shadow"],
+            }
+        },
+        required_role_counts={"controller": 1, "relay": 0},
+        expected_control_roles={"/planner": "controller"},
+    )
+
+    verdict = evaluate_case(
+        replace(
+            complete_evidence(),
+            graph=controller_only_graph,
+            graph_identity_contract=GraphIdentityContract(
+                expected_control_roles=(("/planner", "controller"),),
+                trusted_non_control_roles=(),
+                relay_enabled=False,
+            ),
+        ),
+        foundation_gates(),
+    )
+
+    assert verdict.passed
 
 
 @pytest.mark.parametrize("forged_payload", [b"MALFORMED", b"WRONG_OBJECT"])
@@ -446,7 +494,16 @@ def test_zero_command_profile_does_not_invent_future_debug_requirements():
     }
 
 
-@pytest.mark.parametrize("missing", ["bag", "graph", "metrics", "vehicle_contract"])
+@pytest.mark.parametrize(
+    "missing",
+    [
+        "bag",
+        "graph",
+        "graph_identity_contract",
+        "metrics",
+        "vehicle_contract",
+    ],
+)
 def test_verdict_fails_closed_when_typed_evidence_is_missing(missing):
     evidence = replace(complete_evidence(), **{missing: None})
 
@@ -531,6 +588,109 @@ def test_corrupt_graph_node_evidence_fails_closed_without_attribute_errors():
 
     verdict = evaluate_case(
         replace(complete_evidence(), graph=corrupt_graph), foundation_gates()
+    )
+
+    assert not verdict.passed
+    assert "graph_rejected" in verdict.failed_gates
+
+
+def test_incomplete_graph_verdict_fails_closed_without_attribute_errors():
+    incomplete_graph = object.__new__(GraphVerdict)
+
+    verdict = evaluate_case(
+        replace(complete_evidence(), graph=incomplete_graph), foundation_gates()
+    )
+
+    assert not verdict.passed
+    assert "graph_rejected" in verdict.failed_gates
+
+
+@pytest.mark.parametrize(
+    "forgery",
+    [
+        {"required_role_counts": (("controller", 2), ("relay", 0))},
+        {"required_role_counts": ()},
+        {"required_role_counts": (("controller", 1),)},
+        {"required_role_counts": (("controller", 1), ("relay", 0))},
+        {"expected_control_roles": ()},
+        {"expected_control_roles": (("/planner", "controller"),)},
+        {
+            "expected_control_roles": (
+                ("/relay", "relay"),
+                ("/rogue", "controller"),
+            )
+        },
+        {"trusted_non_control_roles": (("/evil", "infrastructure"),)},
+        {"observation_errors": ("publisher query failed",)},
+        {"required_role_counts": (("controller", True),)},
+        {"observation_errors": (object(),)},
+    ],
+)
+def test_typed_verdict_reaudits_role_counts_and_observation_errors(forgery):
+    forged_graph = replace(
+        valid_graph(),
+        accepted=True,
+        violations=(),
+        **forgery
+    )
+
+    verdict = evaluate_case(
+        replace(complete_evidence(), graph=forged_graph), foundation_gates()
+    )
+
+    assert not verdict.passed
+    assert "graph_rejected" in verdict.failed_gates
+
+
+def test_manifest_bound_identity_rejects_coherent_controller_substitution():
+    forged_graph = validate_controller_graph(
+        {"/zplanner": "controller", "/relay": "relay"},
+        {
+            "/zplanner": {
+                "subscriptions": ["/scan", "/odom"],
+                "publishers": ["/drive_vda_shadow"],
+            },
+            "/relay": {
+                "subscriptions": ["/drive_vda_shadow"],
+                "publishers": ["/drive_sim"],
+            },
+        },
+        required_role_counts={"controller": 1, "relay": 1},
+        expected_control_roles={
+            "/zplanner": "controller",
+            "/relay": "relay",
+        },
+        trusted_non_control_roles={},
+    )
+    assert forged_graph.accepted is True
+
+    verdict = evaluate_case(
+        replace(complete_evidence(), graph=forged_graph),
+        foundation_gates(),
+    )
+
+    assert not verdict.passed
+    assert "graph_rejected" in verdict.failed_gates
+
+
+def test_manifest_bound_relay_policy_rejects_coherent_relay_deletion():
+    forged_graph = validate_controller_graph(
+        {"/planner": "controller"},
+        {
+            "/planner": {
+                "subscriptions": ["/scan", "/odom"],
+                "publishers": ["/drive_vda_shadow"],
+            },
+        },
+        required_role_counts={"controller": 1, "relay": 0},
+        expected_control_roles={"/planner": "controller"},
+        trusted_non_control_roles={},
+    )
+    assert forged_graph.accepted is True
+
+    verdict = evaluate_case(
+        replace(complete_evidence(), graph=forged_graph),
+        foundation_gates(),
     )
 
     assert not verdict.passed

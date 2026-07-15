@@ -117,9 +117,67 @@ def _normalize_required_topics(required_topics):
 
 
 @dataclass(frozen=True)
+class GraphIdentityContract:
+    """Manifest-bound authority for interpreting serialized graph evidence."""
+
+    expected_control_roles: tuple
+    trusted_non_control_roles: tuple
+    relay_enabled: bool
+
+    def __post_init__(self):
+        if type(self.relay_enabled) is not bool:
+            raise TypeError("relay_enabled must be boolean")
+
+        def normalize(entries, label, allowed_roles):
+            if not isinstance(entries, tuple):
+                raise TypeError("{} must be a tuple".format(label))
+            normalized = {}
+            for item in entries:
+                if (
+                    not isinstance(item, tuple)
+                    or len(item) != 2
+                    or not isinstance(item[0], str)
+                    or not item[0].startswith("/")
+                    or item[0] == "/"
+                    or item[0].endswith("/")
+                    or "//" in item[0]
+                    or any(character.isspace() for character in item[0])
+                    or item[1] not in allowed_roles
+                    or item[0] in normalized
+                ):
+                    raise ValueError("{} is invalid".format(label))
+                normalized[item[0]] = item[1]
+            return tuple(sorted(normalized.items()))
+
+        controls = normalize(
+            self.expected_control_roles,
+            "expected_control_roles",
+            {"controller", "relay"},
+        )
+        trusted = normalize(
+            self.trusted_non_control_roles,
+            "trusted_non_control_roles",
+            {"simulator", "evaluator", "infrastructure"},
+        )
+        if set(dict(controls)).intersection(dict(trusted)):
+            raise ValueError("graph identity contracts must not overlap")
+        counts = Counter(role for _, role in controls)
+        if (
+            counts["controller"] != 1
+            or counts["relay"] != int(self.relay_enabled)
+        ):
+            raise ValueError(
+                "expected control identities disagree with relay_enabled"
+            )
+        object.__setattr__(self, "expected_control_roles", controls)
+        object.__setattr__(self, "trusted_non_control_roles", trusted)
+
+
+@dataclass(frozen=True)
 class CaseEvidence:
     bag: Optional[BagEvidence]
     graph: Optional[GraphVerdict]
+    graph_identity_contract: Optional[GraphIdentityContract]
     metrics: Optional[CaseMetrics]
     vehicle_contract: Optional[VehicleContract]
 
@@ -417,42 +475,144 @@ def _audit_bag(bag, expected_topics):
     return failures
 
 
-def _audit_graph(graph):
+def _audit_graph(graph, identity_contract):
     if not isinstance(graph, GraphVerdict):
         return ["graph_rejected"]
+    if not isinstance(identity_contract, GraphIdentityContract):
+        return ["graph_rejected"]
+    try:
+        accepted = graph.accepted
+        violations = graph.violations
+        inspected_nodes = graph.inspected_nodes
+        inspected_edges = graph.inspected_edges
+        stored_role_counts = graph.required_role_counts
+        stored_expected_roles = graph.expected_control_roles
+        stored_trusted_roles = graph.trusted_non_control_roles
+        observation_errors = graph.observation_errors
+    except AttributeError:
+        return ["graph_rejected"]
     if (
-        type(graph.accepted) is not bool
-        or not graph.accepted
-        or not isinstance(graph.violations, tuple)
-        or graph.violations
-        or not isinstance(graph.inspected_nodes, tuple)
-        or not graph.inspected_nodes
-        or not isinstance(graph.inspected_edges, tuple)
+        type(accepted) is not bool
+        or not accepted
+        or not isinstance(violations, tuple)
+        or violations
+        or not isinstance(inspected_nodes, tuple)
+        or not inspected_nodes
+        or not isinstance(inspected_edges, tuple)
+        or not isinstance(stored_role_counts, tuple)
+        or not isinstance(stored_expected_roles, tuple)
+        or not isinstance(stored_trusted_roles, tuple)
+        or not isinstance(observation_errors, tuple)
     ):
         return ["graph_rejected"]
-    if any(not isinstance(node, InspectedNode) for node in graph.inspected_nodes):
+    if any(not isinstance(node, InspectedNode) for node in inspected_nodes):
         return ["graph_rejected"]
-    if any(not isinstance(edge, GraphEdge) for edge in graph.inspected_edges):
+    if any(not isinstance(edge, GraphEdge) for edge in inspected_edges):
         return ["graph_rejected"]
-    node_names = [node.node_name for node in graph.inspected_nodes]
+    required_role_counts = {}
+    for item in stored_role_counts:
+        if (
+            not isinstance(item, tuple)
+            or len(item) != 2
+            or not isinstance(item[0], str)
+            or isinstance(item[1], bool)
+            or not isinstance(item[1], int)
+            or item[1] < 0
+            or item[0] in required_role_counts
+        ):
+            return ["graph_rejected"]
+        required_role_counts[item[0]] = item[1]
+    if (
+        set(required_role_counts) != {"controller", "relay"}
+        or required_role_counts["controller"] != 1
+        or required_role_counts["relay"] not in {0, 1}
+    ):
+        return ["graph_rejected"]
+    expected_control_roles = {}
+    for item in stored_expected_roles:
+        if (
+            not isinstance(item, tuple)
+            or len(item) != 2
+            or not isinstance(item[0], str)
+            or not item[0].startswith("/")
+            or item[0] == "/"
+            or item[0].endswith("/")
+            or "//" in item[0]
+            or any(character.isspace() for character in item[0])
+            or item[1] not in {"controller", "relay"}
+            or item[0] in expected_control_roles
+        ):
+            return ["graph_rejected"]
+        expected_control_roles[item[0]] = item[1]
+    expected_counts = Counter(expected_control_roles.values())
+    if any(
+        expected_counts[role] != required_role_counts[role]
+        for role in ("controller", "relay")
+    ):
+        return ["graph_rejected"]
+    trusted_non_control_roles = {}
+    for item in stored_trusted_roles:
+        if (
+            not isinstance(item, tuple)
+            or len(item) != 2
+            or not isinstance(item[0], str)
+            or not item[0].startswith("/")
+            or item[0] == "/"
+            or item[0].endswith("/")
+            or "//" in item[0]
+            or any(character.isspace() for character in item[0])
+            or item[1] not in {
+                "simulator",
+                "evaluator",
+                "infrastructure",
+            }
+            or item[0] in trusted_non_control_roles
+            or item[0] in expected_control_roles
+        ):
+            return ["graph_rejected"]
+        trusted_non_control_roles[item[0]] = item[1]
+    if (
+        tuple(sorted(expected_control_roles.items()))
+        != identity_contract.expected_control_roles
+        or tuple(sorted(trusted_non_control_roles.items()))
+        != identity_contract.trusted_non_control_roles
+        or required_role_counts
+        != {
+            "controller": 1,
+            "relay": int(identity_contract.relay_enabled),
+        }
+    ):
+        return ["graph_rejected"]
+    if any(
+        not isinstance(error, str) or not error
+        for error in observation_errors
+    ):
+        return ["graph_rejected"]
+    node_names = [node.node_name for node in inspected_nodes]
     if len(set(node_names)) != len(node_names):
         return ["graph_rejected"]
-    process_roles = {node.node_name: node.role for node in graph.inspected_nodes}
+    process_roles = {node.node_name: node.role for node in inspected_nodes}
     node_infos = {
         node.node_name: {
             "subscriptions": node.subscriptions,
             "publishers": node.publishers,
         }
-        for node in graph.inspected_nodes
+        for node in inspected_nodes
     }
     try:
-        revalidated = validate_controller_graph(process_roles, node_infos)
+        revalidated = validate_controller_graph(
+            process_roles,
+            node_infos,
+            required_role_counts=required_role_counts,
+            expected_control_roles=expected_control_roles,
+            trusted_non_control_roles=trusted_non_control_roles,
+            observation_errors=observation_errors,
+        )
     except (TypeError, ValueError):
         return ["graph_rejected"]
     if (
         not revalidated.accepted
-        or revalidated.inspected_nodes != graph.inspected_nodes
-        or revalidated.inspected_edges != graph.inspected_edges
+        or revalidated != graph
     ):
         return ["graph_rejected"]
     return []
@@ -691,8 +851,15 @@ def evaluate_case(evidence, gates):
             _append_once(failures, failure)
     if evidence.graph is None:
         _append_once(failures, "missing_graph")
-    else:
-        for failure in _audit_graph(evidence.graph):
+    if evidence.graph_identity_contract is None:
+        _append_once(failures, "missing_graph_identity_contract")
+    if (
+        evidence.graph is not None
+        and evidence.graph_identity_contract is not None
+    ):
+        for failure in _audit_graph(
+            evidence.graph, evidence.graph_identity_contract
+        ):
             _append_once(failures, failure)
     if evidence.metrics is None:
         _append_once(failures, "missing_metrics")
@@ -817,6 +984,7 @@ def write_case_outputs(output_directory, metrics, verdict):
 
 __all__ = (
     "CaseEvidence",
+    "GraphIdentityContract",
     "GateResult",
     "GateSet",
     "MetricGate",

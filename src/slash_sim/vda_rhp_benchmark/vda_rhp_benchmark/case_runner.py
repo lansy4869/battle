@@ -17,10 +17,16 @@ import signal
 import subprocess
 import sys
 import time
+from types import MappingProxyType
 from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
 import yaml
 
+from .graph_guard import (
+    GraphVerdict,
+    inspect_controller_graph,
+    validate_controller_graph,
+)
 from .manifest import (
     BRIDGE_DRIVE_TOPIC,
     CaseManifest,
@@ -69,6 +75,51 @@ REQUIRED_PROVENANCE = frozenset(
     }
 )
 _EXTERNAL_COLLISION_EVENT = "experiment_collision_observed"
+_MONITOR_TRUSTED_NON_CONTROL_ROLES = MappingProxyType(
+    {
+        "/f1tenth_gym_bridge": "simulator",
+        "/vda_rhp_experiment_status_monitor": "evaluator",
+        "/_ros2cli_rosbag2": "infrastructure",
+    }
+)
+_CONTROLLER_NODE_FQN_BY_PAYLOAD = MappingProxyType(
+    {
+        (
+            "vda_rhp_benchmark",
+            "vda_rhp_zero_command",
+        ): "/vda_rhp_zero_command",
+    }
+)
+_RELAY_NODE_FQN = "/vda_rhp_private_drive_relay"
+
+
+def _expected_control_roles(manifest: CaseManifest) -> Dict[str, str]:
+    """Bind control-node identities from the validated manifest payloads."""
+    if not isinstance(manifest, CaseManifest):
+        raise TypeError("control role binding requires a CaseManifest")
+    controllers = tuple(
+        process for process in manifest.processes
+        if process.role == "controller"
+    )
+    if len(controllers) != 1:
+        raise ValueError("control role binding requires exactly one controller")
+    argv = controllers[0].argv
+    payload = tuple(argv[2:4]) if len(argv) >= 4 else ()
+    controller_fqn = _CONTROLLER_NODE_FQN_BY_PAYLOAD.get(payload)
+    if controller_fqn is None:
+        raise ValueError(
+            "controller payload has no protected ROS node identity"
+        )
+    roles = {controller_fqn: "controller"}
+    relays = tuple(
+        process for process in manifest.processes if process.role == "relay"
+    )
+    expected_relay_count = 1 if manifest.relay_enabled else 0
+    if len(relays) != expected_relay_count:
+        raise ValueError("control role binding disagrees with relay_enabled")
+    if relays:
+        roles[_RELAY_NODE_FQN] = "relay"
+    return roles
 
 
 class RequiredProcessExited(RuntimeError):
@@ -390,13 +441,26 @@ class GraphTransitionFilter:
     """Retain the first graph sample and subsequent state changes only."""
 
     def __init__(self) -> None:
-        self._previous: Optional[Dict[str, bool]] = None
+        self._previous_json: Optional[str] = None
 
-    def observe(self, sample: Mapping[str, Any]) -> Optional[Dict[str, bool]]:
-        current = {str(key): value is True for key, value in sample.items()}
-        if self._previous == current:
+    def observe(self, sample: Mapping[str, Any]) -> Optional[Dict[str, Any]]:
+        if not isinstance(sample, Mapping):
+            raise TypeError("graph sample must be a mapping")
+        if not all(isinstance(key, str) for key in sample):
+            raise TypeError("graph sample keys must be strings")
+        try:
+            current_json = json.dumps(
+                dict(sample),
+                allow_nan=False,
+                separators=(",", ":"),
+                sort_keys=True,
+            )
+        except (TypeError, ValueError) as error:
+            raise ValueError("graph sample must contain finite JSON values") from error
+        current = json.loads(current_json)
+        if self._previous_json == current_json:
             return None
-        self._previous = dict(current)
+        self._previous_json = current_json
         return current
 
 
@@ -431,48 +495,206 @@ class PrivateDriveRelayIO:
         self.publisher.publish(message)
 
 
-def controller_subscriptions_safe(topics: Sequence[str]) -> bool:
-    """Conservatively reject privileged or unknown controller data inputs."""
-    allowed_exact = {"/scan", "/odom", "/parameter_events"}
-    allowed_prefixes = ("/vda_rhp/",)
-    forbidden_fragments = (
-        "ground_truth",
-        "centerline",
-        "raceline",
-        "experiment_status",
-    )
-    for topic in topics:
-        if not isinstance(topic, str) or not topic.startswith("/"):
-            return False
-        if topic in ("/map", "/tf", "/tf_static", "/clock", "/drive"):
-            return False
-        if any(fragment in topic.lower() for fragment in forbidden_fragments):
-            return False
-        if topic not in allowed_exact and not topic.startswith(allowed_prefixes):
-            return False
-    return True
-
-
 class MonitorEvidence:
     """Incrementally consume monitor evidence and expose fail-closed probes."""
 
-    def __init__(self, events_path: Path) -> None:
+    def __init__(
+        self,
+        events_path: Path,
+        expected_control_roles: Optional[Mapping[str, str]] = None,
+        trusted_non_control_roles: Optional[Mapping[str, str]] = None,
+    ) -> None:
         self._events_path = Path(events_path)
+        raw_expected_roles = (
+            {} if expected_control_roles is None else expected_control_roles
+        )
+        if not isinstance(raw_expected_roles, Mapping):
+            raise TypeError("expected_control_roles must be a mapping")
+        self._expected_control_roles = {}
+        for node_name, role in raw_expected_roles.items():
+            if (
+                not isinstance(node_name, str)
+                or not node_name.startswith("/")
+                or node_name == "/"
+                or role not in {"controller", "relay"}
+            ):
+                raise ValueError("expected_control_roles is invalid")
+            self._expected_control_roles[node_name] = role
+        self._trusted_contract_supplied = trusted_non_control_roles is not None
+        raw_trusted_roles = trusted_non_control_roles or {}
+        if not isinstance(raw_trusted_roles, Mapping):
+            raise TypeError("trusted_non_control_roles must be a mapping")
+        self._trusted_non_control_roles = {}
+        for node_name, role in raw_trusted_roles.items():
+            if (
+                not isinstance(node_name, str)
+                or not node_name.startswith("/")
+                or node_name == "/"
+                or node_name.endswith("/")
+                or "//" in node_name
+                or any(character.isspace() for character in node_name)
+                or role not in {
+                    "simulator",
+                    "evaluator",
+                    "infrastructure",
+                }
+                or node_name in self._expected_control_roles
+            ):
+                raise ValueError("trusted_non_control_roles is invalid")
+            self._trusted_non_control_roles[node_name] = role
         self._offset = 0
         self._partial = b""
         self._status_received = False
         self._collision_latched = False
         self._relay_ready = False
         self._relay_guard_evidence: List[RelayGuardEvidence] = []
-        self._graph = {
+        self._graph_snapshot_generation = 0
+        self._graph_snapshot_safety: List[Tuple[int, bool, bool]] = []
+        self._graph_availability = {
             "scan_publisher": False,
             "odom_publisher": False,
             "status_publisher": False,
             "planner_output_publisher": False,
             "forbidden_drive_publisher": True,
-            "controller_nodes_found": False,
-            "controller_subscription_safe": False,
         }
+        self._graph_verdict: Optional[GraphVerdict] = None
+
+    def _invalidate_graph_snapshot(self) -> None:
+        self._graph_availability = {
+            "scan_publisher": False,
+            "odom_publisher": False,
+            "status_publisher": False,
+            "planner_output_publisher": False,
+            "forbidden_drive_publisher": True,
+        }
+        self._graph_verdict = None
+
+    def _consume_graph_snapshot(self, event: Mapping[str, Any]) -> None:
+        self._graph_snapshot_generation += 1
+        self._invalidate_graph_snapshot()
+        envelope_fields = {"event", "source", "time_s"}
+        evidence_fields = {
+            "schema_version",
+            "availability",
+            "graph_verdict",
+        }
+        if set(event) != envelope_fields | evidence_fields:
+            return
+        if (
+            event.get("event") != "experiment_graph_snapshot"
+            or event.get("source") != "experiment_status_monitor"
+            or not isinstance(event.get("time_s"), (int, float))
+            or isinstance(event.get("time_s"), bool)
+            or not math.isfinite(float(event["time_s"]))
+        ):
+            return
+        if type(event.get("schema_version")) is not int:
+            return
+        if event["schema_version"] != 1:
+            return
+        availability = event.get("availability")
+        if not isinstance(availability, Mapping):
+            return
+        if set(availability) != set(self._graph_availability):
+            return
+        if not all(type(value) is bool for value in availability.values()):
+            return
+        try:
+            verdict = GraphVerdict.from_dict(event.get("graph_verdict"))
+        except (TypeError, ValueError):
+            return
+        required_counts = dict(verdict.required_role_counts)
+        if required_counts not in (
+            {"controller": 1, "relay": 0},
+            {"controller": 1, "relay": 1},
+        ):
+            return
+        if self._expected_control_roles:
+            expected_for_stage = {
+                node_name: role
+                for node_name, role in self._expected_control_roles.items()
+                if role == "controller" or required_counts["relay"] == 1
+            }
+            if dict(verdict.expected_control_roles) != expected_for_stage:
+                return
+        if (
+            self._trusted_contract_supplied
+            and dict(verdict.trusted_non_control_roles)
+            != self._trusted_non_control_roles
+        ):
+            return
+        self._graph_availability = dict(availability)
+        self._graph_verdict = verdict
+
+    def _typed_graph_accepted(self) -> bool:
+        return (
+            self._graph_verdict is not None
+            and dict(self._graph_verdict.required_role_counts)
+            == {"controller": 1, "relay": 0}
+            and self._graph_verdict.accepted
+        )
+
+    def _controller_ready(self) -> bool:
+        return (
+            self._graph_availability["planner_output_publisher"]
+            and self._typed_graph_accepted()
+        )
+
+    def _graph_safe(self) -> bool:
+        return (
+            self._graph_availability["scan_publisher"]
+            and self._graph_availability["odom_publisher"]
+            and self._graph_availability["status_publisher"]
+            and self._controller_ready()
+            and not self._graph_availability["forbidden_drive_publisher"]
+        )
+
+    def _post_relay_graph_safe(self) -> bool:
+        verdict = self._graph_verdict
+        if (
+            verdict is None
+            or dict(verdict.required_role_counts)
+            != {"controller": 1, "relay": 1}
+        ):
+            return False
+        process_roles = {
+            node.node_name: node.role
+            for node in verdict.inspected_nodes
+            if node.role != "unassigned"
+        }
+        node_infos = {
+            node.node_name: {
+                "subscriptions": node.subscriptions,
+                "publishers": node.publishers,
+            }
+            for node in verdict.inspected_nodes
+        }
+        try:
+            revalidated = validate_controller_graph(
+                process_roles,
+                node_infos,
+                required_role_counts={"controller": 1, "relay": 1},
+                expected_control_roles=(
+                    self._expected_control_roles
+                    or dict(verdict.expected_control_roles)
+                ),
+                trusted_non_control_roles=(
+                    self._trusted_non_control_roles
+                    if self._trusted_contract_supplied
+                    else dict(verdict.trusted_non_control_roles)
+                ),
+                observation_errors=verdict.observation_errors,
+            )
+        except (TypeError, ValueError):
+            return False
+        return (
+            self._graph_availability["scan_publisher"]
+            and self._graph_availability["odom_publisher"]
+            and self._graph_availability["status_publisher"]
+            and self._graph_availability["planner_output_publisher"]
+            and not self._graph_availability["forbidden_drive_publisher"]
+            and revalidated.accepted
+        )
 
     def _refresh(self) -> None:
         if not self._events_path.is_file():
@@ -531,9 +753,15 @@ class MonitorEvidence:
                     self._collision_latched = True
             elif kind == _EXTERNAL_COLLISION_EVENT:
                 self._collision_latched = True
-            elif kind == "experiment_graph_sample":
-                for key in self._graph:
-                    self._graph[key] = event.get(key) is True
+            elif kind == "experiment_graph_snapshot":
+                self._consume_graph_snapshot(event)
+                self._graph_snapshot_safety.append(
+                    (
+                        self._graph_snapshot_generation,
+                        self._graph_safe(),
+                        self._post_relay_graph_safe(),
+                    )
+                )
             elif kind == "relay_guard_evidence":
                 status_generation = event.get("status_generation")
                 graph_generation = event.get("graph_generation")
@@ -553,8 +781,8 @@ class MonitorEvidence:
                         RelayGuardEvidence(
                             status_generation=status_generation,
                             graph_generation=graph_generation,
-                            ready=ready,
-                            graph_safe=graph_safe,
+                            ready=ready and self._status_received,
+                            graph_safe=graph_safe and self._graph_safe(),
                         )
                     )
             elif kind == "relay_ready":
@@ -592,29 +820,64 @@ class MonitorEvidence:
         self._refresh()
         return (
             self._status_received
-            and self._graph["scan_publisher"]
-            and self._graph["odom_publisher"]
-            and self._graph["status_publisher"]
+            and self._graph_availability["scan_publisher"]
+            and self._graph_availability["odom_publisher"]
+            and self._graph_availability["status_publisher"]
         )
 
     def controller_ready(self) -> bool:
         self._refresh()
-        return (
-            self._graph["planner_output_publisher"]
-            and self._graph["controller_nodes_found"]
-            and self._graph["controller_subscription_safe"]
-        )
+        return self._controller_ready()
 
     def graph_safe(self) -> bool:
         self._refresh()
+        return self._graph_safe()
+
+    def graph_snapshot_generation(self) -> int:
+        self._refresh()
+        return self._graph_snapshot_generation
+
+    def post_relay_graph_safe(self, after_generation: int) -> bool:
+        if (
+            not isinstance(after_generation, int)
+            or isinstance(after_generation, bool)
+            or after_generation < 0
+        ):
+            raise ValueError(
+                "post-relay graph baseline must be a non-negative integer"
+            )
+        self._refresh()
         return (
-            self._graph["scan_publisher"]
-            and self._graph["odom_publisher"]
-            and self._graph["status_publisher"]
-            and self._graph["planner_output_publisher"]
-            and self._graph["controller_nodes_found"]
-            and self._graph["controller_subscription_safe"]
-            and not self._graph["forbidden_drive_publisher"]
+            self._graph_snapshot_generation > after_generation
+            and self._post_relay_graph_safe()
+        )
+
+    def runtime_graph_safe(self, after_generation: int) -> bool:
+        """Latch every typed graph transition after the running baseline."""
+        if (
+            not isinstance(after_generation, int)
+            or isinstance(after_generation, bool)
+            or after_generation < 0
+        ):
+            raise ValueError(
+                "runtime graph baseline must be a non-negative integer"
+            )
+        if not self._expected_control_roles:
+            return False
+        self._refresh()
+        relay_expected = any(
+            role == "relay" for role in self._expected_control_roles.values()
+        )
+        current_safe = (
+            self._post_relay_graph_safe()
+            if relay_expected
+            else self._graph_safe()
+        )
+        stage_index = 2 if relay_expected else 1
+        return current_safe and all(
+            record[stage_index]
+            for record in self._graph_snapshot_safety
+            if record[0] > after_generation
         )
 
     def relay_ready(self) -> bool:
@@ -940,6 +1203,10 @@ class CaseRunner:
         relay_guard_baseline: Optional[
             Callable[[], Optional[RelayGuardEvidence]]
         ] = None,
+        post_relay_graph_baseline: Optional[Callable[[], int]] = None,
+        post_relay_graph_predicate: Optional[Callable[[int], bool]] = None,
+        runtime_graph_baseline: Optional[Callable[[], int]] = None,
+        runtime_graph_predicate: Optional[Callable[[int], bool]] = None,
         config_path_resolver: Callable[[str], Path] = resolve_config_path,
         method_topic_profile: Optional[Mapping[str, str]] = None,
         bound_track_assets: Optional[BoundTrackAssets] = None,
@@ -956,6 +1223,26 @@ class CaseRunner:
             raise ValueError(
                 "relay guard evidence and guard-entry baseline must be configured together"
             )
+        if (post_relay_graph_baseline is None) != (
+            post_relay_graph_predicate is None
+        ):
+            raise ValueError(
+                "post-relay graph baseline and predicate must be configured together"
+            )
+        if (runtime_graph_baseline is None) != (
+            runtime_graph_predicate is None
+        ):
+            raise ValueError(
+                "runtime graph baseline and predicate must be configured together"
+            )
+        for name, callback in (
+            ("post_relay_graph_baseline", post_relay_graph_baseline),
+            ("post_relay_graph_predicate", post_relay_graph_predicate),
+            ("runtime_graph_baseline", runtime_graph_baseline),
+            ("runtime_graph_predicate", runtime_graph_predicate),
+        ):
+            if callback is not None and not callable(callback):
+                raise TypeError("{} must be callable".format(name))
         self.manifest = manifest
         self.results_root = Path(results_root).expanduser().resolve()
         self.repository_root = Path(repository_root).expanduser().resolve()
@@ -968,6 +1255,10 @@ class CaseRunner:
         self._graph_predicate = graph_predicate
         self._relay_guard_evidence = relay_guard_evidence
         self._relay_guard_baseline = relay_guard_baseline
+        self._post_relay_graph_baseline = post_relay_graph_baseline
+        self._post_relay_graph_predicate = post_relay_graph_predicate
+        self._runtime_graph_baseline = runtime_graph_baseline
+        self._runtime_graph_predicate = runtime_graph_predicate
         self._provenance_collector = provenance_collector or self._collect_provenance
         self._sample_period_s = resolved_sample_period
         inherited_environment = (
@@ -1099,6 +1390,13 @@ class CaseRunner:
             if readiness_predicate is None or graph_predicate is None:
                 raise ValueError(
                     "relay_enabled requires real readiness and graph predicates"
+                )
+            if (
+                post_relay_graph_baseline is None
+                or post_relay_graph_predicate is None
+            ):
+                raise ValueError(
+                    "relay_enabled requires post-relay graph observation"
                 )
         if startup_probe is None:
             raise ValueError("a role-specific startup_probe is required")
@@ -1576,29 +1874,39 @@ class CaseRunner:
         if self.case_directory is None or self._startup_probe is None:
             raise RuntimeError("startup probing is not configured")
         pending = list(owned_processes)
+
+        def timeout(owned: _OwnedProcess) -> None:
+            self._append_event(
+                "process_startup_timeout",
+                process=owned.spec.name,
+                timeout_s=owned.spec.startup_timeout_s,
+            )
+            raise TimeoutError(
+                "{} startup timed out after {} seconds".format(
+                    owned.spec.name, owned.spec.startup_timeout_s
+                )
+            )
+
         while pending:
             self._check_required_processes()
             self._observe_collision()
             now = float(self._clock())
             for owned in list(pending):
-                if self._startup_probe(owned.spec, self.case_directory):
-                    self._transition_process(owned, "ready")
-                    pending.remove(owned)
-                    continue
                 deadline = (
                     owned.record["started_at_s"] + owned.spec.startup_timeout_s
                 )
                 if now + 1.0e-9 >= deadline:
-                    self._append_event(
-                        "process_startup_timeout",
-                        process=owned.spec.name,
-                        timeout_s=owned.spec.startup_timeout_s,
-                    )
-                    raise TimeoutError(
-                        "{} startup timed out after {} seconds".format(
-                            owned.spec.name, owned.spec.startup_timeout_s
-                        )
-                    )
+                    timeout(owned)
+                ready = self._startup_probe(owned.spec, self.case_directory)
+                self._check_required_processes()
+                self._observe_collision()
+                now = float(self._clock())
+                if now + 1.0e-9 >= deadline:
+                    timeout(owned)
+                if ready:
+                    self._transition_process(owned, "ready")
+                    pending.remove(owned)
+                    continue
             if pending:
                 next_deadline = min(
                     owned.record["started_at_s"]
@@ -1607,6 +1915,109 @@ class CaseRunner:
                 )
                 delay = max(0.0, next_deadline - self._clock())
                 self._sleeper(min(self._sample_period_s, delay))
+
+    def _wait_for_post_relay_graph(
+        self, relay: _OwnedProcess, baseline_generation: int
+    ) -> None:
+        if self._post_relay_graph_predicate is None:
+            raise RuntimeError("post-relay graph predicate is not configured")
+        deadline = (
+            float(relay.record["started_at_s"])
+            + relay.spec.startup_timeout_s
+        )
+
+        def timeout() -> None:
+            self._append_event(
+                "post_relay_graph_timeout",
+                baseline_generation=baseline_generation,
+                timeout_s=relay.spec.startup_timeout_s,
+            )
+            raise TimeoutError(
+                "post-relay graph observation timed out after {} seconds".format(
+                    relay.spec.startup_timeout_s
+                )
+            )
+
+        while True:
+            self._check_required_processes()
+            self._observe_collision()
+            if deadline - self._clock() <= 0.0:
+                timeout()
+            predicate_satisfied = (
+                self._post_relay_graph_predicate(baseline_generation) is True
+            )
+            self._check_required_processes()
+            self._observe_collision()
+            within_deadline = self._clock() < deadline
+            observed = predicate_satisfied and within_deadline
+            self._append_event(
+                "post_relay_graph_sample",
+                baseline_generation=baseline_generation,
+                observed=observed,
+            )
+            if not within_deadline:
+                timeout()
+            if observed:
+                self._append_event(
+                    "post_relay_graph_observed",
+                    baseline_generation=baseline_generation,
+                )
+                return
+            remaining = deadline - self._clock()
+            if remaining <= 0.0:
+                timeout()
+            self._sleeper(min(self._sample_period_s, remaining))
+
+    def _begin_runtime_graph_guard(self) -> Optional[int]:
+        if self._runtime_graph_baseline is None:
+            return None
+        if self._runtime_graph_predicate is None:
+            raise RuntimeError("runtime graph predicate is not configured")
+        self._check_required_processes()
+        self._observe_collision()
+        baseline = self._runtime_graph_baseline()
+        if (
+            not isinstance(baseline, int)
+            or isinstance(baseline, bool)
+            or baseline < 0
+        ):
+            raise ValueError(
+                "runtime graph baseline must be a non-negative integer"
+            )
+        self._check_required_processes()
+        self._observe_collision()
+        if self._runtime_graph_predicate(baseline) is not True:
+            self._append_event(
+                "runtime_graph_rejected",
+                baseline_generation=baseline,
+            )
+            raise RuntimeError("runtime controller graph is unsafe")
+        self._check_required_processes()
+        self._observe_collision()
+        self._append_event(
+            "runtime_graph_baseline",
+            baseline_generation=baseline,
+        )
+        return baseline
+
+    def _check_runtime_graph(self, baseline_generation: Optional[int]) -> None:
+        if baseline_generation is None:
+            return
+        if self._runtime_graph_predicate is None:
+            raise RuntimeError("runtime graph predicate is not configured")
+        self._check_required_processes()
+        self._observe_collision()
+        graph_safe = (
+            self._runtime_graph_predicate(baseline_generation) is True
+        )
+        self._check_required_processes()
+        self._observe_collision()
+        if not graph_safe:
+            self._append_event(
+                "runtime_graph_rejected",
+                baseline_generation=baseline_generation,
+            )
+            raise RuntimeError("runtime controller graph became unsafe")
 
     def run(self) -> CaseResult:
         """Execute a case with bounded gates and owned-group finalization."""
@@ -1625,20 +2036,42 @@ class CaseRunner:
             self._wait_for_startup(startup_processes)
             if self.manifest.relay_enabled:
                 self._wait_for_relay_guard()
+                if self._post_relay_graph_baseline is None:
+                    raise RuntimeError(
+                        "post-relay graph baseline is not configured"
+                    )
+                graph_baseline = self._post_relay_graph_baseline()
+                if (
+                    not isinstance(graph_baseline, int)
+                    or isinstance(graph_baseline, bool)
+                    or graph_baseline < 0
+                ):
+                    raise ValueError(
+                        "post-relay graph baseline must be a non-negative integer"
+                    )
+                self._append_event(
+                    "post_relay_graph_baseline",
+                    baseline_generation=graph_baseline,
+                )
                 relay = self._spawn(self._relay_spec)
                 self._wait_for_startup((relay,))
+                self._wait_for_post_relay_graph(relay, graph_baseline)
 
+            runtime_graph_baseline = self._begin_runtime_graph_guard()
             self._append_event("case_running")
             started_at = self._clock()
             deadline = started_at + self.manifest.duration_s
             while deadline - self._clock() > 1.0e-9:
                 self._check_required_processes()
                 self._observe_collision()
+                self._check_runtime_graph(runtime_graph_baseline)
                 remaining = deadline - self._clock()
                 self._sleeper(min(self._sample_period_s, remaining))
             self._check_required_processes()
             self._observe_collision()
+            self._check_runtime_graph(runtime_graph_baseline)
             self._append_event("duration_reached")
+            self._check_runtime_graph(runtime_graph_baseline)
         except _CollisionObserved:
             status = "collision"
             reason = "collision_observed"
@@ -1912,6 +2345,10 @@ def build_production_runner(
         "graph_predicate",
         "relay_guard_evidence",
         "relay_guard_baseline",
+        "post_relay_graph_baseline",
+        "post_relay_graph_predicate",
+        "runtime_graph_baseline",
+        "runtime_graph_predicate",
         "collision_predicate",
         "startup_probe",
         "recorder_spec",
@@ -1977,7 +2414,11 @@ def build_production_runner(
     bound_track_assets = bind_track_assets(manifest.extra)
     resolved_results_root = Path(results_root).expanduser().resolve()
     events_path = result_directory(resolved_results_root, manifest) / "events.jsonl"
-    evidence = MonitorEvidence(events_path)
+    evidence = MonitorEvidence(
+        events_path,
+        expected_control_roles=_expected_control_roles(manifest),
+        trusted_non_control_roles=_MONITOR_TRUSTED_NON_CONTROL_ROLES,
+    )
     return CaseRunner(
         manifest=manifest,
         results_root=resolved_results_root,
@@ -1986,6 +2427,10 @@ def build_production_runner(
         graph_predicate=evidence.graph_safe,
         relay_guard_evidence=evidence.drain_relay_guard_evidence,
         relay_guard_baseline=evidence.begin_relay_guard,
+        post_relay_graph_baseline=evidence.graph_snapshot_generation,
+        post_relay_graph_predicate=evidence.post_relay_graph_safe,
+        runtime_graph_baseline=evidence.graph_snapshot_generation,
+        runtime_graph_predicate=evidence.runtime_graph_safe,
         collision_predicate=evidence.collision_observed,
         startup_probe=ProductionStartupProbe(evidence),
         config_path_resolver=cached_config_path,
@@ -2017,6 +2462,18 @@ def _validate_production_manifest(
         raise ValueError(
             "production manifest cannot configure runner-owned evaluator or "
             "infrastructure processes"
+        )
+    optional_runtime_processes = [
+        spec.name
+        for spec in manifest.processes
+        if spec.role in {"simulator", "controller", "relay"}
+        and not spec.required
+    ]
+    if optional_runtime_processes:
+        raise ValueError(
+            "production runtime processes must be required: {}".format(
+                sorted(optional_runtime_processes)
+            )
         )
     simulators = [spec for spec in manifest.processes if spec.role == "simulator"]
     controllers = [spec for spec in manifest.processes if spec.role == "controller"]
@@ -2229,6 +2686,16 @@ def _monitor_main(argv: Sequence[str]) -> int:
     )
     parser.add_argument("--planner-topic", default="/drive_vda_shadow")
     arguments = parser.parse_args(application)
+    events_path = Path(arguments.events_path)
+    manifest_path = events_path.parent / "manifest.yaml"
+    with manifest_path.open("r", encoding="utf-8") as stream:
+        monitor_manifest = CaseManifest.from_dict(yaml.safe_load(stream))
+    expected_control_roles = _expected_control_roles(monitor_manifest)
+    expected_controller_roles = {
+        node_name: role
+        for node_name, role in expected_control_roles.items()
+        if role == "controller"
+    }
 
     import rclpy
     from rclpy.node import Node
@@ -2237,7 +2704,7 @@ def _monitor_main(argv: Sequence[str]) -> int:
     class ExperimentStatusMonitor(Node):
         def __init__(self) -> None:
             super().__init__("vda_rhp_experiment_status_monitor")
-            self._events_path = Path(arguments.events_path)
+            self._events_path = events_path
             self._collision_latched = False
             self._status_transitions = StatusTransitionFilter()
             self._graph_transitions = GraphTransitionFilter()
@@ -2281,44 +2748,55 @@ def _monitor_main(argv: Sequence[str]) -> int:
 
         def _sample_graph(self) -> None:
             def has_publisher(topic: str) -> bool:
-                return bool(self.get_publishers_info_by_topic(topic))
-
-            planner_publishers = self.get_publishers_info_by_topic(
-                arguments.planner_topic
-            )
-            controller_topics = []
-            controller_identity_complete = bool(planner_publishers)
-            for publisher in planner_publishers:
-                node_name = getattr(publisher, "node_name", "")
-                node_namespace = getattr(publisher, "node_namespace", "")
-                if not node_name or not node_namespace:
-                    controller_identity_complete = False
-                    continue
                 try:
-                    subscriptions = self.get_subscriber_names_and_types_by_node(
-                        node_name, node_namespace
+                    return bool(
+                        tuple(self.get_publishers_info_by_topic(topic))
                     )
                 except Exception:
-                    controller_identity_complete = False
-                    continue
-                controller_topics.extend(name for name, _ in subscriptions)
-            sample = {
+                    return False
+
+            availability = {
                 "scan_publisher": has_publisher("/scan"),
                 "odom_publisher": has_publisher("/odom"),
                 "status_publisher": has_publisher(arguments.status_topic),
-                "planner_output_publisher": bool(planner_publishers),
-                "forbidden_drive_publisher": has_publisher("/drive"),
-                "controller_nodes_found": controller_identity_complete,
-                "controller_subscription_safe": (
-                    controller_identity_complete
-                    and controller_subscriptions_safe(controller_topics)
+                "planner_output_publisher": has_publisher(
+                    arguments.planner_topic
                 ),
+                "forbidden_drive_publisher": has_publisher("/drive"),
+            }
+            relay_publisher = has_publisher(BRIDGE_DRIVE_TOPIC)
+            relay_expected = any(
+                role == "relay" for role in expected_control_roles.values()
+            )
+            post_relay = relay_expected and relay_publisher
+            required_role_counts = {
+                "controller": 1,
+                "relay": 1 if post_relay else 0,
+            }
+            verdict = inspect_controller_graph(
+                self,
+                planner_topic=arguments.planner_topic,
+                bridge_topic=BRIDGE_DRIVE_TOPIC,
+                required_role_counts=required_role_counts,
+                expected_control_roles=(
+                    expected_control_roles
+                    if post_relay
+                    else expected_controller_roles
+                ),
+                trusted_non_control_roles=(
+                    _MONITOR_TRUSTED_NON_CONTROL_ROLES
+                ),
+            )
+            sample = {
+                "schema_version": 1,
+                "availability": availability,
+                "graph_verdict": verdict.to_dict(),
             }
             transition = self._graph_transitions.observe(sample)
             if transition is not None:
                 append_monitor_event(
                     self._events_path,
-                    "experiment_graph_sample",
+                    "experiment_graph_snapshot",
                     **transition
                 )
             self._graph_generation += 1
@@ -2329,13 +2807,12 @@ def _monitor_main(argv: Sequence[str]) -> int:
                 graph_generation=self._graph_generation,
                 ready=self._status_generation > 0,
                 graph_safe=(
-                    sample["scan_publisher"]
-                    and sample["odom_publisher"]
-                    and sample["status_publisher"]
-                    and sample["planner_output_publisher"]
-                    and sample["controller_nodes_found"]
-                    and sample["controller_subscription_safe"]
-                    and not sample["forbidden_drive_publisher"]
+                    availability["scan_publisher"]
+                    and availability["odom_publisher"]
+                    and availability["status_publisher"]
+                    and availability["planner_output_publisher"]
+                    and not availability["forbidden_drive_publisher"]
+                    and verdict.accepted
                 ),
             )
 

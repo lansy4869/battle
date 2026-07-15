@@ -5,6 +5,8 @@ import json
 from pathlib import Path
 import signal
 import subprocess
+import sys
+import types
 
 import pytest
 import yaml
@@ -33,7 +35,6 @@ from vda_rhp_benchmark.case_runner import (
     build_production_runner,
     collect_cpu_governor,
     collect_track_assets,
-    controller_subscriptions_safe,
     discover_repository_root,
     repository_dirty_sha256,
     resolve_module_origin,
@@ -42,6 +43,7 @@ from vda_rhp_benchmark.case_runner import (
     sanitize_package_lock,
     validate_provenance_hints,
 )
+from vda_rhp_benchmark.graph_guard import validate_controller_graph
 from vda_rhp_benchmark.manifest import (
     CaseManifest,
     ProcessSpec,
@@ -269,17 +271,7 @@ def append_ready_monitor_evidence(events, guard_generations=()):
         wall_elapsed_s=0.2,
         real_time_factor=0.5,
     )
-    append_monitor_event(
-        events,
-        "experiment_graph_sample",
-        scan_publisher=True,
-        odom_publisher=True,
-        status_publisher=True,
-        planner_output_publisher=True,
-        forbidden_drive_publisher=False,
-        controller_nodes_found=True,
-        controller_subscription_safe=True,
-    )
+    append_safe_graph_snapshot(events)
     for status_generation, graph_generation in guard_generations:
         append_monitor_event(
             events,
@@ -289,6 +281,98 @@ def append_ready_monitor_evidence(events, guard_generations=()):
             ready=True,
             graph_safe=True,
         )
+
+
+def safe_graph_verdict_payload():
+    return production_graph_verdict(relay_enabled=False).to_dict()
+
+
+def production_graph_verdict(relay_enabled):
+    roles = {
+        "/f1tenth_gym_bridge": "simulator",
+        "/vda_rhp_zero_command": "controller",
+        "/_ros2cli_rosbag2": "infrastructure",
+        "/vda_rhp_experiment_status_monitor": "evaluator",
+    }
+    node_infos = {
+        "/f1tenth_gym_bridge": {
+            "subscriptions": ["/drive_sim"],
+            "publishers": [
+                "/f1tenth_gym/experiment_status",
+                "/odom",
+                "/scan",
+            ],
+        },
+        "/vda_rhp_zero_command": {
+            "subscriptions": ["/odom", "/scan"],
+            "publishers": ["/drive_vda_shadow"],
+        },
+        "/_ros2cli_rosbag2": {
+            "subscriptions": [
+                "/drive_vda_shadow",
+                "/f1tenth_gym/experiment_status",
+                "/odom",
+                "/scan",
+            ],
+            "publishers": ["/rosout"],
+        },
+        "/vda_rhp_experiment_status_monitor": {
+            "subscriptions": ["/f1tenth_gym/experiment_status"],
+            "publishers": ["/rosout"],
+        },
+    }
+    expected_control_roles = {
+        "/vda_rhp_zero_command": "controller",
+    }
+    if relay_enabled:
+        roles["/vda_rhp_private_drive_relay"] = "relay"
+        node_infos["/vda_rhp_private_drive_relay"] = {
+            "subscriptions": ["/drive_vda_shadow"],
+            "publishers": ["/drive_sim"],
+        }
+        expected_control_roles[
+            "/vda_rhp_private_drive_relay"
+        ] = "relay"
+    return validate_controller_graph(
+        roles,
+        node_infos,
+        required_role_counts={
+            "controller": 1,
+            "relay": 1 if relay_enabled else 0,
+        },
+        expected_control_roles=expected_control_roles,
+        trusted_non_control_roles={
+            "/f1tenth_gym_bridge": "simulator",
+            "/vda_rhp_experiment_status_monitor": "evaluator",
+            "/_ros2cli_rosbag2": "infrastructure",
+        },
+    )
+
+
+def append_safe_graph_snapshot(events, **changes):
+    snapshot = {
+        "schema_version": 1,
+        "availability": {
+            "scan_publisher": True,
+            "odom_publisher": True,
+            "status_publisher": True,
+            "planner_output_publisher": True,
+            "forbidden_drive_publisher": False,
+        },
+        "graph_verdict": safe_graph_verdict_payload(),
+    }
+    snapshot.update(changes)
+    append_monitor_event(events, "experiment_graph_snapshot", **snapshot)
+
+
+def append_post_relay_graph_snapshot(events, **changes):
+    verdict = production_graph_verdict(relay_enabled=True)
+    assert verdict.accepted is True
+    append_safe_graph_snapshot(
+        events,
+        graph_verdict=verdict.to_dict(),
+        **changes
+    )
 
 
 def post_guard_evidence_sleeper(clock, events, guard_generations):
@@ -485,6 +569,12 @@ def make_runner(tmp_path, **changes):
         sleeper=changes.pop("sleeper", clock.sleep),
         readiness_predicate=changes.pop("readiness_predicate", lambda: True),
         graph_predicate=changes.pop("graph_predicate", lambda: True),
+        post_relay_graph_baseline=changes.pop(
+            "post_relay_graph_baseline", lambda: 0
+        ),
+        post_relay_graph_predicate=changes.pop(
+            "post_relay_graph_predicate", lambda generation: True
+        ),
         collision_predicate=changes.pop("collision_predicate", lambda: False),
         startup_probe=changes.pop("startup_probe", lambda spec, target: True),
         provenance_collector=changes.pop("provenance_collector", complete_provenance),
@@ -662,6 +752,27 @@ def test_production_runner_cannot_override_the_monitor(tmp_path):
             tmp_path / "results",
             ROOT,
             monitor_spec=auxiliary_spec("monitor", "evaluator"),
+        )
+
+
+@pytest.mark.parametrize(
+    "option,value",
+    [
+        ("post_relay_graph_baseline", lambda: 0),
+        ("post_relay_graph_predicate", lambda generation: True),
+        ("runtime_graph_baseline", lambda: 0),
+        ("runtime_graph_predicate", lambda generation: True),
+    ],
+)
+def test_production_runner_cannot_override_runtime_graph_evidence(
+    tmp_path, option, value
+):
+    with pytest.raises(ValueError, match="predicates cannot be overridden"):
+        build_production_runner(
+            production_manifest(tmp_path),
+            tmp_path / "results",
+            ROOT,
+            **{option: value}
         )
 
 
@@ -1182,6 +1293,237 @@ def test_monitor_evidence_requires_status_ack_and_latches_collision_or_reset(tmp
     assert evidence.collision_observed() is True
 
 
+def test_monitor_evidence_ignores_legacy_graph_booleans_and_naked_acceptance(
+    tmp_path,
+):
+    events = tmp_path / "events.jsonl"
+    events.touch()
+    evidence = MonitorEvidence(events)
+
+    append_monitor_event(
+        events,
+        "experiment_graph_sample",
+        scan_publisher=True,
+        odom_publisher=True,
+        status_publisher=True,
+        planner_output_publisher=True,
+        forbidden_drive_publisher=False,
+        controller_nodes_found=True,
+        controller_subscription_safe=True,
+    )
+    append_monitor_event(
+        events,
+        "experiment_graph_snapshot",
+        schema_version=1,
+        accepted=True,
+        availability={
+            "scan_publisher": True,
+            "odom_publisher": True,
+            "status_publisher": True,
+            "planner_output_publisher": True,
+            "forbidden_drive_publisher": False,
+        },
+    )
+
+    assert evidence.controller_ready() is False
+    assert evidence.graph_safe() is False
+
+
+def test_monitor_evidence_parses_a_complete_typed_graph_snapshot(tmp_path):
+    events = tmp_path / "events.jsonl"
+    events.touch()
+    evidence = MonitorEvidence(events)
+
+    append_safe_graph_snapshot(events)
+
+    assert evidence.controller_ready() is True
+    assert evidence.graph_safe() is True
+
+
+def test_monitor_evidence_compares_trusted_identities_to_protected_contract(
+    tmp_path,
+):
+    events = tmp_path / "events.jsonl"
+    events.touch()
+    expected_controls = {"/vda_rhp_zero_command": "controller"}
+    protected_trusted = {
+        "/f1tenth_gym_bridge": "simulator",
+        "/vda_rhp_experiment_status_monitor": "evaluator",
+        "/_ros2cli_rosbag2": "infrastructure",
+    }
+    evidence = MonitorEvidence(
+        events,
+        expected_control_roles=expected_controls,
+        trusted_non_control_roles=protected_trusted,
+    )
+    valid = production_graph_verdict(relay_enabled=False)
+    roles = {node.node_name: node.role for node in valid.inspected_nodes}
+    node_infos = {
+        node.node_name: {
+            "subscriptions": node.subscriptions,
+            "publishers": node.publishers,
+        }
+        for node in valid.inspected_nodes
+    }
+    roles["/evil"] = "infrastructure"
+    node_infos["/evil"] = node_infos.pop(
+        "/vda_rhp_experiment_status_monitor"
+    )
+    del roles["/vda_rhp_experiment_status_monitor"]
+    forged_trusted = dict(protected_trusted)
+    del forged_trusted["/vda_rhp_experiment_status_monitor"]
+    forged_trusted["/evil"] = "infrastructure"
+    forged = validate_controller_graph(
+        roles,
+        node_infos,
+        required_role_counts={"controller": 1, "relay": 0},
+        expected_control_roles=expected_controls,
+        trusted_non_control_roles=forged_trusted,
+    )
+    assert forged.accepted is True
+
+    append_safe_graph_snapshot(events, graph_verdict=forged.to_dict())
+
+    assert evidence.graph_safe() is False
+
+
+@pytest.mark.parametrize(
+    "envelope_change",
+    [
+        {"source": "controller"},
+        {"time_s": float("nan")},
+    ],
+)
+def test_monitor_evidence_rejects_invalid_graph_snapshot_envelope(
+    tmp_path, envelope_change
+):
+    events = tmp_path / "events.jsonl"
+    events.touch()
+    evidence = MonitorEvidence(events)
+    append_safe_graph_snapshot(events)
+    assert evidence.graph_safe() is True
+    payload = {
+        "event": "experiment_graph_snapshot",
+        "source": "experiment_status_monitor",
+        "time_s": 1.0,
+        "schema_version": 1,
+        "availability": {
+            "scan_publisher": True,
+            "odom_publisher": True,
+            "status_publisher": True,
+            "planner_output_publisher": True,
+            "forbidden_drive_publisher": False,
+        },
+        "graph_verdict": safe_graph_verdict_payload(),
+    }
+    payload.update(envelope_change)
+    _append_framed_event(events, payload)
+
+    assert evidence.graph_safe() is False
+
+
+def test_post_relay_graph_requires_a_fresh_snapshot_and_revalidates_it_as_one_relay(
+    tmp_path,
+):
+    events = tmp_path / "events.jsonl"
+    events.touch()
+    evidence = MonitorEvidence(events)
+    append_safe_graph_snapshot(events)
+    baseline = evidence.graph_snapshot_generation()
+    assert evidence.post_relay_graph_safe(baseline) is False
+
+    append_post_relay_graph_snapshot(events)
+
+    assert evidence.post_relay_graph_safe(baseline) is True
+    assert evidence.graph_safe() is False
+
+
+@pytest.mark.parametrize("relay_enabled", [False, True])
+def test_runtime_graph_guard_latches_an_unsafe_transition_before_recovery(
+    tmp_path, relay_enabled
+):
+    events = tmp_path / "events.jsonl"
+    events.touch()
+    expected_controls = {"/vda_rhp_zero_command": "controller"}
+    if relay_enabled:
+        expected_controls["/vda_rhp_private_drive_relay"] = "relay"
+    evidence = MonitorEvidence(
+        events,
+        expected_control_roles=expected_controls,
+        trusted_non_control_roles={
+            "/f1tenth_gym_bridge": "simulator",
+            "/vda_rhp_experiment_status_monitor": "evaluator",
+            "/_ros2cli_rosbag2": "infrastructure",
+        },
+    )
+    append_snapshot = (
+        append_post_relay_graph_snapshot
+        if relay_enabled
+        else append_safe_graph_snapshot
+    )
+    append_snapshot(events)
+    baseline = evidence.graph_snapshot_generation()
+    assert evidence.runtime_graph_safe(baseline) is True
+    unsafe_availability = {
+        "scan_publisher": True,
+        "odom_publisher": True,
+        "status_publisher": True,
+        "planner_output_publisher": True,
+        "forbidden_drive_publisher": True,
+    }
+
+    append_snapshot(events, availability=unsafe_availability)
+    append_snapshot(events)
+
+    assert evidence.runtime_graph_safe(baseline) is False
+
+
+@pytest.mark.parametrize(
+    "malformed_snapshot",
+    [
+        {"schema_version": True},
+        {
+            "schema_version": 1,
+            "availability": {
+                "scan_publisher": True,
+                "odom_publisher": True,
+                "status_publisher": True,
+                "planner_output_publisher": True,
+            },
+            "graph_verdict": safe_graph_verdict_payload(),
+        },
+        {
+            "schema_version": 1,
+            "availability": {
+                "scan_publisher": True,
+                "odom_publisher": True,
+                "status_publisher": True,
+                "planner_output_publisher": True,
+                "forbidden_drive_publisher": False,
+            },
+            "graph_verdict": {"accepted": True},
+        },
+    ],
+)
+def test_malformed_new_graph_snapshot_immediately_invalidates_safe_evidence(
+    tmp_path, malformed_snapshot
+):
+    events = tmp_path / "events.jsonl"
+    events.touch()
+    evidence = MonitorEvidence(events)
+    append_safe_graph_snapshot(events)
+    assert evidence.graph_safe() is True
+
+    append_monitor_event(
+        events,
+        "experiment_graph_snapshot",
+        **malformed_snapshot
+    )
+
+    assert evidence.controller_ready() is False
+    assert evidence.graph_safe() is False
+
+
 def test_status_transition_filter_suppresses_repeated_100hz_samples():
     transitions = StatusTransitionFilter()
     first = transitions.observe(False, 0, 0, 1, 0.01, 0.02, 0.5)
@@ -1223,35 +1565,448 @@ def test_status_ack_rejects_nonfinite_or_negative_timing(
         )
 
 
-def test_graph_transition_filter_writes_only_changes_and_controller_edges_are_safe():
+def test_graph_transition_filter_preserves_complete_json_and_writes_only_changes():
     transitions = GraphTransitionFilter()
     sample = {
+        "schema_version": 1,
+        "availability": {
+            "scan_publisher": True,
+            "odom_publisher": True,
+            "status_publisher": True,
+            "planner_output_publisher": True,
+            "forbidden_drive_publisher": False,
+        },
+        "graph_verdict": {
+            "accepted": False,
+            "violations": ["controller /planner has forbidden /map input"],
+            "inspected_nodes": [
+                {
+                    "node_name": "/planner",
+                    "role": "controller",
+                    "subscriptions": ["/map", "/scan"],
+                    "publishers": ["/drive_vda_shadow"],
+                }
+            ],
+            "inspected_edges": [],
+            "required_role_counts": {"controller": 1, "relay": 0},
+            "expected_control_roles": {"/planner": "controller"},
+            "trusted_non_control_roles": {},
+            "observation_errors": [],
+        },
+    }
+    assert transitions.observe(sample) == sample
+    assert transitions.observe(dict(sample)) is None
+    changed = json.loads(json.dumps(sample))
+    changed["graph_verdict"]["accepted"] = True
+    changed["graph_verdict"]["violations"] = []
+    assert transitions.observe(changed) == changed
+
+
+def run_fake_monitor(
+    monkeypatch,
+    events,
+    duplicate_node=False,
+    query_error=False,
+    rogue_node=False,
+    relay_after_first=False,
+    unexpected_relay_after_first=False,
+    relay_node="vda_rhp_private_drive_relay",
+    controller_node="vda_rhp_zero_command",
+):
+    relay_visible = {"value": False}
+    monitor_manifest = (
+        manifest_with_relay(duration_s=0.1)
+        if relay_after_first
+        else valid_manifest(duration_s=0.1)
+    )
+    (events.parent / "manifest.yaml").write_text(
+        yaml.safe_dump(monitor_manifest.to_dict(), sort_keys=False),
+        encoding="utf-8",
+    )
+
+    class Endpoint:
+        def __init__(self, node_name, node_namespace="/"):
+            self.node_name = node_name
+            self.node_namespace = node_namespace
+
+    class FakeNode:
+        def __init__(self, name):
+            self.name = name
+            self.graph_callback = None
+
+        def create_subscription(self, *args):
+            return args
+
+        def create_timer(self, period, callback):
+            assert period == 0.1
+            self.graph_callback = callback
+            return callback
+
+        def get_node_names_and_namespaces(self):
+            nodes = [
+                ("f1tenth_gym_bridge", "/"),
+                (controller_node, "/"),
+                ("_ros2cli_rosbag2", "/"),
+                ("vda_rhp_experiment_status_monitor", "/"),
+            ]
+            if duplicate_node:
+                nodes.append((controller_node, "/"))
+            if rogue_node:
+                nodes.append(("rogue", "/"))
+            if relay_visible["value"]:
+                nodes.append((relay_node, "/"))
+            return nodes
+
+        def get_publishers_info_by_topic(self, topic):
+            return {
+                "/scan": [Endpoint("bridge")],
+                "/odom": [Endpoint("bridge")],
+                "/f1tenth_gym/experiment_status": [Endpoint("bridge")],
+                "/drive_vda_shadow": [Endpoint(controller_node)],
+                "/drive_sim": (
+                    [Endpoint(relay_node)]
+                    if relay_visible["value"]
+                    else []
+                ),
+                "/drive": [],
+            }[topic]
+
+        def get_subscriber_names_and_types_by_node(self, name, namespace):
+            assert namespace == "/"
+            if query_error and name == controller_node:
+                raise RuntimeError("planner disappeared")
+            if name == controller_node:
+                return [
+                    ("/scan", ["sensor_msgs/msg/LaserScan"]),
+                    ("/odom", ["nav_msgs/msg/Odometry"]),
+                    (
+                        "/parameter_events",
+                        ["rcl_interfaces/msg/ParameterEvent"],
+                    ),
+                ]
+            return {
+                "f1tenth_gym_bridge": [
+                    (
+                        "/drive_sim",
+                        ["ackermann_msgs/msg/AckermannDriveStamped"],
+                    )
+                ],
+                "_ros2cli_rosbag2": [
+                    ("/scan", ["sensor_msgs/msg/LaserScan"]),
+                    ("/odom", ["nav_msgs/msg/Odometry"]),
+                    (
+                        "/drive_vda_shadow",
+                        ["ackermann_msgs/msg/AckermannDriveStamped"],
+                    ),
+                ],
+                "vda_rhp_experiment_status_monitor": [
+                    (
+                        "/f1tenth_gym/experiment_status",
+                        ["vda_rhp_msgs/msg/ExperimentStatus"],
+                    )
+                ],
+                "rogue": [],
+                relay_node: [
+                    (
+                        "/drive_vda_shadow",
+                        ["ackermann_msgs/msg/AckermannDriveStamped"],
+                    )
+                ],
+            }[name]
+
+        def get_publisher_names_and_types_by_node(self, name, namespace):
+            assert namespace == "/"
+            if name == controller_node:
+                return [
+                    (
+                        "/drive_vda_shadow",
+                        ["ackermann_msgs/msg/AckermannDriveStamped"],
+                    ),
+                    ("/rosout", ["rcl_interfaces/msg/Log"]),
+                ]
+            return {
+                "f1tenth_gym_bridge": [
+                    ("/scan", ["sensor_msgs/msg/LaserScan"]),
+                    ("/odom", ["nav_msgs/msg/Odometry"]),
+                    (
+                        "/f1tenth_gym/experiment_status",
+                        ["vda_rhp_msgs/msg/ExperimentStatus"],
+                    ),
+                ],
+                "_ros2cli_rosbag2": [
+                    ("/rosout", ["rcl_interfaces/msg/Log"])
+                ],
+                "vda_rhp_experiment_status_monitor": [
+                    ("/rosout", ["rcl_interfaces/msg/Log"])
+                ],
+                "rogue": [("/rosout", ["rcl_interfaces/msg/Log"])],
+                relay_node: [
+                    (
+                        "/drive_sim",
+                        ["ackermann_msgs/msg/AckermannDriveStamped"],
+                    )
+                ],
+            }[name]
+
+        def destroy_node(self):
+            return None
+
+    rclpy = types.ModuleType("rclpy")
+    rclpy.init = lambda args: None
+
+    def spin(node):
+        node.graph_callback()
+        if relay_after_first or unexpected_relay_after_first:
+            relay_visible["value"] = True
+        node.graph_callback()
+
+    rclpy.spin = spin
+    rclpy.shutdown = lambda: None
+    rclpy_node = types.ModuleType("rclpy.node")
+    rclpy_node.Node = FakeNode
+    messages = types.ModuleType("vda_rhp_msgs.msg")
+    messages.ExperimentStatus = type("ExperimentStatus", (), {})
+    package = types.ModuleType("vda_rhp_msgs")
+    package.msg = messages
+    monkeypatch.setitem(sys.modules, "rclpy", rclpy)
+    monkeypatch.setitem(sys.modules, "rclpy.node", rclpy_node)
+    monkeypatch.setitem(sys.modules, "vda_rhp_msgs", package)
+    monkeypatch.setitem(sys.modules, "vda_rhp_msgs.msg", messages)
+
+    assert _monitor_main(
+        [
+            "--monitor",
+            "--events-path",
+            str(events),
+            "--ros-args",
+            "-p",
+            "use_sim_time:=false",
+        ]
+    ) == 0
+    return [json.loads(line) for line in events.read_text().splitlines()]
+
+
+def test_monitor_emits_one_deterministic_complete_graph_snapshot(monkeypatch, tmp_path):
+    events = tmp_path / "events.jsonl"
+    events.touch()
+
+    emitted = run_fake_monitor(monkeypatch, events)
+
+    snapshots = [
+        event for event in emitted
+        if event["event"] == "experiment_graph_snapshot"
+    ]
+    assert len(snapshots) == 1
+    snapshot = snapshots[0]
+    assert snapshot["schema_version"] == 1
+    assert snapshot["availability"] == {
         "scan_publisher": True,
         "odom_publisher": True,
         "status_publisher": True,
         "planner_output_publisher": True,
         "forbidden_drive_publisher": False,
-        "controller_nodes_found": True,
-        "controller_subscription_safe": True,
     }
-    assert transitions.observe(sample) == sample
-    assert transitions.observe(dict(sample)) is None
-    changed = dict(sample, forbidden_drive_publisher=True)
-    assert transitions.observe(changed) == changed
+    assert snapshot["graph_verdict"]["accepted"] is True
+    assert snapshot["graph_verdict"]["required_role_counts"] == {
+        "controller": 1,
+        "relay": 0,
+    }
+    assert snapshot["graph_verdict"]["observation_errors"] == []
+    assert snapshot["graph_verdict"]["trusted_non_control_roles"] == {
+        "/f1tenth_gym_bridge": "simulator",
+        "/vda_rhp_experiment_status_monitor": "evaluator",
+        "/_ros2cli_rosbag2": "infrastructure",
+    }
+    inspected_nodes = {
+        node["node_name"]: node
+        for node in snapshot["graph_verdict"]["inspected_nodes"]
+    }
+    assert {
+        name: node["role"] for name, node in inspected_nodes.items()
+    } == {
+        "/f1tenth_gym_bridge": "simulator",
+        "/vda_rhp_zero_command": "controller",
+        "/_ros2cli_rosbag2": "infrastructure",
+        "/vda_rhp_experiment_status_monitor": "evaluator",
+    }
+    assert inspected_nodes["/vda_rhp_zero_command"] == {
+        "node_name": "/vda_rhp_zero_command",
+        "role": "controller",
+        "subscriptions": ["/odom", "/parameter_events", "/scan"],
+        "publishers": ["/drive_vda_shadow", "/rosout"],
+    }
+    guards = [
+        event for event in emitted if event["event"] == "relay_guard_evidence"
+    ]
+    assert len(guards) == 2
+    assert all(event["graph_safe"] is True for event in guards)
 
-    assert controller_subscriptions_safe(
-        ("/scan", "/odom", "/parameter_events", "/vda_rhp/debug/local")
+
+@pytest.mark.parametrize(
+    "duplicate_node,query_error,rogue_node,error_fragment",
+    [
+        (True, False, False, "duplicate fully qualified graph node"),
+        (False, True, False, "planner disappeared"),
+        (False, False, True, "untrusted graph node /rogue"),
+    ],
+)
+def test_monitor_graph_observation_failures_are_emitted_as_unsafe_snapshots(
+    monkeypatch,
+    tmp_path,
+    duplicate_node,
+    query_error,
+    rogue_node,
+    error_fragment,
+):
+    events = tmp_path / "events.jsonl"
+    events.touch()
+
+    emitted = run_fake_monitor(
+        monkeypatch,
+        events,
+        duplicate_node=duplicate_node,
+        query_error=query_error,
+        rogue_node=rogue_node,
     )
-    for forbidden in (
-        "/map",
-        "/tf",
-        "/tf_static",
-        "/clock",
-        "/vda_benchmark/ground_truth/odom",
-        "/f1tenth_gym/experiment_status",
-        "/unknown_sensor",
-    ):
-        assert controller_subscriptions_safe(("/scan", forbidden)) is False
+
+    snapshot = next(
+        event for event in emitted
+        if event["event"] == "experiment_graph_snapshot"
+    )
+    verdict = snapshot["graph_verdict"]
+    assert verdict["accepted"] is False
+    assert any(error_fragment in item for item in verdict["observation_errors"])
+    assert all(
+        event["graph_safe"] is False
+        for event in emitted
+        if event["event"] == "relay_guard_evidence"
+    )
+
+
+def test_monitor_emits_a_fresh_complete_transition_when_relay_appears(
+    monkeypatch, tmp_path
+):
+    events = tmp_path / "events.jsonl"
+    events.touch()
+
+    emitted = run_fake_monitor(
+        monkeypatch, events, relay_after_first=True
+    )
+
+    snapshots = [
+        event for event in emitted
+        if event["event"] == "experiment_graph_snapshot"
+    ]
+    assert len(snapshots) == 2
+    assert snapshots[0]["graph_verdict"]["accepted"] is True
+    post_relay = snapshots[1]["graph_verdict"]
+    assert post_relay["accepted"] is True
+    assert post_relay["expected_control_roles"] == {
+        "/vda_rhp_private_drive_relay": "relay",
+        "/vda_rhp_zero_command": "controller",
+    }
+    relay = next(
+        node for node in post_relay["inspected_nodes"]
+        if node["role"] == "relay"
+    )
+    assert relay["subscriptions"] == ["/drive_vda_shadow"]
+    assert relay["publishers"] == ["/drive_sim"]
+
+
+def test_monitor_rejects_a_wrong_fqn_relay_when_bridge_publisher_appears(
+    monkeypatch, tmp_path
+):
+    events = tmp_path / "events.jsonl"
+    events.touch()
+
+    emitted = run_fake_monitor(
+        monkeypatch,
+        events,
+        relay_after_first=True,
+        relay_node="substitute_relay",
+    )
+
+    snapshots = [
+        event for event in emitted
+        if event["event"] == "experiment_graph_snapshot"
+    ]
+    assert len(snapshots) == 2
+    post_relay = snapshots[1]["graph_verdict"]
+    assert post_relay["required_role_counts"] == {
+        "controller": 1,
+        "relay": 1,
+    }
+    assert post_relay["expected_control_roles"] == {
+        "/vda_rhp_private_drive_relay": "relay",
+        "/vda_rhp_zero_command": "controller",
+    }
+    assert post_relay["accepted"] is False
+    failures = post_relay["violations"] + post_relay["observation_errors"]
+    assert any(
+        "substitute_relay" in failure and "relay" in failure
+        for failure in failures
+    )
+
+
+def test_monitor_rejects_bridge_publisher_when_relay_is_disabled(
+    monkeypatch, tmp_path
+):
+    events = tmp_path / "events.jsonl"
+    events.touch()
+
+    emitted = run_fake_monitor(
+        monkeypatch,
+        events,
+        unexpected_relay_after_first=True,
+    )
+
+    snapshots = [
+        event for event in emitted
+        if event["event"] == "experiment_graph_snapshot"
+    ]
+    assert len(snapshots) == 2
+    unexpected_relay = snapshots[1]["graph_verdict"]
+    assert unexpected_relay["required_role_counts"] == {
+        "controller": 1,
+        "relay": 0,
+    }
+    assert unexpected_relay["expected_control_roles"] == {
+        "/vda_rhp_zero_command": "controller",
+    }
+    assert unexpected_relay["accepted"] is False
+    failures = (
+        unexpected_relay["violations"]
+        + unexpected_relay["observation_errors"]
+    )
+    assert any(
+        "/vda_rhp_private_drive_relay" in failure
+        and "relay" in failure
+        for failure in failures
+    )
+
+
+def test_monitor_rejects_a_substitute_controller_publishing_the_right_topic(
+    monkeypatch, tmp_path
+):
+    events = tmp_path / "events.jsonl"
+    events.touch()
+
+    emitted = run_fake_monitor(
+        monkeypatch,
+        events,
+        controller_node="substitute_controller",
+    )
+
+    verdict = next(
+        event["graph_verdict"] for event in emitted
+        if event["event"] == "experiment_graph_snapshot"
+    )
+    assert verdict["accepted"] is False
+    failures = verdict["violations"] + verdict["observation_errors"]
+    assert any(
+        "substitute_controller" in failure and "controller" in failure
+        for failure in failures
+    )
 
 
 def test_production_startup_probe_uses_role_evidence_and_bag_readiness(tmp_path):
@@ -1284,17 +2039,7 @@ def test_production_startup_probe_uses_role_evidence_and_bag_readiness(tmp_path)
         wall_elapsed_s=0.2,
         real_time_factor=0.5,
     )
-    append_monitor_event(
-        events,
-        "experiment_graph_sample",
-        scan_publisher=True,
-        odom_publisher=True,
-        status_publisher=True,
-        planner_output_publisher=True,
-        forbidden_drive_publisher=False,
-        controller_nodes_found=True,
-        controller_subscription_safe=True,
-    )
+    append_safe_graph_snapshot(events)
     (bag / "recording_0.db3").touch()
     append_monitor_event(events, "relay_ready")
 
@@ -1305,6 +2050,140 @@ def test_production_startup_probe_uses_role_evidence_and_bag_readiness(tmp_path)
     assert probe(relay, tmp_path) is True
     assert evidence.relay_guard_ready() is True
     assert evidence.graph_safe() is True
+
+
+def test_production_runtime_latches_transient_unsafe_graph_transition(tmp_path):
+    manifest = production_manifest(tmp_path, duration_s=0.3)
+    target = result_directory(tmp_path / "results", manifest)
+    factory = FakeProcessFactory()
+
+    def process_factory(argv, **kwargs):
+        process = factory(argv, **kwargs)
+        events = target / "events.jsonl"
+        if kwargs["name"] == "monitor":
+            append_ready_monitor_evidence(events)
+        elif kwargs["name"] == "recorder":
+            recording = target / "bag/recording"
+            recording.mkdir(parents=True)
+            (recording / "recording_0.db3").touch()
+        return process
+
+    clock = FakeClock()
+    injected = {"value": False}
+
+    def sleep_and_inject(duration):
+        clock.sleep(duration)
+        events = target / "events.jsonl"
+        if injected["value"] or not events.is_file():
+            return
+        parsed = [json.loads(line) for line in events.read_text().splitlines()]
+        if not any(event.get("event") == "case_running" for event in parsed):
+            return
+        injected["value"] = True
+        append_safe_graph_snapshot(
+            events,
+            availability={
+                "scan_publisher": True,
+                "odom_publisher": True,
+                "status_publisher": True,
+                "planner_output_publisher": True,
+                "forbidden_drive_publisher": True,
+            },
+        )
+        append_safe_graph_snapshot(events)
+
+    def reap_fixture(pgid, sig):
+        if sig == signal.SIGKILL:
+            mark_fake_process_killed(factory, pgid, sig)
+
+    runner = build_production_runner(
+        manifest,
+        tmp_path / "results",
+        ROOT,
+        process_factory=process_factory,
+        signal_process_group=reap_fixture,
+        clock=clock.now,
+        sleeper=sleep_and_inject,
+        provenance_collector=complete_provenance,
+        parent_environment={},
+    )
+
+    with pytest.raises(RuntimeError, match="runtime controller graph"):
+        runner.run()
+
+    events = [
+        json.loads(line)
+        for line in (target / "events.jsonl").read_text().splitlines()
+    ]
+    assert any(event["event"] == "runtime_graph_rejected" for event in events)
+    assert not any(event["event"] == "duration_reached" for event in events)
+
+
+def test_production_runtime_checks_graph_after_duration_cutoff_marker(tmp_path):
+    manifest = production_manifest(tmp_path, duration_s=0.1)
+    target = result_directory(tmp_path / "results", manifest)
+    factory = FakeProcessFactory()
+
+    def process_factory(argv, **kwargs):
+        process = factory(argv, **kwargs)
+        events = target / "events.jsonl"
+        if kwargs["name"] == "monitor":
+            append_ready_monitor_evidence(events)
+        elif kwargs["name"] == "recorder":
+            recording = target / "bag/recording"
+            recording.mkdir(parents=True)
+            (recording / "recording_0.db3").touch()
+        return process
+
+    clock = FakeClock()
+
+    def reap_fixture(pgid, sig):
+        if sig == signal.SIGKILL:
+            mark_fake_process_killed(factory, pgid, sig)
+
+    runner = build_production_runner(
+        manifest,
+        tmp_path / "results",
+        ROOT,
+        process_factory=process_factory,
+        signal_process_group=reap_fixture,
+        clock=clock.now,
+        sleeper=clock.sleep,
+        provenance_collector=complete_provenance,
+        parent_environment={},
+    )
+    append_event = runner._append_event
+    injected = {"value": False}
+
+    def append_with_final_interleave(event, **details):
+        if event == "duration_reached" and not injected["value"]:
+            injected["value"] = True
+            append_safe_graph_snapshot(
+                target / "events.jsonl",
+                availability={
+                    "scan_publisher": True,
+                    "odom_publisher": True,
+                    "status_publisher": True,
+                    "planner_output_publisher": True,
+                    "forbidden_drive_publisher": True,
+                },
+            )
+            append_safe_graph_snapshot(target / "events.jsonl")
+        append_event(event, **details)
+
+    runner._append_event = append_with_final_interleave
+
+    with pytest.raises(RuntimeError, match="runtime controller graph"):
+        runner.run()
+
+    events = [
+        json.loads(line)
+        for line in (target / "events.jsonl").read_text().splitlines()
+    ]
+    assert injected["value"] is True
+    assert any(event["event"] == "duration_reached" for event in events)
+    assert any(event["event"] == "runtime_graph_rejected" for event in events)
+    assert not any(event["event"] == "case_finished" for event in events)
 
 
 def test_spawn_uses_argv_new_sessions_and_registers_owned_process_groups(tmp_path):
@@ -1377,17 +2256,7 @@ def test_default_runner_wires_monitor_pid_to_real_collision_event_predicate(tmp_
                 wall_elapsed_s=0.2,
                 real_time_factor=0.5,
             )
-            append_monitor_event(
-                target / "events.jsonl",
-                "experiment_graph_sample",
-                scan_publisher=True,
-                odom_publisher=True,
-                status_publisher=True,
-                planner_output_publisher=True,
-                forbidden_drive_publisher=False,
-                controller_nodes_found=True,
-                controller_subscription_safe=True,
-            )
+            append_safe_graph_snapshot(target / "events.jsonl")
         if kwargs["name"] == "recorder":
             recording = target / "bag/recording"
             recording.mkdir(parents=True)
@@ -1618,6 +2487,26 @@ def test_production_manifest_requires_explicit_map_and_geometry_fields(
     with pytest.raises(ValueError, match="production.*missing.*{}".format(field)):
         build_production_runner(
             replace(manifest, extra=incomplete),
+            tmp_path / "results",
+            ROOT,
+        )
+
+
+@pytest.mark.parametrize("role", ["simulator", "controller", "relay"])
+def test_production_runtime_processes_cannot_be_optional(tmp_path, role):
+    manifest = (
+        production_relay_manifest(tmp_path)
+        if role == "relay"
+        else production_manifest(tmp_path)
+    )
+    processes = tuple(
+        replace(process, required=False) if process.role == role else process
+        for process in manifest.processes
+    )
+
+    with pytest.raises(ValueError, match="runtime processes must be required"):
+        build_production_runner(
+            replace(manifest, processes=processes),
             tmp_path / "results",
             ROOT,
         )
@@ -2184,6 +3073,7 @@ def test_production_relay_guard_accepts_five_distinct_evidence_generations(
             (recording / "recording_0.db3").touch()
         elif kwargs["name"] == "relay":
             append_monitor_event(events, "relay_ready")
+            append_post_relay_graph_snapshot(events)
         return process
 
     clock = FakeClock()
@@ -2219,6 +3109,93 @@ def test_production_relay_guard_accepts_five_distinct_evidence_generations(
         for event in guard_samples
         if event["streak"] > 0
     ] == generations
+    baseline_index = next(
+        index for index, event in enumerate(events)
+        if event["event"] == "post_relay_graph_baseline"
+    )
+    relay_spawn_index = next(
+        index for index, event in enumerate(events)
+        if event["event"] == "process_spawned"
+        and event["process"] == "relay"
+    )
+    graph_index = next(
+        index for index, event in enumerate(events)
+        if event["event"] == "post_relay_graph_observed"
+    )
+    running_index = next(
+        index for index, event in enumerate(events)
+        if event["event"] == "case_running"
+    )
+    assert baseline_index < relay_spawn_index < graph_index < running_index
+
+
+@pytest.mark.parametrize("post_relay_snapshot", ["missing", "without_relay"])
+def test_production_relay_requires_fresh_post_relay_graph_with_relay_endpoints(
+    tmp_path, post_relay_snapshot
+):
+    manifest = production_relay_manifest(tmp_path, startup_timeout_s=0.5)
+    target = result_directory(tmp_path / "results", manifest)
+    factory = FakeProcessFactory()
+
+    def process_factory(argv, **kwargs):
+        process = factory(argv, **kwargs)
+        events = target / "events.jsonl"
+        if kwargs["name"] == "monitor":
+            append_ready_monitor_evidence(events)
+        elif kwargs["name"] == "recorder":
+            recording = target / "bag/recording"
+            recording.mkdir(parents=True)
+            (recording / "recording_0.db3").touch()
+        elif kwargs["name"] == "relay":
+            append_monitor_event(events, "relay_ready")
+            if post_relay_snapshot == "without_relay":
+                append_safe_graph_snapshot(events)
+        return process
+
+    clock = FakeClock()
+    sleep_and_emit = post_guard_evidence_sleeper(
+        clock,
+        target / "events.jsonl",
+        [(value, value) for value in range(1, 6)],
+    )
+
+    def reap_fixture(pgid, sig):
+        if sig == signal.SIGKILL:
+            mark_fake_process_killed(factory, pgid, sig)
+
+    runner = build_production_runner(
+        manifest,
+        tmp_path / "results",
+        ROOT,
+        process_factory=process_factory,
+        signal_process_group=reap_fixture,
+        clock=clock.now,
+        sleeper=sleep_and_emit,
+        provenance_collector=complete_provenance,
+        parent_environment={},
+    )
+
+    with pytest.raises(TimeoutError, match="post-relay graph observation"):
+        runner.run()
+
+    events = [
+        json.loads(line)
+        for line in (target / "events.jsonl").read_text().splitlines()
+    ]
+    assert not any(event["event"] == "case_running" for event in events)
+    relay_spawned = next(
+        event for event in events
+        if event["event"] == "process_spawned"
+        and event["process"] == "relay"
+    )
+    timeout = next(
+        event for event in events
+        if event["event"] == "post_relay_graph_timeout"
+    )
+    assert timeout["timeout_s"] == manifest.processes[-1].startup_timeout_s
+    assert timeout["time_s"] - relay_spawned["time_s"] <= (
+        manifest.processes[-1].startup_timeout_s + 1.0e-9
+    )
 
 
 def test_production_relay_is_manifest_owned_and_gets_case_event_channel(tmp_path):
@@ -2260,6 +3237,7 @@ def test_production_relay_is_manifest_owned_and_gets_case_event_channel(tmp_path
         elif kwargs["name"] == "relay":
             assert kwargs["env"]["VDA_RHP_EVENTS_PATH"] == str(events)
             append_monitor_event(events, "relay_ready")
+            append_post_relay_graph_snapshot(events)
         return process
 
     clock = FakeClock()
@@ -2359,6 +3337,34 @@ def test_alive_child_that_never_becomes_ready_hits_its_startup_timeout(tmp_path)
     assert clock.value - 100.0 < 4.0
 
 
+def test_startup_probe_cannot_report_ready_at_or_after_its_deadline(tmp_path):
+    clock = FakeClock()
+
+    def late_probe(spec, target):
+        del target
+        if spec.name == "bridge":
+            clock.sleep(spec.startup_timeout_s)
+        return True
+
+    runner, _, _, _ = make_runner(
+        tmp_path,
+        clock=clock,
+        startup_probe=late_probe,
+    )
+
+    with pytest.raises(TimeoutError, match="bridge.*startup"):
+        runner.run()
+
+    events = [
+        json.loads(line)
+        for line in (runner.case_directory / "events.jsonl").read_text().splitlines()
+    ]
+    assert not any(
+        event["event"] == "process_ready" and event["process"] == "bridge"
+        for event in events
+    )
+
+
 def test_recorder_ready_event_precedes_first_relay_guard_sample(tmp_path):
     raw = valid_manifest(relay_enabled=False, duration_s=0.1).to_dict()
     raw["relay_enabled"] = True
@@ -2440,6 +3446,39 @@ def test_manifest_relay_spec_is_never_spawned_before_recorder_and_guard(tmp_path
     assert names.index("recorder") < names.index("relay")
 
 
+@pytest.mark.parametrize("deadline_overrun_s", [0.0, 0.01])
+def test_post_relay_graph_cannot_pass_at_or_after_absolute_deadline(
+    tmp_path, deadline_overrun_s
+):
+    clock = FakeClock()
+    relay = auxiliary_spec("relay", "relay", timeout=0.2)
+
+    def late_graph_observation(generation):
+        assert generation == 7
+        clock.sleep(relay.startup_timeout_s + deadline_overrun_s)
+        return True
+
+    runner, _, _, _ = make_runner(
+        tmp_path,
+        clock=clock,
+        manifest=manifest_with_relay(duration_s=0.1, relay=relay),
+        post_relay_graph_baseline=lambda: 7,
+        post_relay_graph_predicate=late_graph_observation,
+    )
+
+    with pytest.raises(TimeoutError, match="post-relay graph observation"):
+        runner.run()
+
+    events = [
+        json.loads(line)
+        for line in (runner.case_directory / "events.jsonl").read_text().splitlines()
+    ]
+    assert not any(event["event"] == "case_running" for event in events)
+    assert any(
+        event["event"] == "post_relay_graph_timeout" for event in events
+    )
+
+
 def test_collision_latched_inside_fifth_guard_sample_blocks_relay_spawn(tmp_path):
     collision = {"latched": False}
     samples = {"count": 0}
@@ -2476,6 +3515,26 @@ def test_relay_enabled_fails_closed_without_supplied_guard_predicates(tmp_path):
             provenance_collector=complete_provenance,
             recorder_spec=auxiliary_spec("recorder"),
             monitor_spec=auxiliary_spec("monitor", "evaluator"),
+            parent_environment={},
+        )
+
+
+def test_relay_enabled_requires_post_relay_graph_observation_callbacks(tmp_path):
+    raw = valid_manifest(relay_enabled=False).to_dict()
+    raw["relay_enabled"] = True
+    raw["processes"].append(auxiliary_spec("relay", "relay").to_dict())
+    with pytest.raises(ValueError, match="post-relay graph observation"):
+        CaseRunner(
+            manifest=CaseManifest.from_dict(raw),
+            results_root=tmp_path,
+            repository_root=ROOT,
+            process_factory=FakeProcessFactory(),
+            provenance_collector=complete_provenance,
+            recorder_spec=auxiliary_spec("recorder"),
+            monitor_spec=auxiliary_spec("monitor", "evaluator"),
+            readiness_predicate=lambda: True,
+            graph_predicate=lambda: True,
+            startup_probe=lambda spec, target: True,
             parent_environment={},
         )
 
