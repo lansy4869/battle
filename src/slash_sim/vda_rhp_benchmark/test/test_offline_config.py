@@ -116,7 +116,9 @@ def test_package_metadata_has_offline_dependencies_and_no_rosbag2_py():
     assert "<exec_depend>vda_rhp_core</exec_depend>" in package_xml
     assert "<exec_depend>rosidl_runtime_py</exec_depend>" in package_xml
     assert "<exec_depend>python3-numpy</exec_depend>" in package_xml
+    assert "<exec_depend>python3-pil</exec_depend>" in package_xml
     assert "<exec_depend>python3-scipy</exec_depend>" in package_xml
+    assert '"Pillow"' in setup_py
     assert 'Path("config").rglob("*")' in setup_py
 
 

@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 import math
+from pathlib import Path
 import re
 from types import MappingProxyType
 from typing import Any, Dict, Mapping, Optional, Sequence, Tuple
@@ -26,6 +27,10 @@ CONTROLLER_METHOD_IDENTITIES = {
     ("vda_rhp_benchmark", "vda_rhp_zero_command"): "zero_command",
 }
 RESOLVED_VEHICLE_CONTRACT = RESOLVED_VEHICLE_PARAMETERS
+VEHICLE_CONTRACT_BINDING_FIELDS = frozenset(
+    {"vehicle_contract_path", "vehicle_contract_sha256"}
+)
+_SHA256_PATTERN = re.compile(r"^[0-9a-f]{64}$")
 _COMPONENT_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]*$")
 _USE_SIM_TIME_PREFIX = "use_sim_time:="
 _CREDENTIAL_URL_PATTERN = re.compile(
@@ -90,6 +95,93 @@ _PROCESS_ENVIRONMENT_KEYS = frozenset(
     }
 )
 _RUNNER_ENVIRONMENT_KEYS = frozenset({"VDA_RHP_EVENTS_PATH"})
+_PACKAGE_URI_PATTERN = re.compile(
+    r"^package://(?P<package>[A-Za-z0-9][A-Za-z0-9_-]*)/"
+    r"(?P<resource>[^/][A-Za-z0-9_./-]*)$"
+)
+_SOURCE_PACKAGE_LOCATIONS = {
+    "vda_rhp_planner": Path("src/slash_navigation/vda_rhp_planner"),
+}
+
+
+def resolve_package_resource_uri(value: str) -> str:
+    """Resolve one package URI to the canonical regular-file target.
+
+    Source worktrees are preferred over ambient overlays so a development
+    checkout cannot silently bind a stale package from another workspace.
+    Installed package shares remain the fallback for source-free deployment.
+    """
+
+    if not isinstance(value, str):
+        raise TypeError("package resource URI must be a string")
+    if not value.startswith("package://"):
+        return value
+    match = _PACKAGE_URI_PATTERN.fullmatch(value)
+    if match is None or ".." in Path(match.group("resource")).parts:
+        raise ValueError("invalid package resource URI")
+    package = match.group("package")
+    resource = Path(match.group("resource"))
+    source_location = _SOURCE_PACKAGE_LOCATIONS.get(package)
+    if source_location is not None:
+        source_roots = [
+            ancestor.parent
+            for ancestor in Path(__file__).absolute().parents
+            if ancestor.name == "src"
+        ]
+        if source_roots:
+            source_candidate = source_roots[0] / source_location / resource
+            try:
+                resolved = source_candidate.resolve(strict=True)
+            except OSError:
+                pass
+            else:
+                if resolved.is_file() and not resolved.is_symlink():
+                    return str(resolved)
+    try:
+        from ament_index_python.packages import get_package_share_directory
+
+        installed_candidate = (
+            Path(get_package_share_directory(package)) / resource
+        )
+    except (ImportError, LookupError):
+        installed_candidate = None
+    if installed_candidate is not None:
+        try:
+            resolved = installed_candidate.resolve(strict=True)
+        except OSError:
+            pass
+        else:
+            if resolved.is_file() and not resolved.is_symlink():
+                return str(resolved)
+    raise ValueError("package resource is unavailable: {}".format(value))
+
+
+def _resolve_case_vehicle_contract_uri(
+    data: Mapping[str, Any]
+) -> Mapping[str, Any]:
+    raw_path = data.get("vehicle_contract_path")
+    if not isinstance(raw_path, str) or not raw_path.startswith("package://"):
+        return data
+    resolved_path = resolve_package_resource_uri(raw_path)
+    resolved_data = dict(data)
+    resolved_data["vehicle_contract_path"] = resolved_path
+    resolved_processes = []
+    raw_parameter = "vehicle_contract_path:={}".format(raw_path)
+    resolved_parameter = "vehicle_contract_path:={}".format(resolved_path)
+    for raw_process in data.get("processes", ()):
+        if not isinstance(raw_process, Mapping):
+            resolved_processes.append(raw_process)
+            continue
+        process = dict(raw_process)
+        argv = process.get("argv")
+        if isinstance(argv, (list, tuple)):
+            process["argv"] = [
+                resolved_parameter if token == raw_parameter else token
+                for token in argv
+            ]
+        resolved_processes.append(process)
+    resolved_data["processes"] = resolved_processes
+    return resolved_data
 
 
 def _is_number(value: Any) -> bool:
@@ -333,6 +425,24 @@ def _validate_vehicle_parameter_contract(parameters: Mapping[str, str]) -> None:
             )
 
 
+def _validate_vehicle_file_parameters(parameters: Mapping[str, str]) -> None:
+    configured = set(parameters) & VEHICLE_CONTRACT_BINDING_FIELDS
+    if not configured:
+        return
+    if configured != VEHICLE_CONTRACT_BINDING_FIELDS:
+        raise ValueError(
+            "vehicle contract path and SHA256 parameters must be paired"
+        )
+    path = parameters["vehicle_contract_path"]
+    digest = parameters["vehicle_contract_sha256"]
+    if not isinstance(path, str) or not Path(path).is_absolute():
+        raise ValueError("vehicle_contract_path must be absolute")
+    if not isinstance(digest, str) or _SHA256_PATTERN.fullmatch(digest) is None:
+        raise ValueError(
+            "vehicle_contract_sha256 must be 64 lowercase hex digits"
+        )
+
+
 def _validate_node_parameters(
     payload: Tuple[str, str], parameters: Mapping[str, str]
 ) -> None:
@@ -351,6 +461,7 @@ def _validate_node_parameters(
             "publish_path",
             "publish_markers",
             "publish_map",
+            *VEHICLE_CONTRACT_BINDING_FIELDS,
             *RESOLVED_VEHICLE_CONTRACT,
         }
         unknown = set(parameters) - allowed
@@ -381,6 +492,7 @@ def _validate_node_parameters(
             if name in parameters and not parameters[name].startswith("/"):
                 raise ValueError("{} parameter must be an absolute path".format(name))
         _validate_vehicle_parameter_contract(parameters)
+        _validate_vehicle_file_parameters(parameters)
     elif payload == ("vda_rhp_benchmark", "vda_rhp_zero_command"):
         allowed = common | {"output_topic", "publish_rate_hz"}
         unknown = set(parameters) - allowed
@@ -690,7 +802,8 @@ def _validate_case_vehicle_contract(
         == ("f1tenth_gym_ros_bridge", "f1tenth_gym_bridge")
     ]
     configured_in_manifest = bool(
-        set(data) & set(RESOLVED_VEHICLE_CONTRACT)
+        set(data)
+        & (set(RESOLVED_VEHICLE_CONTRACT) | VEHICLE_CONTRACT_BINDING_FIELDS)
     )
     if not bridge_parameters and not configured_in_manifest:
         return
@@ -706,6 +819,43 @@ def _validate_case_vehicle_contract(
         )
 
     parameters = bridge_parameters[0]
+    strict_binding = (
+        data.get("benchmark_mode") is True
+        or parameters.get("benchmark_mode", "").lower() == "true"
+        or bool(set(data) & VEHICLE_CONTRACT_BINDING_FIELDS)
+        or bool(set(parameters) & VEHICLE_CONTRACT_BINDING_FIELDS)
+    )
+    if strict_binding:
+        binding_missing = VEHICLE_CONTRACT_BINDING_FIELDS - set(data)
+        if binding_missing:
+            raise ValueError(
+                "vehicle contract missing manifest binding field {}".format(
+                    sorted(binding_missing)[0]
+                )
+            )
+        contract_path = data["vehicle_contract_path"]
+        contract_sha256 = data["vehicle_contract_sha256"]
+        if (
+            not isinstance(contract_path, str)
+            or not Path(contract_path).is_absolute()
+        ):
+            raise ValueError("vehicle_contract_path must be an absolute path")
+        if (
+            not isinstance(contract_sha256, str)
+            or _SHA256_PATTERN.fullmatch(contract_sha256) is None
+        ):
+            raise ValueError(
+                "vehicle_contract_sha256 must be 64 lowercase hex digits"
+            )
+        for name, expected in (
+            ("vehicle_contract_path", contract_path),
+            ("vehicle_contract_sha256", contract_sha256),
+        ):
+            if parameters.get(name) != expected:
+                raise ValueError(
+                    "vehicle contract bridge parameter {} disagrees with "
+                    "manifest".format(name)
+                )
     for name, expected in RESOLVED_VEHICLE_CONTRACT.items():
         value = data[name]
         is_number = (
@@ -760,6 +910,7 @@ class CaseManifest:
     def from_dict(cls, data: Mapping[str, Any]) -> "CaseManifest":
         if not isinstance(data, Mapping):
             raise TypeError("manifest must be a mapping")
+        data = _resolve_case_vehicle_contract_uri(data)
         missing = _CASE_FIELDS - set(data)
         if missing:
             raise ValueError("missing manifest keys: {}".format(sorted(missing)))

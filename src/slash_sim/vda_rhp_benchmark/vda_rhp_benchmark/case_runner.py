@@ -22,6 +22,12 @@ from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
 import yaml
 
+from vda_rhp_core.vehicle_contract import (
+    VehicleContract,
+    load_vehicle_contract,
+    validate_vehicle_contract,
+)
+
 from .graph_guard import (
     GraphVerdict,
     inspect_controller_graph,
@@ -41,7 +47,12 @@ from .manifest import (
     split_and_validate_ros_arguments,
     validate_process_payload,
 )
-from .runtime_config import load_method_topic_profile, resolve_config_path
+from .runtime_config import (
+    load_gate_set,
+    load_method_topic_profile,
+    resolve_config_path,
+    validate_gate_set_vehicle_contract,
+)
 
 
 ARTIFACT_NAMES = frozenset(
@@ -57,7 +68,7 @@ ARTIFACT_NAMES = frozenset(
         "stderr.log",
         "metrics.json",
         "metrics.csv",
-        "verdict.md",
+        "vehicle_contract.json",
     }
 )
 REQUIRED_PROVENANCE = frozenset(
@@ -155,6 +166,7 @@ class CaseResult:
     status: str
     reason: str
     result_path: Path
+    evidence_failure: Optional[str] = None
 
 
 @dataclass(frozen=True)
@@ -1026,6 +1038,71 @@ class BoundTrackAssets:
         return records
 
 
+@dataclass(frozen=True)
+class BoundVehicleContract:
+    """Hash-bound semantic vehicle authority reused by the whole case."""
+
+    path: Path
+    sha256: str
+    contract: VehicleContract
+
+    def evidence_record(self) -> Dict[str, Any]:
+        return {
+            "path": str(self.path),
+            "sha256": self.sha256,
+            "contract": self.contract.to_dict(),
+        }
+
+
+def bind_vehicle_contract(extra: Mapping[str, Any]) -> BoundVehicleContract:
+    """Load the manifest-bound contract before any case process can start."""
+
+    if not isinstance(extra, Mapping):
+        raise TypeError("vehicle contract binding must be a mapping")
+    raw_path = extra.get("vehicle_contract_path")
+    digest = extra.get("vehicle_contract_sha256")
+    if not isinstance(raw_path, str) or not raw_path:
+        raise ValueError("vehicle_contract_path is unavailable")
+    path = Path(raw_path).expanduser()
+    if not path.is_absolute():
+        raise ValueError("vehicle_contract_path must be absolute")
+    if path.is_symlink() or not path.is_file():
+        raise ValueError("vehicle contract must be an existing regular file")
+    path = path.resolve()
+    if (
+        not isinstance(digest, str)
+        or re.fullmatch(r"[0-9a-f]{64}", digest) is None
+    ):
+        raise ValueError(
+            "vehicle_contract_sha256 must be 64 lowercase hex digits"
+        )
+    contract = load_vehicle_contract(path, expected_sha256=digest)
+    return BoundVehicleContract(
+        path=path,
+        sha256=digest,
+        contract=contract,
+    )
+
+
+def verify_bound_vehicle_contract(bound: BoundVehicleContract) -> None:
+    """Recheck file identity and semantics without replacing the bound object."""
+
+    if not isinstance(bound, BoundVehicleContract):
+        raise TypeError("bound vehicle contract has an invalid type")
+    if (
+        bound.path.is_symlink()
+        or not bound.path.is_file()
+        or _sha256_file(bound.path) != bound.sha256
+    ):
+        raise ValueError("vehicle contract changed after binding")
+    observed = load_vehicle_contract(
+        bound.path, expected_sha256=bound.sha256
+    )
+    expected = validate_vehicle_contract(bound.contract)
+    if not expected.semantically_equal(observed):
+        raise ValueError("vehicle contract semantics changed after binding")
+
+
 def _absolute_track_path(extra: Mapping[str, Any], name: str) -> Path:
     value = extra.get(name)
     if not isinstance(value, str) or not value:
@@ -1210,7 +1287,9 @@ class CaseRunner:
         config_path_resolver: Callable[[str], Path] = resolve_config_path,
         method_topic_profile: Optional[Mapping[str, str]] = None,
         bound_track_assets: Optional[BoundTrackAssets] = None,
+        bound_vehicle_contract: Optional[BoundVehicleContract] = None,
         expected_runtime_config_sha256: Optional[Mapping[str, str]] = None,
+        evidence_finalizer: Optional[Callable[[Any], Any]] = None,
     ) -> None:
         if not isinstance(sample_period_s, (int, float)) or isinstance(
             sample_period_s, bool
@@ -1276,14 +1355,22 @@ class CaseRunner:
         self._owned: List[_OwnedProcess] = []
         self._environments: Dict[str, Dict[str, str]] = {}
         self._environment_evidence: Dict[str, Dict[str, str]] = {}
+        self._prepared_input_sha256: Dict[str, str] = {}
         self._stdout_stream: Optional[Any] = None
         self._stderr_stream: Optional[Any] = None
+        if evidence_finalizer is not None and not callable(evidence_finalizer):
+            raise TypeError("evidence_finalizer must be callable")
+        self._evidence_finalizer = evidence_finalizer
+        self._cleanup_proof: Optional[Any] = None
+        self._cleanup_started_persisted = False
+        self._recorder_sigint_sent = False
+        self._primary_error_pending = False
 
         if not callable(config_path_resolver):
             raise TypeError("config_path_resolver must be callable")
         self._runtime_config_paths = {}
         self._runtime_config_sha256 = {}
-        for name in ("rosbag_qos.yaml", "bag_topics.yaml"):
+        for name in ("rosbag_qos.yaml", "bag_topics.yaml", "gates.yaml"):
             path = Path(config_path_resolver(name)).expanduser()
             if not path.is_absolute():
                 raise ValueError(
@@ -1330,11 +1417,34 @@ class CaseRunner:
                 or "/msg/" not in type_name
             ):
                 raise ValueError("method_topic_profile contains an invalid contract")
+        self._gate_set = load_gate_set(
+            manifest.method,
+            self._method_topic_profile,
+            config_path=self._runtime_config_paths["gates.yaml"],
+            expected_sha256=self._runtime_config_sha256["gates.yaml"],
+        )
         if bound_track_assets is not None and not isinstance(
             bound_track_assets, BoundTrackAssets
         ):
             raise TypeError("bound_track_assets must be a BoundTrackAssets record")
         self._bound_track_assets = bound_track_assets
+        if bound_vehicle_contract is None and (
+            "vehicle_contract_path" in manifest.extra
+            or "vehicle_contract_sha256" in manifest.extra
+        ):
+            bound_vehicle_contract = bind_vehicle_contract(manifest.extra)
+        if bound_vehicle_contract is not None:
+            if not isinstance(bound_vehicle_contract, BoundVehicleContract):
+                raise TypeError(
+                    "bound_vehicle_contract must be a BoundVehicleContract record"
+                )
+            verify_bound_vehicle_contract(bound_vehicle_contract)
+        self._bound_vehicle_contract = bound_vehicle_contract
+        if self._bound_vehicle_contract is not None:
+            validate_gate_set_vehicle_contract(
+                self._gate_set,
+                self._bound_vehicle_contract.contract,
+            )
 
         case_target = result_directory(self.results_root, manifest)
         events_path = case_target / "events.jsonl"
@@ -1469,6 +1579,8 @@ class CaseRunner:
         self._verify_runtime_configs()
         if self._bound_track_assets is not None:
             verify_bound_track_assets(self._bound_track_assets)
+        if self._bound_vehicle_contract is not None:
+            verify_bound_vehicle_contract(self._bound_vehicle_contract)
         target = result_directory(self.results_root, self.manifest)
         if target.exists():
             raise FileExistsError(str(target))
@@ -1536,6 +1648,16 @@ class CaseRunner:
                         "required_topics": dict(self._method_topic_profile),
                         **(
                             {
+                                "vehicle_contract": (
+                                    self._bound_vehicle_contract.evidence_record()
+                                ),
+                                "planner_surface": "not_applicable",
+                            }
+                            if self._bound_vehicle_contract is not None
+                            else {}
+                        ),
+                        **(
+                            {
                                 "track_assets": provenance["track_assets"],
                                 "track_sha256": provenance["track_sha256"],
                             }
@@ -1545,14 +1667,15 @@ class CaseRunner:
                     },
                 },
             )
+            self._prepared_input_sha256 = {
+                name: _sha256_file(target / name)
+                for name in ("manifest.yaml", "params.yaml")
+            }
             self._write_json(target / "graph.json", {})
             self._write_json(target / "processes.json", [])
             self._write_json(target / "metrics.json", {})
             self._write_text_once(target / "metrics.csv", "status,reason\n")
-            self._write_text_once(
-                target / "verdict.md",
-                "# Verdict\n\nPending Task 6 offline analysis.\n",
-            )
+            self._write_json(target / "vehicle_contract.json", {})
             self._prepared = True
             self._append_event("case_prepared")
             self._stdout_stream = (target / "stdout.log").open("ab", buffering=0)
@@ -1594,13 +1717,15 @@ class CaseRunner:
             }
         )
 
-    def _append_cleanup_event(self, event: str, **details: Any) -> None:
+    def _append_cleanup_event(self, event: str, **details: Any) -> bool:
         try:
             self._append_event(event, **details)
         except Exception as error:
             self._remember_cleanup_evidence_failure(
                 "append_event:{}".format(event), error
             )
+            return False
+        return True
 
     def _persist_cleanup_processes(self) -> None:
         try:
@@ -1618,8 +1743,9 @@ class CaseRunner:
     def _spawn(self, spec: ProcessSpec) -> _OwnedProcess:
         if not self._prepared:
             raise RuntimeError("provenance must be prepared before spawn")
-        if not self._owned or spec == self._recorder_spec:
-            self._verify_runtime_configs()
+        self._verify_runtime_configs()
+        if self._bound_vehicle_contract is not None:
+            verify_bound_vehicle_contract(self._bound_vehicle_contract)
         if not self._owned and self._bound_track_assets is not None:
             verify_bound_track_assets(self._bound_track_assets)
         environment = dict(self._environments[spec.name])
@@ -2019,12 +2145,148 @@ class CaseRunner:
             )
             raise RuntimeError("runtime controller graph became unsafe")
 
+    def _make_cleanup_proof(self, no_alive: bool) -> Any:
+        from .offline_evaluator import CleanupProof
+
+        recorder = next(
+            (
+                owned
+                for owned in self._owned
+                if self._recorder_spec is not None
+                and owned.spec.name == self._recorder_spec.name
+            ),
+            None,
+        )
+        if recorder is None:
+            raise ValueError("cleanup proof requires the owned recorder process")
+        return CleanupProof(
+            recorder_pgid=recorder.pgid,
+            expected_pgids=tuple(owned.pgid for owned in self._owned),
+            absent_pgids=tuple(
+                owned.pgid for owned in self._owned if owned.group_absent
+            ),
+            recorder_sigint_sent=self._recorder_sigint_sent,
+            cleanup_complete=bool(no_alive),
+            cleanup_evidence_failures=tuple(
+                (failure["operation"], failure["error_type"])
+                for failure in self._cleanup_evidence_failures
+            ),
+        )
+
+    def _finalization_request(self, outcome: Any) -> Any:
+        from .offline_evaluator import FileBinding, FinalizationRequest
+        from .verdict import GraphIdentityContract
+
+        if self.case_directory is None:
+            raise RuntimeError("case directory is not prepared")
+        if self._bound_track_assets is None:
+            raise ValueError("offline finalization requires bound track assets")
+        if self._bound_vehicle_contract is None:
+            raise ValueError(
+                "offline finalization requires a bound vehicle contract"
+            )
+        verify_bound_vehicle_contract(self._bound_vehicle_contract)
+        if self._cleanup_proof is None:
+            raise ValueError("offline finalization requires typed cleanup proof")
+        if set(self._prepared_input_sha256) != {
+            "manifest.yaml",
+            "params.yaml",
+        }:
+            raise ValueError(
+                "offline finalization requires prepare-time input bindings"
+            )
+        graph_contract = GraphIdentityContract(
+            expected_control_roles=tuple(
+                sorted(_expected_control_roles(self.manifest).items())
+            ),
+            trusted_non_control_roles=tuple(
+                sorted(_MONITOR_TRUSTED_NON_CONTROL_ROLES.items())
+            ),
+            relay_enabled=self.manifest.relay_enabled,
+        )
+        return FinalizationRequest(
+            case_directory=self.case_directory,
+            method=self.manifest.method,
+            required_topics=dict(self._method_topic_profile),
+            gates=self._gate_set,
+            vehicle_contract=self._bound_vehicle_contract.contract,
+            vehicle_contract_binding=FileBinding(
+                path=self._bound_vehicle_contract.path,
+                sha256=self._bound_vehicle_contract.sha256,
+            ),
+            map_yaml_binding=FileBinding(
+                path=self._bound_track_assets.map_yaml.path,
+                sha256=self._bound_track_assets.map_yaml.sha256,
+            ),
+            map_image_binding=FileBinding(
+                path=self._bound_track_assets.map_image.path,
+                sha256=self._bound_track_assets.map_image.sha256,
+            ),
+            runtime_bindings=tuple(
+                FileBinding(
+                    path=self._runtime_config_paths[name],
+                    sha256=self._runtime_config_sha256[name],
+                )
+                for name in sorted(self._runtime_config_paths)
+            ),
+            prepared_input_bindings=tuple(
+                FileBinding(
+                    path=self.case_directory / name,
+                    sha256=self._prepared_input_sha256[name],
+                )
+                for name in sorted(self._prepared_input_sha256)
+            ),
+            relay_enabled=self.manifest.relay_enabled,
+            graph_identity_contract=graph_contract,
+            cleanup=self._cleanup_proof,
+            outcome=outcome,
+            defer_verdict_commit=True,
+        )
+
+    def _finalize_evidence(self, status: str, reason: str) -> Any:
+        if self._evidence_finalizer is None:
+            return None
+        from .offline_evaluator import EvidenceFinalizationError, RunOutcome
+
+        try:
+            proof = self._cleanup_proof
+            if (
+                proof is None
+                or not proof.cleanup_complete
+                or proof.cleanup_evidence_failures
+                or self._cleanup_evidence_failures
+                or proof.expected_pgids != proof.absent_pgids
+                or not proof.recorder_sigint_sent
+            ):
+                raise EvidenceFinalizationError(
+                    "cleanup proof is incomplete; offline finalization is forbidden"
+                )
+            self._verify_runtime_configs()
+            if self._bound_track_assets is not None:
+                verify_bound_track_assets(self._bound_track_assets)
+            if self._bound_vehicle_contract is not None:
+                verify_bound_vehicle_contract(self._bound_vehicle_contract)
+            request = self._finalization_request(
+                RunOutcome(status=status, reason=reason)
+            )
+            return self._evidence_finalizer(request)
+        except (EvidenceFinalizationError, RunnerTermination):
+            raise
+        except Exception as error:
+            raise EvidenceFinalizationError(
+                "offline evidence finalization failed: {}: {}".format(
+                    type(error).__name__, error
+                )
+            ) from error
+
     def run(self) -> CaseResult:
         """Execute a case with bounded gates and owned-group finalization."""
         if not self._prepared:
             self.prepare()
         status = "completed"
         reason = "duration_reached"
+        evidence_failure: Optional[str] = None
+        primary_error: Optional[RequiredProcessExited] = None
         try:
             startup_processes = []
             for spec in self._base_process_specs:
@@ -2075,29 +2337,214 @@ class CaseRunner:
         except _CollisionObserved:
             status = "collision"
             reason = "collision_observed"
+        except RequiredProcessExited as error:
+            status = "dnf"
+            reason = str(error)
+            primary_error = error
+            self._primary_error_pending = True
+            try:
+                self._append_event(
+                    "case_failed",
+                    error_type=type(error).__name__,
+                    reason=str(error),
+                )
+            except Exception as event_error:
+                self._remember_cleanup_evidence_failure(
+                    "append_event:case_failed", event_error
+                )
+                evidence_failure = (
+                    "case_failed evidence commit failed: {}".format(
+                        type(event_error).__name__
+                    )
+                )
         except Exception as error:
-            self._append_event(
-                "case_failed", error_type=type(error).__name__, reason=str(error)
-            )
+            try:
+                self._append_event(
+                    "case_failed",
+                    error_type=type(error).__name__,
+                    reason=str(error),
+                )
+            except Exception as event_error:
+                self._remember_cleanup_evidence_failure(
+                    "append_event:case_failed", event_error
+                )
             raise
         finally:
             self.cleanup()
 
-        self._append_event("case_finished", status=status, reason=reason)
-        return CaseResult(status=status, reason=reason, result_path=self.case_directory)
+        primary_status = status
+        finalization_error: Optional[Exception] = None
+        finalization = None
+        if self._evidence_finalizer is not None:
+            from .offline_evaluator import (
+                EvidenceFinalizationError,
+                FinalizationResult,
+            )
+
+            try:
+                finalization = self._finalize_evidence(status, reason)
+            except EvidenceFinalizationError as error:
+                evidence_failure = str(error)
+                finalization_error = error
+                try:
+                    self._append_event(
+                        "evidence_finalization_failed",
+                        error_type=type(error).__name__,
+                        reason=str(error),
+                    )
+                except Exception:
+                    pass
+            else:
+                if not isinstance(finalization, FinalizationResult):
+                    error = EvidenceFinalizationError(
+                        "offline finalizer returned no typed result"
+                    )
+                    evidence_failure = str(error)
+                    finalization_error = error
+                elif type(finalization.verdict.passed) is not bool:
+                    error = EvidenceFinalizationError(
+                        "offline finalizer returned an invalid verdict"
+                    )
+                    evidence_failure = str(error)
+                    finalization_error = error
+                elif status == "completed" and not finalization.verdict.passed:
+                    status = "dnf"
+                    reason = "evidence_verdict_failed: {}".format(
+                        ",".join(finalization.verdict.failed_gates)
+                    )
+        if finalization_error is not None and primary_status == "completed":
+            status = "dnf"
+            reason = "evidence_failure: {}".format(finalization_error)
+        case_finished_persisted = False
+        try:
+            finished_details = {"status": status, "reason": reason}
+            if evidence_failure is not None:
+                finished_details["evidence_failure"] = evidence_failure
+            self._append_event("case_finished", **finished_details)
+            case_finished_persisted = True
+        except Exception as error:
+            if (
+                primary_status not in {"collision", "dnf"}
+                and finalization_error is None
+                and self._evidence_finalizer is None
+            ):
+                raise
+            self._remember_cleanup_evidence_failure(
+                "append_event:case_finished", error
+            )
+            if primary_status in {"collision", "dnf"}:
+                case_finished_failure = (
+                    "case_finished evidence commit failed: {}".format(
+                        type(error).__name__
+                    )
+                )
+                if evidence_failure is None:
+                    evidence_failure = case_finished_failure
+                else:
+                    evidence_failure = "{}; {}".format(
+                        evidence_failure, case_finished_failure
+                    )
+            if (
+                primary_status == "completed"
+                and finalization_error is None
+                and self._evidence_finalizer is not None
+            ):
+                finalization_error = EvidenceFinalizationError(
+                    "case_finished evidence commit failed: {}".format(
+                        type(error).__name__
+                    )
+                )
+                evidence_failure = str(finalization_error)
+        if (
+            case_finished_persisted
+            and finalization_error is None
+            and self._evidence_finalizer is not None
+            and isinstance(finalization, FinalizationResult)
+            and finalization.deferred_verdict is not None
+        ):
+            from .offline_evaluator import commit_deferred_verdict
+
+            try:
+                commit_deferred_verdict(finalization)
+            except EvidenceFinalizationError as error:
+                finalization_error = error
+                commit_failure = str(error)
+                if evidence_failure is None:
+                    evidence_failure = commit_failure
+                else:
+                    evidence_failure = "{}; {}".format(
+                        evidence_failure, commit_failure
+                    )
+                if primary_status == "completed":
+                    status = "dnf"
+                    reason = "evidence_failure: {}".format(error)
+                try:
+                    self._append_event(
+                        "case_verdict_commit_failed",
+                        error_type=type(error).__name__,
+                        reason=str(error),
+                    )
+                except Exception:
+                    pass
+        if primary_error is not None:
+            if evidence_failure is not None:
+                primary_error.evidence_failure = evidence_failure
+            self._primary_error_pending = False
+            raise primary_error
+        if finalization_error is not None and primary_status == "completed":
+            raise finalization_error
+        return CaseResult(
+            status=status,
+            reason=reason,
+            result_path=self.case_directory,
+            evidence_failure=evidence_failure,
+        )
 
     def cleanup(self) -> None:
         """Escalate signals only across registered owned process groups."""
         if self._cleaned:
             return
         self._cleanup_in_progress = True
-        primary_error_active = sys.exc_info()[1] is not None
+        primary_error_active = (
+            sys.exc_info()[1] is not None or self._primary_error_pending
+        )
         unresolved: List[int] = []
         try:
+            if not self._cleanup_started_persisted:
+                expected_pgids = [owned.pgid for owned in self._owned]
+                recorder_pgid = next(
+                    (
+                        owned.pgid
+                        for owned in self._owned
+                        if self._recorder_spec is not None
+                        and owned.spec.name == self._recorder_spec.name
+                    ),
+                    None,
+                )
+                try:
+                    self._append_event(
+                        "cleanup_started",
+                        expected_pgids=expected_pgids,
+                        recorder_pgid=recorder_pgid,
+                    )
+                except Exception as error:
+                    self._remember_cleanup_evidence_failure(
+                        "append_event:cleanup_started", error
+                    )
+                else:
+                    self._cleanup_started_persisted = True
+            recorder_name = (
+                self._recorder_spec.name
+                if self._recorder_spec is not None
+                else None
+            )
             ordered = sorted(
                 (owned for owned in self._owned if not owned.group_absent),
                 key=lambda item: (
-                    0 if item.spec.name == "recorder" else 1,
+                    0
+                    if recorder_name is not None
+                    and item.spec.name == recorder_name
+                    else 1,
                     -self._owned.index(item),
                 ),
             )
@@ -2121,6 +2568,26 @@ class CaseRunner:
                     if now + 1.0e-9 < state["deadline"]:
                         continue
                     if state["phase"] == "interrupt":
+                        if (
+                            self._recorder_spec is not None
+                            and owned.spec.name == self._recorder_spec.name
+                        ):
+                            self._reap_owned_process(owned)
+                            if not self._probe_owned_group(owned):
+                                self._append_cleanup_event(
+                                    "recorder_sigint_timeout",
+                                    process=owned.spec.name,
+                                    pgid=owned.pgid,
+                                )
+                                self._remember_cleanup_evidence_failure(
+                                    "recorder_sigint_timeout",
+                                    TimeoutError(
+                                        "recorder process group remained alive "
+                                        "at its SIGINT deadline"
+                                    ),
+                                )
+                            pending.remove(state)
+                            continue
                         if not self._signal_owned(
                             owned, signal.SIGTERM, "sigterm_sent"
                         ):
@@ -2163,6 +2630,15 @@ class CaseRunner:
             self._close_streams_best_effort()
             self._cleanup_in_progress = False
 
+        if self._evidence_finalizer is not None:
+            try:
+                self._cleanup_proof = self._make_cleanup_proof(not unresolved)
+            except Exception as error:
+                self._remember_cleanup_evidence_failure(
+                    "build_cleanup_proof", error
+                )
+                self._cleanup_proof = None
+
         if unresolved:
             raise CleanupIncomplete(unresolved)
         if self._pending_termination is not None:
@@ -2173,33 +2649,40 @@ class CaseRunner:
 
     def _reap_owned(self) -> None:
         for owned in self._owned:
-            wait = getattr(owned.process, "wait", None)
-            if wait is None:
-                self._append_cleanup_event(
-                    "process_reap_unavailable", process=owned.spec.name, pgid=owned.pgid
-                )
-                continue
-            try:
-                returncode = wait(timeout=0.2)
-            except subprocess.TimeoutExpired:
-                self._append_cleanup_event(
-                    "process_reap_timeout", process=owned.spec.name, pgid=owned.pgid
-                )
-            except Exception as error:
-                self._append_cleanup_event(
-                    "process_reap_failed",
-                    process=owned.spec.name,
-                    pgid=owned.pgid,
-                    error_type=type(error).__name__,
-                    reason=str(error),
-                )
-            else:
-                self._transition_process(
-                    owned,
-                    "exited",
-                    _cleanup_best_effort=True,
-                    returncode=int(returncode),
-                )
+            self._reap_owned_process(owned)
+
+    def _reap_owned_process(self, owned: _OwnedProcess) -> None:
+        wait = getattr(owned.process, "wait", None)
+        if wait is None:
+            self._append_cleanup_event(
+                "process_reap_unavailable",
+                process=owned.spec.name,
+                pgid=owned.pgid,
+            )
+            return
+        try:
+            returncode = wait(timeout=0.2)
+        except subprocess.TimeoutExpired:
+            self._append_cleanup_event(
+                "process_reap_timeout",
+                process=owned.spec.name,
+                pgid=owned.pgid,
+            )
+        except Exception as error:
+            self._append_cleanup_event(
+                "process_reap_failed",
+                process=owned.spec.name,
+                pgid=owned.pgid,
+                error_type=type(error).__name__,
+                reason=str(error),
+            )
+        else:
+            self._transition_process(
+                owned,
+                "exited",
+                _cleanup_best_effort=True,
+                returncode=int(returncode),
+            )
 
     def _signal_owned(self, owned: _OwnedProcess, sig: int, event: str) -> bool:
         if owned not in self._owned or not owned.record["owned_process_group"]:
@@ -2214,6 +2697,11 @@ class CaseRunner:
                 "exited",
                 _cleanup_best_effort=True,
                 reason="process_group_missing",
+            )
+            self._append_cleanup_event(
+                "process_group_absent",
+                process=owned.spec.name,
+                pgid=owned.pgid,
             )
             return False
         except OSError as error:
@@ -2231,6 +2719,12 @@ class CaseRunner:
         self._append_cleanup_event(
             event, process=owned.spec.name, pgid=owned.pgid
         )
+        if (
+            sig == signal.SIGINT
+            and self._recorder_spec is not None
+            and owned.spec.name == self._recorder_spec.name
+        ):
+            self._recorder_sigint_sent = True
         return True
 
     def _probe_owned_group(self, owned: _OwnedProcess) -> bool:
@@ -2356,7 +2850,9 @@ def build_production_runner(
         "method_topic_profile",
         "config_path_resolver",
         "bound_track_assets",
+        "bound_vehicle_contract",
         "expected_runtime_config_sha256",
+        "evidence_finalizer",
     }
     attempted = protected.intersection(case_runner_options)
     if attempted:
@@ -2372,9 +2868,17 @@ def build_production_runner(
             raise ValueError(
                 "production bound_track_assets cannot be overridden"
             )
+        if "bound_vehicle_contract" in attempted:
+            raise ValueError(
+                "production bound_vehicle_contract cannot be overridden"
+            )
         if "expected_runtime_config_sha256" in attempted:
             raise ValueError(
                 "production expected_runtime_config_sha256 cannot be overridden"
+            )
+        if "evidence_finalizer" in attempted:
+            raise ValueError(
+                "production evidence_finalizer cannot be overridden"
             )
         raise ValueError(
             "production runner predicates cannot be overridden: {}".format(
@@ -2400,7 +2904,7 @@ def build_production_runner(
 
     expected_runtime_config_sha256 = {
         name: _sha256_file(cached_config_path(name))
-        for name in ("bag_topics.yaml", "rosbag_qos.yaml")
+        for name in ("bag_topics.yaml", "gates.yaml", "rosbag_qos.yaml")
     }
     bag_topics_path = cached_config_path("bag_topics.yaml")
     method_topic_profile = load_method_topic_profile(
@@ -2408,9 +2912,14 @@ def build_production_runner(
         config_path=bag_topics_path,
         expected_sha256=expected_runtime_config_sha256["bag_topics.yaml"],
     )
-    _validate_production_manifest(manifest, method_topic_profile)
+    _validate_production_manifest_shape(manifest)
     manifest = CaseManifest.from_dict(manifest.to_dict())
-    _validate_production_manifest(manifest, method_topic_profile)
+    bound_vehicle_contract = bind_vehicle_contract(manifest.extra)
+    _validate_production_manifest(
+        manifest,
+        method_topic_profile,
+        bound_vehicle_contract,
+    )
     bound_track_assets = bind_track_assets(manifest.extra)
     resolved_results_root = Path(results_root).expanduser().resolve()
     events_path = result_directory(resolved_results_root, manifest) / "events.jsonl"
@@ -2419,6 +2928,8 @@ def build_production_runner(
         expected_control_roles=_expected_control_roles(manifest),
         trusted_non_control_roles=_MONITOR_TRUSTED_NON_CONTROL_ROLES,
     )
+    from .offline_evaluator import finalize_case_evidence
+
     return CaseRunner(
         manifest=manifest,
         results_root=resolved_results_root,
@@ -2436,14 +2947,54 @@ def build_production_runner(
         config_path_resolver=cached_config_path,
         method_topic_profile=method_topic_profile,
         bound_track_assets=bound_track_assets,
+        bound_vehicle_contract=bound_vehicle_contract,
         expected_runtime_config_sha256=expected_runtime_config_sha256,
+        evidence_finalizer=finalize_case_evidence,
         **case_runner_options
     )
 
 
+def _validate_production_manifest_shape(manifest: CaseManifest) -> None:
+    """Reject obvious production omissions before taking the deep snapshot."""
+
+    if (
+        manifest.planner_drive_topic != PLANNER_DRIVE_TOPIC
+        or manifest.bridge_drive_topic != BRIDGE_DRIVE_TOPIC
+    ):
+        raise ValueError(
+            "production drive endpoints must be {} and {}".format(
+                PLANNER_DRIVE_TOPIC, BRIDGE_DRIVE_TOPIC
+            )
+        )
+    required_extra = {
+        "map_base",
+        "map_yaml",
+        "map_image",
+        "centerline_csv",
+        "benchmark_mode",
+        "vehicle_contract_path",
+        "vehicle_contract_sha256",
+        "ground_truth_odom_topic",
+        "command_timeout_s",
+        "publish_path",
+        "publish_markers",
+        "publish_map",
+    } | set(RESOLVED_VEHICLE_CONTRACT)
+    missing = required_extra - set(manifest.extra)
+    if missing:
+        raise ValueError(
+            "production manifest parameter values are missing: {}".format(
+                sorted(missing)
+            )
+        )
+
+
 def _validate_production_manifest(
-    manifest: CaseManifest, method_topic_profile: Mapping[str, str]
+    manifest: CaseManifest,
+    method_topic_profile: Mapping[str, str],
+    bound_vehicle_contract: BoundVehicleContract,
 ) -> None:
+    verify_bound_vehicle_contract(bound_vehicle_contract)
     if (
         manifest.planner_drive_topic != PLANNER_DRIVE_TOPIC
         or manifest.bridge_drive_topic != BRIDGE_DRIVE_TOPIC
@@ -2492,6 +3043,8 @@ def _validate_production_manifest(
         "publish_path",
         "publish_markers",
         "publish_map",
+        "vehicle_contract_path",
+        "vehicle_contract_sha256",
     } | set(RESOLVED_VEHICLE_CONTRACT)
     missing_extra = required_extra - set(manifest.extra)
     if missing_extra:
@@ -2526,7 +3079,25 @@ def _validate_production_manifest(
         raise ValueError(
             "production topics must exactly match the ordered method topic profile"
         )
-    for name, expected in RESOLVED_VEHICLE_CONTRACT.items():
+    contract = bound_vehicle_contract.contract
+    expected_vehicle_geometry = {
+        "vehicle_length": contract.length_m,
+        "vehicle_width": contract.width_m,
+        "vehicle_wheelbase": contract.wheelbase_m,
+        "vehicle_lf": contract.lf_m,
+        "vehicle_lr": contract.lr_m,
+        "laser_x_offset": contract.laser_x_offset_m,
+    }
+    if (
+        Path(manifest.extra["vehicle_contract_path"]).resolve()
+        != bound_vehicle_contract.path
+        or manifest.extra["vehicle_contract_sha256"]
+        != bound_vehicle_contract.sha256
+    ):
+        raise ValueError(
+            "production vehicle contract binding disagrees with loaded authority"
+        )
+    for name, expected in expected_vehicle_geometry.items():
         value = manifest.extra[name]
         if (
             not isinstance(value, (int, float))
@@ -2567,6 +3138,8 @@ def _validate_production_manifest(
     simulator_parameters = ros_parameters(simulators[0].argv)
     expected_simulator = {
         "benchmark_mode": "true",
+        "vehicle_contract_path": str(bound_vehicle_contract.path),
+        "vehicle_contract_sha256": bound_vehicle_contract.sha256,
         "map_base": str(manifest.extra["map_base"]),
         "centerline_csv": str(manifest.extra["centerline_csv"]),
         "drive_topic": manifest.bridge_drive_topic,
@@ -2585,6 +3158,22 @@ def _validate_production_manifest(
         if simulator_parameters.get(name, "").lower() != expected.lower():
             raise ValueError(
                 "production simulator parameter {} is not fully resolved".format(name)
+            )
+    for name, expected in expected_vehicle_geometry.items():
+        try:
+            observed = float(simulator_parameters[name])
+        except (KeyError, ValueError):
+            raise ValueError(
+                "production simulator vehicle parameter {} is not resolved".format(
+                    name
+                )
+            )
+        if not math.isclose(
+            observed, float(expected), rel_tol=0.0, abs_tol=1.0e-12
+        ):
+            raise ValueError(
+                "production simulator vehicle parameter {} disagrees with "
+                "the loaded contract".format(name)
             )
     try:
         resolved_timeout = float(simulator_parameters["command_timeout_s"])

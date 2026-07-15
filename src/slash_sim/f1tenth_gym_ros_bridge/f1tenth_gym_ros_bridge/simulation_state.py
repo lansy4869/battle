@@ -9,7 +9,9 @@ from typing import Optional
 import numpy as np
 from vda_rhp_core.vehicle_contract import (
     VehicleContract,
+    load_vehicle_contract,
     make_vehicle_contract,
+    validate_vehicle_contract,
 )
 
 
@@ -17,12 +19,77 @@ __all__ = (
     "ScanContract",
     "ScanView",
     "VehicleContract",
+    "load_vehicle_contract",
     "make_vehicle_contract",
+    "resolve_bridge_vehicle_contract",
     "create_f110_environment",
     "full_scan_view",
     "racing_scan_view",
     "scan_contract_from_environment",
 )
+
+
+def resolve_bridge_vehicle_contract(
+    *,
+    benchmark_mode,
+    vehicle_contract_path,
+    vehicle_contract_sha256,
+    legacy_geometry
+):
+    """Resolve bridge authority and treat legacy ROS parameters as an audit."""
+
+    if not isinstance(benchmark_mode, bool):
+        raise TypeError("benchmark_mode must be bool")
+    path_present = bool(vehicle_contract_path)
+    digest_present = bool(vehicle_contract_sha256)
+    if path_present != digest_present:
+        missing = (
+            "vehicle_contract_sha256"
+            if path_present
+            else "vehicle_contract_path"
+        )
+        raise ValueError(
+            "{} is required with the vehicle binding".format(missing)
+        )
+    if benchmark_mode and not path_present:
+        raise ValueError(
+            "vehicle_contract_path and vehicle_contract_sha256 are required "
+            "in benchmark_mode"
+        )
+
+    if path_present:
+        contract = load_vehicle_contract(
+            vehicle_contract_path,
+            expected_sha256=vehicle_contract_sha256,
+        )
+    else:
+        if not isinstance(legacy_geometry, Mapping):
+            raise ValueError("legacy vehicle parameters must be a mapping")
+        required = {
+            "length_m",
+            "width_m",
+            "wheelbase_m",
+            "lf_m",
+            "lr_m",
+            "laser_x_offset_m",
+        }
+        if set(legacy_geometry) != required:
+            raise ValueError("legacy vehicle parameter keys are incomplete")
+        contract = make_vehicle_contract(
+            length_m=legacy_geometry["length_m"],
+            width_m=legacy_geometry["width_m"],
+            wheelbase_m=legacy_geometry["wheelbase_m"],
+            lf_m=legacy_geometry["lf_m"],
+            lr_m=legacy_geometry["lr_m"],
+            lidar_dist_m=legacy_geometry["laser_x_offset_m"],
+        )
+
+    _validate_resolved_parameters(
+        legacy_geometry,
+        contract.planner_geometry,
+        "legacy vehicle parameters",
+    )
+    return contract
 
 
 @dataclass(frozen=True)
@@ -401,8 +468,7 @@ def create_f110_environment(
 ):
     """Create ``f110-v0`` with explicit geometry and LiDAR placement."""
 
-    if not isinstance(vehicle_contract, VehicleContract):
-        raise TypeError("vehicle_contract must be a VehicleContract")
+    vehicle_contract = validate_vehicle_contract(vehicle_contract)
     environment = make_environment(
         "f110-v0",
         map=map_base,

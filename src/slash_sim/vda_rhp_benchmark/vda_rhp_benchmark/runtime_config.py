@@ -1,15 +1,95 @@
 """Resolve immutable benchmark runtime configuration from install or source."""
 
 import hashlib
+import math
 from pathlib import Path
 from types import MappingProxyType
 from typing import Callable, Mapping, Optional
 
 import yaml
 
+from vda_rhp_core.vehicle_contract import (
+    VEHICLE_CONTRACT_ABS_TOLERANCE,
+    VehicleContract,
+    validate_vehicle_contract,
+)
+
+from .verdict import GateSet
+
 
 PACKAGE_NAME = "vda_rhp_benchmark"
-ALLOWED_CONFIG_NAMES = frozenset({"bag_topics.yaml", "rosbag_qos.yaml"})
+ALLOWED_CONFIG_NAMES = frozenset(
+    {"bag_topics.yaml", "gates.yaml", "rosbag_qos.yaml"}
+)
+_ZERO_COMMAND_TOPICS = (
+    ("/scan", "sensor_msgs/msg/LaserScan"),
+    ("/odom", "nav_msgs/msg/Odometry"),
+    ("/drive_vda_shadow", "ackermann_msgs/msg/AckermannDriveStamped"),
+    (
+        "/f1tenth_gym/experiment_status",
+        "vda_rhp_msgs/msg/ExperimentStatus",
+    ),
+    ("/vda_benchmark/ground_truth/odom", "nav_msgs/msg/Odometry"),
+)
+_RHP_2025_FUNCTIONAL_TOPICS = _ZERO_COMMAND_TOPICS + (
+    ("/vda_rhp/planner_debug", "vda_rhp_msgs/msg/PlannerDebug"),
+    ("/vda_rhp/planner_profiling", "vda_rhp_msgs/msg/PlannerProfiling"),
+    ("/vda_rhp/committed_trajectory", "nav_msgs/msg/Path"),
+)
+_VDA_RHP_FULL_TOPICS = _RHP_2025_FUNCTIONAL_TOPICS + (
+    ("/vda_rhp/temporal_corridor", "vda_rhp_msgs/msg/TemporalCorridor"),
+)
+_METHOD_TOPIC_AUTHORITY = MappingProxyType(
+    {
+        "zero_command": _ZERO_COMMAND_TOPICS,
+        "rhp_2025_functional": _RHP_2025_FUNCTIONAL_TOPICS,
+        "vda_rhp_full": _VDA_RHP_FULL_TOPICS,
+    }
+)
+_GATE_PROFILE_BY_METHOD = MappingProxyType(
+    {
+        "zero_command": "foundation",
+        "rhp_2025_functional": "future_vda_rhp",
+        "vda_rhp_full": "future_vda_rhp",
+    }
+)
+_GATE_TOPIC_PROFILE_BY_METHOD = MappingProxyType(
+    {
+        "zero_command": "zero_command",
+        "rhp_2025_functional": "vda_rhp_full",
+        "vda_rhp_full": "vda_rhp_full",
+    }
+)
+_REQUIRED_HARD_GATES = (
+    "bag_integrity",
+    "graph_isolation",
+    "vehicle_contract",
+    "collision_count",
+    "reset_count",
+    "command_finite",
+    "simulator_and_wall_time",
+)
+_FOUNDATION_GATE_METRICS = (
+    ("minimum_clearance_m", 0.43, None, True, True, True),
+)
+_FUTURE_GATE_METRICS = (
+    ("candidate_feasible_rate", 0.80, None, True, True, True),
+    ("committed_coverage", 0.95, None, True, True, True),
+    ("deadline_miss_rate", None, 0.01, True, True, False),
+    ("emergency_brake_rate", None, 0.02, True, True, True),
+    ("fallback_rate", None, 0.05, True, True, True),
+    ("lateral_error_rms_m", None, 0.08, True, True, True),
+    ("minimum_clearance_m", 0.43, None, True, True, True),
+    ("odom_age_slope_s_per_s", -0.01, 0.01, True, True, True),
+    ("planner_latency_p99_s", None, 0.05, True, True, False),
+    ("scan_age_slope_s_per_s", -0.01, 0.01, True, True, True),
+)
+_GATE_PROFILE_AUTHORITY = MappingProxyType(
+    {
+        "foundation": ("zero_command", _FOUNDATION_GATE_METRICS),
+        "future_vda_rhp": ("vda_rhp_full", _FUTURE_GATE_METRICS),
+    }
+)
 
 
 def _source_config_path(name: str) -> Path:
@@ -71,6 +151,90 @@ def resolve_config_path(
     return candidate
 
 
+def _validate_topic_profiles(methods: object) -> None:
+    if (
+        not isinstance(methods, Mapping)
+        or set(methods) != set(_METHOD_TOPIC_AUTHORITY)
+    ):
+        raise ValueError(
+            "bag_topics.yaml disagrees: bag topic profiles disagree with "
+            "the code authority"
+        )
+    for method, expected in _METHOD_TOPIC_AUTHORITY.items():
+        profile = methods.get(method)
+        if not isinstance(profile, Mapping):
+            raise ValueError(
+                "bag_topics.yaml disagrees: bag topic profile {} disagrees "
+                "with the code authority".format(method)
+            )
+        observed = tuple(profile.items())
+        if observed != expected:
+            raise ValueError(
+                "bag_topics.yaml disagrees: bag topic profile {} disagrees "
+                "with the code authority".format(method)
+            )
+
+
+def _metric_signature(gates: GateSet) -> tuple:
+    return tuple(
+        (
+            gate.name,
+            gate.minimum,
+            gate.maximum,
+            gate.required,
+            gate.minimum_inclusive,
+            gate.maximum_inclusive,
+        )
+        for gate in gates.metric_gates
+    )
+
+
+def _validate_gate_profiles(data: Mapping) -> None:
+    for profile_name, authority in _GATE_PROFILE_AUTHORITY.items():
+        profile = data.get(profile_name)
+        if not isinstance(profile, Mapping) or set(profile) != {
+            "required_topics_profile",
+            "hard_gates",
+            "metrics",
+        }:
+            raise ValueError(
+                "gates.yaml disagrees: gate profile {} is invalid".format(
+                    profile_name
+                )
+            )
+        expected_topic_profile, expected_metrics = authority
+        if profile["required_topics_profile"] != expected_topic_profile:
+            raise ValueError(
+                "gates.yaml disagrees: gate profile {} "
+                "required_topics_profile is invalid".format(profile_name)
+            )
+        if (
+            not isinstance(profile["hard_gates"], list)
+            or tuple(profile["hard_gates"]) != _REQUIRED_HARD_GATES
+        ):
+            raise ValueError(
+                "gates.yaml disagrees: gate profile {} is invalid".format(
+                    profile_name
+                )
+            )
+        try:
+            parsed = GateSet.from_mapping(
+                profile,
+                method=profile_name,
+                required_topics={},
+            )
+        except (TypeError, ValueError) as error:
+            raise ValueError(
+                "gates.yaml disagrees: gate profile {} violates metric "
+                "authority: {}".format(profile_name, error)
+            ) from error
+        if _metric_signature(parsed) != expected_metrics:
+            raise ValueError(
+                "gates.yaml disagrees: gate profile {} violates metric "
+                "authority".format(profile_name)
+            )
+
+
 def load_method_topic_profile(
     method: str,
     share_resolver: Optional[Callable[[str], str]] = None,
@@ -78,7 +242,7 @@ def load_method_topic_profile(
     expected_sha256: Optional[str] = None,
 ) -> Mapping[str, str]:
     """Load one ordered, typed method evidence profile from bag_topics.yaml."""
-    if not isinstance(method, str) or not method:
+    if not isinstance(method, str) or method not in _METHOD_TOPIC_AUTHORITY:
         raise ValueError("unknown benchmark method profile")
     if config_path is not None and share_resolver is not None:
         raise ValueError("bag topic config accepts only one path resolution source")
@@ -105,31 +269,113 @@ def load_method_topic_profile(
     methods = data.get("methods")
     version = data.get("version")
     if (
-        not isinstance(version, int)
-        or isinstance(version, bool)
+        set(data) != {"version", "methods"}
+        or type(version) is not int
         or version != 1
-        or not isinstance(methods, Mapping)
     ):
         raise ValueError("bag topic config must contain version 1 method profiles")
-    profile = methods.get(method)
-    if not isinstance(profile, Mapping) or not profile:
-        raise ValueError("unknown benchmark method profile: {}".format(method))
-    resolved = {}
-    for topic, type_name in profile.items():
-        if (
-            not isinstance(topic, str)
-            or not topic.startswith("/")
-            or topic == "/"
-            or not isinstance(type_name, str)
-            or "/msg/" not in type_name
-        ):
-            raise ValueError("bag topic config contains an invalid topic contract")
-        resolved[topic] = type_name
-    return MappingProxyType(resolved)
+    _validate_topic_profiles(methods)
+    return MappingProxyType(dict(_METHOD_TOPIC_AUTHORITY[method]))
+
+
+def load_gate_set(
+    method: str,
+    required_topics: Mapping[str, str],
+    share_resolver: Optional[Callable[[str], str]] = None,
+    config_path: Optional[Path] = None,
+    expected_sha256: Optional[str] = None,
+) -> GateSet:
+    """Load one typed gate profile from immutable gates.yaml bytes."""
+    if not isinstance(method, str) or method not in _GATE_PROFILE_BY_METHOD:
+        raise ValueError("unknown benchmark gate profile: {}".format(method))
+    if not isinstance(required_topics, Mapping):
+        raise TypeError("required_topics must be a mapping")
+    if tuple(required_topics.items()) != _METHOD_TOPIC_AUTHORITY[method]:
+        raise ValueError(
+            "required_topics disagree with the method topic authority"
+        )
+    if config_path is not None and share_resolver is not None:
+        raise ValueError("gate config accepts only one path resolution source")
+    path = (
+        _absolute_path(config_path, "gate config path")
+        if config_path is not None
+        else resolve_config_path("gates.yaml", share_resolver=share_resolver)
+    )
+    if not path.is_file():
+        raise FileNotFoundError("gate config is unavailable: {}".format(path))
+    try:
+        contents = path.read_bytes()
+        digest = hashlib.sha256(contents).hexdigest()
+        if expected_sha256 is not None:
+            if not isinstance(expected_sha256, str) or len(expected_sha256) != 64:
+                raise ValueError("expected gate config SHA256 is invalid")
+            if digest != expected_sha256:
+                raise ValueError("gate config changed while binding")
+        data = yaml.safe_load(contents.decode("utf-8"))
+    except (OSError, UnicodeDecodeError, yaml.YAMLError) as error:
+        raise ValueError("gate config is invalid: {}".format(error))
+    if not isinstance(data, Mapping) or set(data) != {
+        "version",
+        "foundation",
+        "future_vda_rhp",
+    }:
+        raise ValueError("gate config must contain the exact version 1 profiles")
+    if type(data.get("version")) is not int or data["version"] != 1:
+        raise ValueError("gate config must contain version 1 profiles")
+    _validate_gate_profiles(data)
+    profile_name = _GATE_PROFILE_BY_METHOD[method]
+    profile = data.get(profile_name)
+    if profile["required_topics_profile"] != _GATE_TOPIC_PROFILE_BY_METHOD[method]:
+        raise ValueError(
+            "gates.yaml disagrees: gate profile {} required_topics_profile "
+            "is invalid".format(profile_name)
+        )
+    return GateSet.from_mapping(
+        profile,
+        method=method,
+        required_topics=required_topics,
+    )
+
+
+def validate_gate_set_vehicle_contract(
+    gates: GateSet, vehicle_contract: VehicleContract
+) -> None:
+    """Require the clearance acceptance gate to match the vehicle authority."""
+
+    if not isinstance(gates, GateSet):
+        raise TypeError("gates must be a GateSet")
+    contract = validate_vehicle_contract(vehicle_contract)
+    clearance_gates = tuple(
+        gate
+        for gate in gates.metric_gates
+        if gate.name == "minimum_clearance_m"
+    )
+    if len(clearance_gates) != 1:
+        raise ValueError(
+            "gate set must contain exactly one minimum_clearance_m gate"
+        )
+    gate = clearance_gates[0]
+    valid = (
+        gate.required is True
+        and gate.minimum_inclusive is True
+        and gate.minimum is not None
+        and gate.maximum is None
+        and math.isclose(
+            float(gate.minimum),
+            float(contract.minimum_footprint_clearance_m),
+            rel_tol=0.0,
+            abs_tol=VEHICLE_CONTRACT_ABS_TOLERANCE,
+        )
+    )
+    if not valid:
+        raise ValueError(
+            "minimum_clearance_m gate disagrees with the vehicle contract"
+        )
 
 
 __all__ = (
     "ALLOWED_CONFIG_NAMES",
+    "load_gate_set",
     "load_method_topic_profile",
     "resolve_config_path",
 )

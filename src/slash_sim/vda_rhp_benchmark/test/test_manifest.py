@@ -1,4 +1,5 @@
 from dataclasses import FrozenInstanceError
+import hashlib
 from pathlib import Path
 
 import pytest
@@ -13,6 +14,8 @@ from vda_rhp_benchmark.manifest import (
     ProcessSpec,
     derive_child_environment,
     normalize_ros_argv,
+    resolve_package_resource_uri,
+    ros_parameters,
 )
 
 
@@ -766,7 +769,24 @@ def test_exact_spielberg_shadow_manifest_parses_to_plan_values():
     path = PACKAGE_ROOT / "config/cases/spielberg_shadow.yaml"
     raw = yaml.safe_load(path.read_text(encoding="utf-8"))
     manifest = CaseManifest.from_dict(raw)
-    assert manifest.to_dict() == raw
+    resolved = manifest.to_dict()
+    resolved_vehicle_path = (
+        PACKAGE_ROOT.parents[1]
+        / "slash_navigation/vda_rhp_planner/config/vehicle.yaml"
+    ).resolve()
+    resolved_vehicle_sha256 = hashlib.sha256(
+        resolved_vehicle_path.read_bytes()
+    ).hexdigest()
+    assert Path(resolved["vehicle_contract_path"]) == resolved_vehicle_path
+    bridge = next(
+        process
+        for process in resolved["processes"]
+        if process["role"] == "simulator"
+    )
+    assert (
+        "vehicle_contract_path:={}".format(resolved_vehicle_path)
+        in bridge["argv"]
+    )
     assert (
         manifest.case_id,
         manifest.run_id,
@@ -803,6 +823,8 @@ def test_exact_spielberg_shadow_manifest_parses_to_plan_values():
             "Spielberg_reftrack.csv"
         ),
         "benchmark_mode": True,
+        "vehicle_contract_path": str(resolved_vehicle_path),
+        "vehicle_contract_sha256": resolved_vehicle_sha256,
         "ground_truth_odom_topic": "/vda_benchmark/ground_truth/odom",
         "command_timeout_s": 0.20,
         **RESOLVED_VEHICLE_CONTRACT,
@@ -825,6 +847,125 @@ def test_exact_spielberg_shadow_manifest_parses_to_plan_values():
         "/f1tenth_gym/experiment_status",
         "/vda_benchmark/ground_truth/odom",
     )
+
+
+def test_shipped_vehicle_binding_uses_one_portable_authority_and_real_digest():
+    path = PACKAGE_ROOT / "config/cases/spielberg_shadow.yaml"
+    raw = yaml.safe_load(path.read_text(encoding="utf-8"))
+    vehicle_path = (
+        PACKAGE_ROOT.parents[1]
+        / "slash_navigation/vda_rhp_planner/config/vehicle.yaml"
+    ).resolve()
+    digest = hashlib.sha256(vehicle_path.read_bytes()).hexdigest()
+    bridge = next(
+        process
+        for process in raw["processes"]
+        if process["role"] == "simulator"
+    )
+    parameters = ros_parameters(bridge["argv"])
+
+    assert raw["vehicle_contract_path"] == (
+        "package://vda_rhp_planner/config/vehicle.yaml"
+    )
+    assert parameters["vehicle_contract_path"] == raw["vehicle_contract_path"]
+    assert raw["vehicle_contract_sha256"] == digest
+    assert parameters["vehicle_contract_sha256"] == digest
+    assert vehicle_path.is_file()
+    assert not vehicle_path.is_symlink()
+
+
+def test_package_vehicle_uri_resolves_from_an_installed_share(
+    tmp_path, monkeypatch
+):
+    package_share = tmp_path / "share/vda_rhp_planner"
+    installed_vehicle = package_share / "config/vehicle.yaml"
+    installed_vehicle.parent.mkdir(parents=True)
+    source_vehicle = (
+        PACKAGE_ROOT.parents[1]
+        / "slash_navigation/vda_rhp_planner/config/vehicle.yaml"
+    )
+    installed_vehicle.write_bytes(source_vehicle.read_bytes())
+    monkeypatch.setattr(
+        manifest_module,
+        "__file__",
+        str(tmp_path / "site-packages/vda_rhp_benchmark/manifest.py"),
+    )
+    monkeypatch.setattr(
+        "ament_index_python.packages.get_package_share_directory",
+        lambda package: str(package_share),
+    )
+
+    resolved = resolve_package_resource_uri(
+        "package://vda_rhp_planner/config/vehicle.yaml"
+    )
+
+    assert Path(resolved) == installed_vehicle.resolve()
+
+
+def test_source_vehicle_uri_does_not_depend_on_an_ambient_ament_overlay(
+    monkeypatch,
+):
+    monkeypatch.setattr(
+        "ament_index_python.packages.get_package_share_directory",
+        lambda package: pytest.fail(
+            "source resolution consulted the ambient overlay for {}".format(
+                package
+            )
+        ),
+    )
+
+    resolved = resolve_package_resource_uri(
+        "package://vda_rhp_planner/config/vehicle.yaml"
+    )
+
+    assert Path(resolved) == (
+        PACKAGE_ROOT.parents[1]
+        / "slash_navigation/vda_rhp_planner/config/vehicle.yaml"
+    ).resolve()
+
+
+@pytest.mark.parametrize(
+    "uri",
+    (
+        "package://vda_rhp_planner/../vehicle.yaml",
+        "package://vda_rhp_planner/config/../../vehicle.yaml",
+        "package:///config/vehicle.yaml",
+    ),
+)
+def test_package_vehicle_uri_rejects_invalid_or_traversing_resources(uri):
+    with pytest.raises(ValueError, match="invalid package resource URI"):
+        resolve_package_resource_uri(uri)
+
+
+@pytest.mark.parametrize(
+    "field", ("vehicle_contract_path", "vehicle_contract_sha256")
+)
+def test_production_manifest_requires_vehicle_contract_binding(field):
+    path = PACKAGE_ROOT / "config/cases/spielberg_shadow.yaml"
+    raw = yaml.safe_load(path.read_text(encoding="utf-8"))
+    del raw[field]
+
+    with pytest.raises(ValueError, match="vehicle contract.*binding|{}".format(field)):
+        CaseManifest.from_dict(raw)
+
+
+@pytest.mark.parametrize(
+    "field", ("vehicle_contract_path", "vehicle_contract_sha256")
+)
+def test_production_bridge_binding_must_match_manifest(field):
+    path = PACKAGE_ROOT / "config/cases/spielberg_shadow.yaml"
+    raw = yaml.safe_load(path.read_text(encoding="utf-8"))
+    bridge = next(
+        process for process in raw["processes"] if process["role"] == "simulator"
+    )
+    index = bridge_parameter_index(bridge["argv"], field)
+    bridge["argv"][index] = "{}:={}".format(
+        field,
+        "/tmp/forged.yaml" if field.endswith("path") else "0" * 64,
+    )
+
+    with pytest.raises(ValueError, match="{}.*disagrees".format(field)):
+        CaseManifest.from_dict(raw)
 
 
 @pytest.mark.parametrize("field", sorted(RESOLVED_VEHICLE_CONTRACT))

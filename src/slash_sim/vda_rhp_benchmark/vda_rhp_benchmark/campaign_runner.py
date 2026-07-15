@@ -55,6 +55,7 @@ class CampaignRow:
     status: str
     reason: str
     result_path: Optional[Path]
+    evidence_failure: Optional[str] = None
 
     def to_dict(self) -> Dict[str, Any]:
         return {
@@ -67,6 +68,7 @@ class CampaignRow:
             "result_path": (
                 str(self.result_path) if self.result_path is not None else None
             ),
+            "evidence_failure": self.evidence_failure,
         }
 
     @classmethod
@@ -79,6 +81,7 @@ class CampaignRow:
             "status",
             "reason",
             "result_path",
+            "evidence_failure",
         }
         if set(data) != required:
             raise ValueError("invalid persisted campaign row fields")
@@ -90,6 +93,11 @@ class CampaignRow:
         result_path = data["result_path"]
         if result_path is not None and not isinstance(result_path, str):
             raise ValueError("invalid persisted campaign result_path")
+        evidence_failure = data["evidence_failure"]
+        if evidence_failure is not None and not isinstance(
+            evidence_failure, str
+        ):
+            raise ValueError("invalid persisted campaign evidence_failure")
         return cls(
             track=data["track"],
             method=data["method"],
@@ -98,6 +106,7 @@ class CampaignRow:
             status=data["status"],
             reason=data["reason"],
             result_path=Path(result_path) if result_path is not None else None,
+            evidence_failure=evidence_failure,
         )
 
 
@@ -288,6 +297,7 @@ class CampaignRunner:
                     status="dnf",
                     reason=str(error),
                     result_path=self._failure_result_path(runner, error),
+                    evidence_failure=getattr(error, "evidence_failure", None),
                 )
             except CleanupIncomplete as error:
                 row = CampaignRow(
@@ -318,14 +328,22 @@ class CampaignRunner:
                 self._has_run = True
                 raise
             except Exception as error:
+                from .offline_evaluator import EvidenceFinalizationError
+
+                evidence_failure = isinstance(error, EvidenceFinalizationError)
                 row = CampaignRow(
                     track=manifest.track,
                     method=manifest.method,
                     seed=manifest.seed,
                     case_id=manifest.case_id,
-                    status="launch_failure",
-                    reason="{}: {}".format(type(error).__name__, error),
+                    status="dnf" if evidence_failure else "launch_failure",
+                    reason=(
+                        "evidence_failure: {}".format(error)
+                        if evidence_failure
+                        else "{}: {}".format(type(error).__name__, error)
+                    ),
                     result_path=self._failure_result_path(runner, error),
+                    evidence_failure=(str(error) if evidence_failure else None),
                 )
             else:
                 if not isinstance(result, CaseResult):
@@ -348,6 +366,7 @@ class CampaignRunner:
                         status=result.status,
                         reason=result.reason,
                         result_path=result.result_path,
+                        evidence_failure=result.evidence_failure,
                     )
             self._append_row(row)
             self._rows.append(row)

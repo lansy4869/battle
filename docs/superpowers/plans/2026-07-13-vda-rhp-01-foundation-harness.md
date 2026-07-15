@@ -993,7 +993,9 @@ class PlannerEvidenceFrame:
     braking_pressure: float
 ```
 
-Import `math`, export all model names in the core `__init__.py`, and declare only `python3-numpy` and `python3-scipy` as core runtime dependencies. Register no core executable.
+Import `math`, export all model names in the core `__init__.py`, and declare only
+`python3-numpy`, `python3-scipy`, and `python3-yaml` as core runtime
+dependencies. Register no core executable.
 
 Create the empty ROS adapter package with dependencies on `rclpy`, `vda_rhp_core`, `vda_rhp_msgs`, `ackermann_msgs`, `nav_msgs`, and `sensor_msgs`. Install `config/vehicle.yaml` through `setup.py`. Register no planner executable until Plan 02.
 
@@ -1211,7 +1213,13 @@ git commit -m "feat: publish deterministic gym experiment status"
 
 **Interfaces:**
 - Host CLI example: `scripts/run_vda_rhp_benchmark.sh --manifest src/slash_sim/vda_rhp_benchmark/config/cases/spielberg_shadow.yaml --results-root results/vda_rhp --entrypoint vda_rhp_run_case`.
-- Case artifacts: `manifest.yaml`, `commands.sh`, `params.yaml`, `graph.json`, `processes.json`, `events.jsonl`, `bag/`, `stdout.log`, `stderr.log`, `metrics.json`, `metrics.csv`, `verdict.md`.
+- Prepared case layout: `manifest.yaml`, `commands.sh`, `params.yaml`,
+  `graph.json`, `processes.json`, `events.jsonl`, `bag/`, `stdout.log`,
+  `stderr.log`, `metrics.json`, `metrics.csv`, and `vehicle_contract.json`.
+  Preparation and legacy/no-finalizer execution must not create `verdict.md`;
+  it is the official terminal commit marker and appears for the first time only
+  after the unique matching `case_finished` event has been durably persisted and
+  every sealed evidence binding has been revalidated.
 - Runner output topics are private until relay: planner `/drive_vda_shadow`, bridge `/drive_sim`.
 
 - [ ] **Step 1: Write RED validation tests**
@@ -1317,7 +1325,19 @@ Define immutable `ProcessSpec(name, role, argv, environment, startup_timeout_s, 
 7. start recording before relay, stop immediately on collision, and finalize the recorder with `SIGINT`;
 8. write every lifecycle transition to `events.jsonl`.
 
-Register `vda_rhp_run_case = vda_rhp_benchmark.case_runner:main` in `setup.py`, install the `config` directory, and declare package runtime dependencies on `rclpy`, `vda_rhp_core`, `vda_rhp_msgs`, `rosidl_runtime_py`, `ackermann_msgs`, `nav_msgs`, and `sensor_msgs`. In `package.xml`, require exact `<exec_depend>vda_rhp_core</exec_depend>` and `<exec_depend>rosidl_runtime_py</exec_depend>` entries; the first supplies the canonical vehicle/evidence types and the second resolves message classes for strict CDR deserialization. Do not declare or require `rosbag2_py`; Task 6 supports it opportunistically and provides the strict SQLite3/CDR path used by the current environment.
+Register `vda_rhp_run_case = vda_rhp_benchmark.case_runner:main` in `setup.py`
+and install the complete `config` directory recursively. Declare ROS/package
+runtime dependencies on `rclpy`, `ament_index_python`, `vda_rhp_core`,
+`vda_rhp_msgs`, `rosidl_runtime_py`, `ackermann_msgs`, `nav_msgs`, and
+`sensor_msgs`; declare the Python runtime dependencies used by evidence loading
+and evaluation (`PyYAML`, NumPy, Pillow, and SciPy) in both the appropriate ROS
+package form and `setup.py`. In `package.xml`, require exact
+`<exec_depend>vda_rhp_core</exec_depend>` and
+`<exec_depend>rosidl_runtime_py</exec_depend>` entries; the first supplies the
+canonical vehicle/evidence types and the second resolves message classes for
+strict CDR deserialization. Do not declare or require `rosbag2_py`; Task 6
+supports it opportunistically and provides the strict SQLite3/CDR path used by
+the current environment.
 
 Register `vda_rhp_run_campaign = vda_rhp_benchmark.campaign_runner:main`. It expands a pre-registered track/method/seed matrix into immutable CaseManifests, delegates each to `CaseRunner`, retains launch/collision/DNF failures in the result table, and refuses replacement or deletion of a registered row.
 
@@ -1431,12 +1451,16 @@ git commit -m "feat: add isolated VDA-RHP experiment runner"
 ### Task 6: Add Graph, Bag, Metrics, and Verdict Gates
 
 **Files:**
+- Modify: `src/slash_navigation/vda_rhp_core/package.xml`
+- Modify: `src/slash_navigation/vda_rhp_core/setup.py`
 - Create: `src/slash_navigation/vda_rhp_core/vda_rhp_core/vehicle_contract.py`
-- Create: `src/slash_navigation/vda_rhp_core/test/test_vehicle_contract.py`
+- Create: `src/slash_navigation/vda_rhp_core/test/test_vehicle_contract_loader.py`
 - Modify: `src/slash_navigation/vda_rhp_planner/config/vehicle.yaml`
 - Modify: `src/slash_navigation/vda_rhp_planner/test/test_package_boundary.py`
 - Modify: `src/slash_sim/f1tenth_gym_ros_bridge/f1tenth_gym_ros_bridge/gym_bridge_node.py`
+- Modify: `src/slash_sim/f1tenth_gym_ros_bridge/f1tenth_gym_ros_bridge/simulation_state.py`
 - Modify: `src/slash_sim/f1tenth_gym_ros_bridge/test/test_experiment_status.py`
+- Create: `src/slash_sim/f1tenth_gym_ros_bridge/test/test_bridge_vehicle_contract.py`
 - Modify: `src/slash_sim/vda_rhp_benchmark/package.xml`
 - Modify: `src/slash_sim/vda_rhp_benchmark/setup.py`
 - Modify: `src/slash_sim/vda_rhp_benchmark/vda_rhp_benchmark/case_runner.py`
@@ -1445,6 +1469,8 @@ git commit -m "feat: add isolated VDA-RHP experiment runner"
 - Create: `src/slash_sim/vda_rhp_benchmark/vda_rhp_benchmark/bag_reader.py`
 - Create: `src/slash_sim/vda_rhp_benchmark/vda_rhp_benchmark/metrics.py`
 - Create: `src/slash_sim/vda_rhp_benchmark/vda_rhp_benchmark/map_clearance.py`
+- Create: `src/slash_sim/vda_rhp_benchmark/vda_rhp_benchmark/offline_evaluator.py`
+- Create: `src/slash_sim/vda_rhp_benchmark/vda_rhp_benchmark/runtime_config.py`
 - Create: `src/slash_sim/vda_rhp_benchmark/vda_rhp_benchmark/verdict.py`
 - Create: `src/slash_sim/vda_rhp_benchmark/config/bag_topics.yaml`
 - Create: `src/slash_sim/vda_rhp_benchmark/config/rosbag_qos.yaml`
@@ -1456,10 +1482,16 @@ git commit -m "feat: add isolated VDA-RHP experiment runner"
 - Create: `src/slash_sim/vda_rhp_benchmark/test/test_metrics.py`
 - Create: `src/slash_sim/vda_rhp_benchmark/test/test_map_clearance.py`
 - Create: `src/slash_sim/vda_rhp_benchmark/test/test_verdict.py`
+- Create: `src/slash_sim/vda_rhp_benchmark/test/test_offline_evaluator.py`
+- Create: `src/slash_sim/vda_rhp_benchmark/test/test_runtime_config.py`
 - Modify: `.gitignore`
 
 **Interfaces:**
-- `vda_rhp_core.vehicle_contract.load_vehicle_contract(path) -> VehicleContract` resolves the one geometry/dynamics source used by the runner, simulator, planner, TF, scan origin, and independent clearance evaluator. Bridge, planner, and benchmark import this exact core type; no adapter defines a second vehicle-contract dataclass.
+- `vda_rhp_core.vehicle_contract.load_vehicle_contract(path, expected_sha256) -> VehicleContract`
+  verifies the bound file bytes before resolving the one geometry/dynamics source
+  used by the runner, simulator, planner, TF, scan origin, and independent
+  clearance evaluator. Bridge, planner, and benchmark import this exact core
+  type; no adapter defines a second vehicle-contract dataclass.
 - `VehicleContract` fixes `length_m=0.50`, `width_m=0.29`, `lf_m=0.125`, `lr_m=0.125`, and `lidar_dist_m=laser_x_offset_m=0.12`, plus the unchanged F110 dynamics recorded in Task 3.
 - The resolved type exposes finite read-only `wheelbase_m`, `maximum_angle_rad`, `maximum_steering_rate_radps`, `maximum_acceleration_mps2`, `conservative_brake_deceleration_mps2`, and `hardware_speed_limit_mps` properties from the same `vehicle.yaml`; later C2 code imports these properties rather than reopening YAML or duplicating limits.
 - `validate_controller_graph(process_roles, node_infos) -> GraphVerdict` checks every controller and relay node, not only the planner node.
@@ -1590,7 +1622,7 @@ PYTHONPATH=src/slash_navigation/vda_rhp_core:src/slash_sim/vda_rhp_benchmark \
 python3 -m pytest \
   src/slash_navigation/vda_rhp_planner/test/test_package_boundary.py \
   src/slash_sim/vda_rhp_benchmark/test/test_bag_reader.py \
-  src/slash_navigation/vda_rhp_core/test/test_vehicle_contract.py \
+  src/slash_navigation/vda_rhp_core/test/test_vehicle_contract_loader.py \
   src/slash_sim/vda_rhp_benchmark/test/test_graph_guard.py \
   src/slash_sim/vda_rhp_benchmark/test/test_metrics.py \
   src/slash_sim/vda_rhp_benchmark/test/test_map_clearance.py \
@@ -1611,7 +1643,20 @@ Wire `CaseRunner` to create the recorder command with the installed `rosbag_qos.
 
 - [ ] **Step 4: Implement metric time bases and hard verdicts**
 
-Resolve `vehicle.yaml` once in the runner as immutable `VehicleContract`. Pass its exact F110 parameter dictionary to `gym.make(params=...)`, pass `lidar_dist=0.12`, publish `base_link -> laser` at `x=0.12`, and keep LaserScan origin in `laser`. Require the planner config to use length `0.50`, width `0.29`, `lf=lr=0.125`, wheelbase `0.25`, and laser offset `0.12`. Before startup and again before verdict, compare simulator parameters, planner snapshot, TF/scan origin, and clearance-evaluator geometry bit-for-bit (with only a documented `1e-12` float tolerance); any mismatch fails the case.
+Resolve a path-plus-SHA256-bound `vehicle.yaml` into one immutable
+`VehicleContract`, retain that exact typed object in the runner, and pass the
+same object to finalization. The bridge loads the identical binding in benchmark
+mode, treats its legacy six ROS geometry parameters only as a cross-check, passes
+the contract's exact F110 dictionary to `gym.make(params=...)`, passes
+`lidar_dist=0.12`, publishes `base_link -> laser` at `x=0.12`, and keeps the
+LaserScan origin in `laser`. Recheck file identity and contract semantics before
+prepare, before process spawn, before finalization, and before committing a
+deferred verdict. The foundation zero-command case records the planner runtime
+surface as `not_applicable`; Plan 02 must add and verify the planner snapshot.
+Every applicable simulator, TF/scan-origin, and clearance-evaluator surface is
+compared with the documented `1e-12` absolute tolerance, and any mismatch fails
+the case. The `minimum_clearance_m` lower gate must equal the same contract's
+`minimum_footprint_clearance_m` rather than a second Python vehicle literal.
 
 Build an occupancy distance field from the registered simulator map. For every ground-truth pose, transform the `0.50 m x 0.29 m` physical rectangular footprint from its `base_link` reference into map coordinates, sample its perimeter/interior no coarser than the map resolution, and compute executed footprint-to-obstacle clearance. Independently transform raw scan endpoints from the `0.12 m` laser origin before evaluating clearance. Define acceptance clearance as the minimum of map truth and raw scan; planner-reported clearance remains discrepancy-only.
 
@@ -1627,7 +1672,34 @@ ros2 bag record \
   /vda_benchmark/ground_truth/odom
 ```
 
-Finalize with `SIGINT`, wait for recorder exit, then create `CaseEvidence` in the strict order bag -> graph -> metrics -> vehicle contract. `evaluate_case` accepts no loose metrics dictionary and fails closed on `None`, invalid, or mismatched evidence. Render machine-readable `metrics.json`/`metrics.csv`, a resolved `vehicle_contract.json`, and human-readable `verdict.md`.
+Before sending any process signal, durably append `cleanup_started` with the
+complete owned-PGID set and recorder PGID. The recorder receives the first and
+only recorder signal, `SIGINT`; a recorder deadline miss permanently invalidates
+the cleanup proof and must never be followed by recorder `SIGTERM`/`SIGKILL`.
+Every owned process group requires one durable absence record before
+`cleanup_complete`, and finalization is forbidden while any PGID, stream-close
+operation, or cleanup-evidence write remains unresolved.
+
+Finalize only after that typed cleanup proof succeeds. Re-load the exact
+code-authorized topic/type profiles, hard gates, metric thresholds, and scan QoS
+from the path-plus-SHA256-bound runtime files. Require at least two native
+samples for every recorded topic, no SQLite receipt-time or ROS Header
+source-stamp gap above `1.0 s`, a positive status source-time envelope, and a
+safe graph-monitor heartbeat with no gap above `0.5 s` from `case_running`
+through cleanup. Heartbeat timestamps themselves are strictly increasing; only
+the cross-process run/cleanup boundary admits the documented `0.1 s` append-time
+inversion tolerance. Then create `CaseEvidence` in the strict order
+bag -> graph -> metrics -> vehicle contract. `evaluate_case` accepts no loose
+metrics dictionary and fails closed on `None`, invalid, or mismatched evidence.
+Render machine-readable `metrics.json`/`metrics.csv` and a resolved
+`vehicle_contract.json` with the complete nested contract, file binding,
+derived limits, and applicable runtime surfaces. Bind the prepare-time
+`manifest.yaml` and `params.yaml`, then write a hash-bound pending verdict that
+also seals the preterminal event prefix and every map/config/vehicle/bag input.
+Durably append exactly one matching final `case_finished` outcome, recheck every
+sealed binding, and only then atomically install `verdict.md` as the last case
+commit marker. A missing, duplicate, mismatched, or trailing terminal event must
+leave no official PASS verdict.
 
 - [ ] **Step 5: Protect raw evidence from accidental commits**
 

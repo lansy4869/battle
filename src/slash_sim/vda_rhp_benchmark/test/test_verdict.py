@@ -276,6 +276,25 @@ def test_vehicle_contract_audit_uses_the_core_absolute_tolerance():
     assert verdict.passed
 
 
+def test_verdict_uses_the_bound_contract_without_a_local_safety_literal():
+    contract = replace(
+        canonical_vehicle_contract(),
+        minimum_footprint_clearance_m=0.44,
+    )
+    gates = GateSet.from_mapping(
+        {"minimum_clearance_m": {"minimum": 0.44, "required": True}},
+        method="zero_command",
+        required_topics=REQUIRED_TOPICS,
+    )
+
+    verdict = evaluate_case(
+        replace(complete_evidence(), vehicle_contract=contract),
+        gates,
+    )
+
+    assert verdict.passed
+
+
 def test_vehicle_contract_audit_rejects_forged_value_outside_tolerance():
     forged = object.__new__(VehicleContract)
     for name, value in canonical_vehicle_contract().__dict__.items():

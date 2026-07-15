@@ -32,6 +32,7 @@ from vda_rhp_benchmark.case_runner import (
     _validated_internal_mode_arguments,
     append_external_collision_event,
     append_monitor_event,
+    bind_track_assets,
     build_production_runner,
     collect_cpu_governor,
     collect_track_assets,
@@ -49,10 +50,21 @@ from vda_rhp_benchmark.manifest import (
     ProcessSpec,
     RESOLVED_VEHICLE_CONTRACT,
 )
+from vda_rhp_benchmark.offline_evaluator import (
+    ArtifactBinding,
+    DeferredVerdictCommit,
+    FileBinding,
+    FinalizationResult,
+    OfflineMetricSamples,
+)
+from vda_rhp_benchmark.verdict import CaseEvidence, Verdict
 
 
 ROOT = Path(__file__).resolve().parents[4]
 PACKAGE_ROOT = Path(__file__).resolve().parents[1]
+VEHICLE_CONFIG = (
+    ROOT / "src/slash_navigation/vda_rhp_planner/config/vehicle.yaml"
+)
 
 VEHICLE_ROS_ARGUMENTS = [
     "-p",
@@ -155,11 +167,18 @@ def write_production_track_assets(tmp_path):
 
 def production_manifest(tmp_path, duration_s=0.3):
     assets = write_production_track_assets(tmp_path)
+    vehicle_contract_path = tmp_path / "vehicle.yaml"
+    vehicle_contract_path.write_bytes(VEHICLE_CONFIG.read_bytes())
+    vehicle_contract_sha256 = hashlib.sha256(
+        vehicle_contract_path.read_bytes()
+    ).hexdigest()
     raw = valid_manifest(duration_s=duration_s).to_dict()
     raw.update(
         {
             **assets,
             "benchmark_mode": True,
+            "vehicle_contract_path": str(vehicle_contract_path.resolve()),
+            "vehicle_contract_sha256": vehicle_contract_sha256,
             "ground_truth_odom_topic": "/vda_benchmark/ground_truth/odom",
             "command_timeout_s": 0.2,
             "publish_path": False,
@@ -175,6 +194,10 @@ def production_manifest(tmp_path, duration_s=0.3):
         "--ros-args",
         "-p",
         "benchmark_mode:=true",
+        "-p",
+        "vehicle_contract_path:={}".format(vehicle_contract_path.resolve()),
+        "-p",
+        "vehicle_contract_sha256:={}".format(vehicle_contract_sha256),
         "-p",
         "map_base:={}".format(assets["map_base"]),
         "-p",
@@ -546,6 +569,102 @@ def complete_provenance():
     }
 
 
+def fake_finalization_result(passed=True, failed_gates=()):
+    return FinalizationResult(
+        evidence=CaseEvidence(
+            bag=None,
+            graph=None,
+            graph_identity_contract=None,
+            metrics=None,
+            vehicle_contract=None,
+        ),
+        verdict=Verdict(
+            passed=passed,
+            failed_gates=tuple(failed_gates),
+            results=(),
+            method="zero_command",
+        ),
+        native_samples=OfflineMetricSamples(
+            status=(),
+            commands=(),
+            scans=(),
+            odometry=(),
+            ground_truth=(),
+        ),
+        artifact_paths={},
+    )
+
+
+def fake_deferred_finalization_result(request, passed=True):
+    case_directory = Path(request.case_directory)
+    payload = (
+        "# Verdict: {}\n".format("PASS" if passed else "FAIL")
+    ).encode("utf-8")
+    pending_path = case_directory / ".verdict.md.pending"
+    final_path = case_directory / "verdict.md"
+    pending_path.write_bytes(payload)
+    events_path = case_directory / "events.jsonl"
+    events_payload = events_path.read_bytes()
+    process_path = case_directory / "processes.json"
+    fake_bag_directory = case_directory / "bag"
+    fake_bag_path = fake_bag_directory / "recording_0.db3"
+    fake_bag_path.write_bytes(b"closed fake bag evidence")
+    process_binding = FileBinding(
+        path=process_path,
+        sha256=hashlib.sha256(process_path.read_bytes()).hexdigest(),
+    )
+    bag_binding = FileBinding(
+        path=fake_bag_path,
+        sha256=hashlib.sha256(fake_bag_path.read_bytes()).hexdigest(),
+    )
+    artifact_paths = {}
+    artifact_bindings = []
+    for key, name in (
+        ("graph_json", "graph.json"),
+        ("vehicle_contract_json", "vehicle_contract.json"),
+        ("metrics_json", "metrics.json"),
+        ("metrics_csv", "metrics.csv"),
+    ):
+        artifact_path = case_directory / name
+        artifact_payload = ("sealed fake {} evidence\n".format(name)).encode(
+            "utf-8"
+        )
+        artifact_path.write_bytes(artifact_payload)
+        artifact_paths[key] = artifact_path
+        artifact_bindings.append(
+            ArtifactBinding(
+                path=artifact_path,
+                sha256=hashlib.sha256(artifact_payload).hexdigest(),
+                size_bytes=len(artifact_payload),
+            )
+        )
+    artifact_paths["verdict_markdown"] = final_path
+    return replace(
+        fake_finalization_result(passed=passed),
+        artifact_paths=artifact_paths,
+        deferred_verdict=DeferredVerdictCommit(
+            pending_path=pending_path,
+            final_path=final_path,
+            sha256=hashlib.sha256(payload).hexdigest(),
+            events_path=events_path,
+            events_prefix_sha256=hashlib.sha256(events_payload).hexdigest(),
+            events_prefix_size_bytes=len(events_payload),
+            expected_terminal_status=request.outcome.status,
+            expected_terminal_reason=request.outcome.reason,
+            input_bindings=(
+                request.vehicle_contract_binding,
+                request.map_yaml_binding,
+                request.map_image_binding,
+            )
+            + request.runtime_bindings
+            + request.prepared_input_bindings
+            + (process_binding,),
+            bag_bindings=(bag_binding,),
+            artifact_bindings=tuple(artifact_bindings),
+        ),
+    )
+
+
 def make_runner(tmp_path, **changes):
     clock = changes.pop("clock", FakeClock())
     factory = changes.pop("process_factory", FakeProcessFactory())
@@ -616,6 +735,8 @@ def test_prepare_creates_exact_layout_once_and_refuses_preexisting_target(tmp_pa
         / "results/vda_rhp/run-001/zero_command/spielberg/seed_007"
     )
     assert {path.name for path in target.iterdir()} == ARTIFACT_NAMES
+    assert "verdict.md" not in ARTIFACT_NAMES
+    assert not (target / "verdict.md").exists()
     assert (target / "bag").is_dir()
     sentinel = target / "manifest.yaml"
     before = sentinel.read_bytes()
@@ -623,6 +744,18 @@ def test_prepare_creates_exact_layout_once_and_refuses_preexisting_target(tmp_pa
     with pytest.raises(FileExistsError):
         second.prepare()
     assert sentinel.read_bytes() == before
+
+
+def test_legacy_run_without_finalizer_never_creates_verdict_commit_marker(
+    tmp_path,
+):
+    runner, _, _, _ = make_runner(tmp_path)
+
+    result = runner.run()
+
+    assert result.status == "completed"
+    assert not (runner.case_directory / "verdict.md").exists()
+    assert not (runner.case_directory / ".verdict.md.pending").exists()
 
 
 def test_default_recorder_uses_resolved_qos_case_output_and_exact_topic_order(
@@ -634,7 +767,9 @@ def test_default_recorder_uses_resolved_qos_case_output_and_exact_topic_order(
     bag_topics_path = PACKAGE_ROOT / "config/bag_topics.yaml"
 
     def resolve_config(name):
-        return qos_path.resolve() if name == "rosbag_qos.yaml" else bag_topics_path
+        if name == "rosbag_qos.yaml":
+            return qos_path.resolve()
+        return (PACKAGE_ROOT / "config" / name).resolve()
 
     manifest = valid_manifest()
     runner, _, _, _ = make_runner(
@@ -671,6 +806,12 @@ def test_default_recorder_uses_resolved_qos_case_output_and_exact_topic_order(
                 "path": str(qos_path.resolve()),
                 "sha256": hashlib.sha256(qos_path.read_bytes()).hexdigest(),
             },
+            "gates.yaml": {
+                "path": str((PACKAGE_ROOT / "config/gates.yaml").resolve()),
+                "sha256": hashlib.sha256(
+                    (PACKAGE_ROOT / "config/gates.yaml").read_bytes()
+                ).hexdigest(),
+            },
         },
         "required_topics": {
             "/scan": "sensor_msgs/msg/LaserScan",
@@ -689,7 +830,7 @@ def test_default_recorder_uses_resolved_qos_case_output_and_exact_topic_order(
 def test_runtime_config_changes_fail_before_the_first_process(tmp_path, phase):
     config_root = tmp_path / "installed/config"
     config_root.mkdir(parents=True)
-    for name in ("bag_topics.yaml", "rosbag_qos.yaml"):
+    for name in ("bag_topics.yaml", "gates.yaml", "rosbag_qos.yaml"):
         source = PACKAGE_ROOT / "config" / name
         (config_root / name).write_bytes(source.read_bytes())
 
@@ -715,7 +856,7 @@ def test_runtime_config_changes_fail_before_the_first_process(tmp_path, phase):
 def test_runtime_config_change_after_first_spawn_blocks_recorder(tmp_path):
     config_root = tmp_path / "installed/config"
     config_root.mkdir(parents=True)
-    for name in ("bag_topics.yaml", "rosbag_qos.yaml"):
+    for name in ("bag_topics.yaml", "gates.yaml", "rosbag_qos.yaml"):
         source = PACKAGE_ROOT / "config" / name
         (config_root / name).write_bytes(source.read_bytes())
 
@@ -752,6 +893,16 @@ def test_production_runner_cannot_override_the_monitor(tmp_path):
             tmp_path / "results",
             ROOT,
             monitor_spec=auxiliary_spec("monitor", "evaluator"),
+        )
+
+
+def test_production_runner_cannot_override_the_offline_finalizer(tmp_path):
+    with pytest.raises(ValueError, match="evidence_finalizer.*cannot be overridden"):
+        build_production_runner(
+            production_manifest(tmp_path),
+            tmp_path / "results",
+            ROOT,
+            evidence_finalizer=lambda request: None,
         )
 
 
@@ -2375,10 +2526,16 @@ def test_production_resolves_each_canonical_runtime_config_only_once(
         ROOT,
     )
 
-    assert calls == {"bag_topics.yaml": 1, "rosbag_qos.yaml": 1}
+    assert calls == {
+        "bag_topics.yaml": 1,
+        "gates.yaml": 1,
+        "rosbag_qos.yaml": 1,
+    }
 
 
-@pytest.mark.parametrize("forged_name", ["bag_topics.yaml", "rosbag_qos.yaml"])
+@pytest.mark.parametrize(
+    "forged_name", ["bag_topics.yaml", "gates.yaml", "rosbag_qos.yaml"]
+)
 def test_production_rejects_external_runtime_config_resolver_override(
     tmp_path, forged_name
 ):
@@ -2390,6 +2547,10 @@ def test_production_rejects_external_runtime_config_resolver_override(
     )
     (forged / "rosbag_qos.yaml").write_text(
         "/map:\n  reliability: best_effort\n",
+        encoding="utf-8",
+    )
+    (forged / "gates.yaml").write_text(
+        "version: 1\nfoundation:\n  metrics: {}\n",
         encoding="utf-8",
     )
 
@@ -2424,6 +2585,69 @@ def test_production_rejects_bound_track_assets_override(tmp_path):
         )
 
 
+def test_production_rejects_bound_vehicle_contract_override(tmp_path):
+    manifest = production_manifest(tmp_path)
+    forged = case_runner_module.bind_vehicle_contract(manifest.extra)
+
+    with pytest.raises(
+        ValueError, match="bound_vehicle_contract.*cannot be overridden"
+    ):
+        build_production_runner(
+            manifest,
+            tmp_path / "results",
+            ROOT,
+            bound_vehicle_contract=forged,
+        )
+
+
+def test_production_keeps_one_bound_vehicle_object_and_records_it(tmp_path):
+    manifest = production_manifest(tmp_path)
+    runner = build_production_runner(
+        manifest,
+        tmp_path / "results",
+        ROOT,
+        provenance_collector=complete_provenance,
+    )
+
+    bound = runner._bound_vehicle_contract
+    assert bound.path == Path(manifest.extra["vehicle_contract_path"])
+    assert bound.sha256 == manifest.extra["vehicle_contract_sha256"]
+    runner.prepare()
+    params = yaml.safe_load((runner.case_directory / "params.yaml").read_text())
+    assert params["evidence_config"]["vehicle_contract"] == (
+        bound.evidence_record()
+    )
+    assert params["evidence_config"]["planner_surface"] == "not_applicable"
+    runner.cleanup()
+
+
+@pytest.mark.parametrize("phase", ("before_prepare", "before_first_spawn"))
+def test_vehicle_contract_mutation_fails_before_any_process(tmp_path, phase):
+    manifest = production_manifest(tmp_path)
+    factory = FakeProcessFactory()
+    runner = build_production_runner(
+        manifest,
+        tmp_path / "results",
+        ROOT,
+        process_factory=factory,
+        provenance_collector=complete_provenance,
+    )
+    if phase == "before_first_spawn":
+        runner.prepare()
+    with runner._bound_vehicle_contract.path.open("ab") as stream:
+        stream.write(b"\n# mutation after binding\n")
+
+    with pytest.raises(ValueError, match="vehicle contract.*changed"):
+        if phase == "before_prepare":
+            runner.prepare()
+        else:
+            runner._spawn(runner._base_process_specs[0])
+
+    assert factory.calls == []
+    if runner.case_directory is not None:
+        runner.cleanup()
+
+
 def test_production_parses_the_method_topic_profile_only_once(tmp_path, monkeypatch):
     real_loader = case_runner_module.load_method_topic_profile
     calls = []
@@ -2444,7 +2668,7 @@ def test_production_binds_profile_bytes_to_the_recorded_config_digest(
 ):
     config_root = tmp_path / "installed/config"
     config_root.mkdir(parents=True)
-    for name in ("bag_topics.yaml", "rosbag_qos.yaml"):
+    for name in ("bag_topics.yaml", "gates.yaml", "rosbag_qos.yaml"):
         source = PACKAGE_ROOT / "config" / name
         (config_root / name).write_bytes(source.read_bytes())
 
@@ -2490,6 +2714,32 @@ def test_production_manifest_requires_explicit_map_and_geometry_fields(
             tmp_path / "results",
             ROOT,
         )
+
+
+def test_clearance_gate_must_match_the_bound_vehicle_contract(tmp_path):
+    manifest = production_manifest(tmp_path)
+    raw = manifest.to_dict()
+    vehicle_path = Path(raw["vehicle_contract_path"])
+    document = yaml.safe_load(vehicle_path.read_text(encoding="utf-8"))
+    document["safety"]["minimum_footprint_clearance_m"] = 0.44
+    vehicle_path.write_text(
+        yaml.safe_dump(document, sort_keys=False), encoding="utf-8"
+    )
+    digest = hashlib.sha256(vehicle_path.read_bytes()).hexdigest()
+    raw["vehicle_contract_sha256"] = digest
+    bridge = next(
+        process for process in raw["processes"] if process["role"] == "simulator"
+    )
+    bridge["argv"] = [
+        "vehicle_contract_sha256:={}".format(digest)
+        if token.startswith("vehicle_contract_sha256:=")
+        else token
+        for token in bridge["argv"]
+    ]
+    rebound = CaseManifest.from_dict(raw)
+
+    with pytest.raises(ValueError, match="clearance.*vehicle contract"):
+        build_production_runner(rebound, tmp_path / "results", ROOT)
 
 
 @pytest.mark.parametrize("role", ["simulator", "controller", "relay"])
@@ -3055,8 +3305,15 @@ def test_production_relay_guard_drains_unsafe_tail_of_post_guard_burst(tmp_path)
 
 
 def test_production_relay_guard_accepts_five_distinct_evidence_generations(
-    tmp_path,
+    tmp_path, monkeypatch
 ):
+    import vda_rhp_benchmark.offline_evaluator as offline_evaluator
+
+    monkeypatch.setattr(
+        offline_evaluator,
+        "finalize_case_evidence",
+        lambda request: fake_finalization_result(),
+    )
     manifest = production_relay_manifest(tmp_path, startup_timeout_s=0.5)
     target = result_directory(tmp_path / "results", manifest)
     factory = FakeProcessFactory()
@@ -3198,7 +3455,16 @@ def test_production_relay_requires_fresh_post_relay_graph_with_relay_endpoints(
     )
 
 
-def test_production_relay_is_manifest_owned_and_gets_case_event_channel(tmp_path):
+def test_production_relay_is_manifest_owned_and_gets_case_event_channel(
+    tmp_path, monkeypatch
+):
+    import vda_rhp_benchmark.offline_evaluator as offline_evaluator
+
+    monkeypatch.setattr(
+        offline_evaluator,
+        "finalize_case_evidence",
+        lambda request: fake_finalization_result(),
+    )
     raw = production_manifest(tmp_path, duration_s=0.1).to_dict()
     raw["relay_enabled"] = True
     raw["processes"].append(
@@ -3630,12 +3896,21 @@ def test_cleanup_signals_only_owned_groups_in_escalation_order(tmp_path):
     owned = {process.pid for process in factory.processes}
     assert {pgid for pgid, _ in signals} == owned
     assert 999999 not in {pgid for pgid, _ in signals}
+    recorder_pid = next(
+        process.pid
+        for call, process in zip(factory.calls, factory.processes)
+        if call["name"] == "recorder"
+    )
     for pgid in owned:
-        assert [sig for candidate, sig in signals if candidate == pgid] == [
-            signal.SIGINT,
-            signal.SIGTERM,
-            signal.SIGKILL,
-        ]
+        observed = [sig for candidate, sig in signals if candidate == pgid]
+        if pgid == recorder_pid:
+            assert observed == [signal.SIGINT]
+        else:
+            assert observed == [
+                signal.SIGINT,
+                signal.SIGTERM,
+                signal.SIGKILL,
+            ]
 
 
 def test_each_process_kill_deadline_is_two_seconds_after_its_own_term(tmp_path):
@@ -3662,7 +3937,12 @@ def test_each_process_kill_deadline_is_two_seconds_after_its_own_term(tmp_path):
         collision_predicate=lambda: True,
     )
     runner.run()
-    for pgid in {item[0] for item in timed_signals}:
+    recorder_pid = next(
+        process.pid
+        for call, process in zip(factory.calls, factory.processes)
+        if call["name"] == "recorder"
+    )
+    for pgid in {item[0] for item in timed_signals} - {recorder_pid}:
         term_at = next(
             item[2]
             for item in timed_signals
@@ -3910,6 +4190,780 @@ def test_completed_duration_cannot_return_when_cleanup_is_unproven(tmp_path):
     assert not any(event["event"] == "case_finished" for event in events)
 
 
+def test_cleanup_started_is_durable_before_signals_and_finalizer_gets_typed_proof(
+    tmp_path,
+):
+    manifest = production_manifest(tmp_path, duration_s=0.1)
+    factory = FakeProcessFactory()
+    observed_requests = []
+    first_signal_events = []
+
+    def signal_owned(pgid, delivered_signal):
+        if not first_signal_events:
+            first_signal_events.extend(
+                json.loads(line)
+                for line in (
+                    runner.case_directory / "events.jsonl"
+                ).read_text().splitlines()
+            )
+        if delivered_signal == signal.SIGKILL:
+            mark_fake_process_killed(factory, pgid, delivered_signal)
+
+    def finalize(request):
+        assert all(owned.group_absent for owned in runner._owned)
+        observed_requests.append(request)
+        return fake_finalization_result()
+
+    runner, _, _, _ = make_runner(
+        tmp_path,
+        manifest=manifest,
+        process_factory=factory,
+        signal_process_group=signal_owned,
+        bound_track_assets=bind_track_assets(manifest.extra),
+        evidence_finalizer=finalize,
+    )
+
+    result = runner.run()
+
+    assert result.status == "completed"
+    assert first_signal_events[-1]["event"] == "cleanup_started"
+    assert first_signal_events[-1]["expected_pgids"] == [
+        process.pid for process in factory.processes
+    ]
+    recorder = next(
+        process
+        for process, call in zip(factory.processes, factory.calls)
+        if call["name"] == "recorder"
+    )
+    assert first_signal_events[-1]["recorder_pgid"] == recorder.pid
+    assert len(observed_requests) == 1
+    request = observed_requests[0]
+    assert request.cleanup.recorder_pgid == recorder.pid
+    assert request.cleanup.expected_pgids == request.cleanup.absent_pgids
+    assert request.cleanup.recorder_sigint_sent is True
+    assert request.cleanup.cleanup_complete is True
+    assert request.cleanup.cleanup_evidence_failures == ()
+    assert {binding.path.name for binding in request.runtime_bindings} == {
+        "bag_topics.yaml",
+        "gates.yaml",
+        "rosbag_qos.yaml",
+    }
+    assert {binding.path.name for binding in request.prepared_input_bindings} == {
+        "manifest.yaml",
+        "params.yaml",
+    }
+    assert all(
+        binding.sha256 == hashlib.sha256(binding.path.read_bytes()).hexdigest()
+        for binding in request.prepared_input_bindings
+    )
+    assert request.gates.method == manifest.method
+    assert request.outcome.status == "completed"
+    assert request.defer_verdict_commit is True
+    assert request.vehicle_contract is runner._bound_vehicle_contract.contract
+    assert request.vehicle_contract_binding == FileBinding(
+        path=runner._bound_vehicle_contract.path,
+        sha256=runner._bound_vehicle_contract.sha256,
+    )
+
+
+def test_finalization_request_retains_prepare_time_manifest_binding(tmp_path):
+    manifest = production_manifest(tmp_path, duration_s=0.1)
+    observed_requests = []
+
+    def finalize(request):
+        observed_requests.append(request)
+        return fake_finalization_result()
+
+    runner, _, _, _ = make_runner(
+        tmp_path,
+        manifest=manifest,
+        bound_track_assets=bind_track_assets(manifest.extra),
+        evidence_finalizer=finalize,
+    )
+    case_directory = runner.prepare()
+    manifest_path = case_directory / "manifest.yaml"
+    prepared_sha256 = hashlib.sha256(manifest_path.read_bytes()).hexdigest()
+    with manifest_path.open("a", encoding="utf-8") as stream:
+        stream.write("mutated_after_prepare: true\n")
+
+    result = runner.run()
+
+    assert result.status == "completed"
+    request = observed_requests[0]
+    manifest_binding = next(
+        binding for binding in request.prepared_input_bindings
+        if binding.path.name == "manifest.yaml"
+    )
+    assert manifest_binding.sha256 == prepared_sha256
+    assert manifest_binding.sha256 != hashlib.sha256(
+        manifest_path.read_bytes()
+    ).hexdigest()
+
+
+def test_deferred_pass_is_committed_only_after_case_finished(
+    tmp_path, monkeypatch
+):
+    import vda_rhp_benchmark.offline_evaluator as evaluator
+
+    manifest = production_manifest(tmp_path, duration_s=0.1)
+    observed_terminal_events = []
+    real_commit = evaluator.commit_deferred_verdict
+
+    def finalize(request):
+        return fake_deferred_finalization_result(request)
+
+    def commit_after_terminal(result):
+        events = [
+            json.loads(line)
+            for line in (
+                runner.case_directory / "events.jsonl"
+            ).read_text().splitlines()
+        ]
+        observed_terminal_events.append(events[-1])
+        return real_commit(result)
+
+    monkeypatch.setattr(
+        evaluator, "commit_deferred_verdict", commit_after_terminal
+    )
+    runner, _, _, _ = make_runner(
+        tmp_path,
+        manifest=manifest,
+        bound_track_assets=bind_track_assets(manifest.extra),
+        evidence_finalizer=finalize,
+    )
+
+    result = runner.run()
+
+    assert result.status == "completed"
+    assert observed_terminal_events[0]["event"] == "case_finished"
+    assert observed_terminal_events[0]["status"] == "completed"
+    assert (runner.case_directory / "verdict.md").read_text().startswith(
+        "# Verdict: PASS"
+    )
+
+
+def test_case_finished_failure_cannot_publish_a_deferred_pass(tmp_path):
+    from vda_rhp_benchmark.offline_evaluator import EvidenceFinalizationError
+
+    manifest = production_manifest(tmp_path, duration_s=0.1)
+
+    def finalize(request):
+        return fake_deferred_finalization_result(request)
+
+    runner, _, _, _ = make_runner(
+        tmp_path,
+        manifest=manifest,
+        bound_track_assets=bind_track_assets(manifest.extra),
+        evidence_finalizer=finalize,
+    )
+    real_append = runner._append_event
+
+    def fail_terminal_event(event, **details):
+        if event == "case_finished":
+            raise OSError("terminal event unavailable")
+        return real_append(event, **details)
+
+    runner._append_event = fail_terminal_event
+
+    with pytest.raises(EvidenceFinalizationError, match="case_finished"):
+        runner.run()
+
+    assert not (runner.case_directory / "verdict.md").exists()
+    assert (runner.case_directory / ".verdict.md.pending").is_file()
+
+
+def test_deferred_commit_failure_leaves_no_verdict_commit_marker(
+    tmp_path, monkeypatch
+):
+    import vda_rhp_benchmark.offline_evaluator as evaluator
+
+    manifest = production_manifest(tmp_path, duration_s=0.1)
+
+    def finalize(request):
+        return fake_deferred_finalization_result(request)
+
+    def reject_commit(result):
+        del result
+        raise evaluator.EvidenceFinalizationError("sealed evidence changed")
+
+    monkeypatch.setattr(evaluator, "commit_deferred_verdict", reject_commit)
+    runner, _, _, _ = make_runner(
+        tmp_path,
+        manifest=manifest,
+        bound_track_assets=bind_track_assets(manifest.extra),
+        evidence_finalizer=finalize,
+    )
+
+    with pytest.raises(
+        evaluator.EvidenceFinalizationError, match="sealed evidence changed"
+    ):
+        runner.run()
+
+    events = [
+        json.loads(line)
+        for line in (runner.case_directory / "events.jsonl").read_text().splitlines()
+    ]
+    assert any(event["event"] == "case_finished" for event in events)
+    assert not (runner.case_directory / "verdict.md").exists()
+    assert (runner.case_directory / ".verdict.md.pending").is_file()
+
+
+def test_gate_config_mutation_during_cleanup_blocks_finalizer(tmp_path):
+    from vda_rhp_benchmark.offline_evaluator import EvidenceFinalizationError
+
+    config_root = tmp_path / "installed/config"
+    config_root.mkdir(parents=True)
+    for name in ("bag_topics.yaml", "gates.yaml", "rosbag_qos.yaml"):
+        (config_root / name).write_bytes(
+            (PACKAGE_ROOT / "config" / name).read_bytes()
+        )
+    manifest = production_manifest(tmp_path, duration_s=0.1)
+    factory = FakeProcessFactory()
+    finalizer_calls = []
+    mutated = {"value": False}
+
+    def signal_owned(pgid, delivered_signal):
+        if not mutated["value"]:
+            mutated["value"] = True
+            gates = config_root / "gates.yaml"
+            gates.write_bytes(gates.read_bytes() + b"\n# changed during cleanup\n")
+        if delivered_signal == signal.SIGKILL:
+            mark_fake_process_killed(factory, pgid, delivered_signal)
+
+    runner, _, _, _ = make_runner(
+        tmp_path,
+        manifest=manifest,
+        process_factory=factory,
+        signal_process_group=signal_owned,
+        config_path_resolver=lambda name: (config_root / name).resolve(),
+        bound_track_assets=bind_track_assets(manifest.extra),
+        evidence_finalizer=lambda request: finalizer_calls.append(request),
+    )
+
+    with pytest.raises(EvidenceFinalizationError, match="runtime config.*changed"):
+        runner.run()
+
+    assert finalizer_calls == []
+    finished = json.loads(
+        (runner.case_directory / "events.jsonl").read_text().splitlines()[-1]
+    )
+    assert finished["event"] == "case_finished"
+    assert finished["status"] == "dnf"
+    assert "runtime config" in finished["evidence_failure"]
+
+
+def test_vehicle_contract_mutation_during_cleanup_blocks_finalizer(tmp_path):
+    from vda_rhp_benchmark.offline_evaluator import EvidenceFinalizationError
+
+    manifest = production_manifest(tmp_path, duration_s=0.1)
+    factory = FakeProcessFactory()
+    finalizer_calls = []
+    mutated = {"value": False}
+
+    def signal_owned(pgid, delivered_signal):
+        if not mutated["value"]:
+            mutated["value"] = True
+            path = Path(manifest.extra["vehicle_contract_path"])
+            with path.open("ab") as stream:
+                stream.write(b"\n# changed during cleanup\n")
+        if delivered_signal == signal.SIGKILL:
+            mark_fake_process_killed(factory, pgid, delivered_signal)
+
+    runner, _, _, _ = make_runner(
+        tmp_path,
+        manifest=manifest,
+        process_factory=factory,
+        signal_process_group=signal_owned,
+        bound_track_assets=bind_track_assets(manifest.extra),
+        evidence_finalizer=lambda request: finalizer_calls.append(request),
+    )
+
+    with pytest.raises(EvidenceFinalizationError, match="vehicle contract.*changed"):
+        runner.run()
+
+    assert finalizer_calls == []
+    finished = json.loads(
+        (runner.case_directory / "events.jsonl").read_text().splitlines()[-1]
+    )
+    assert finished["status"] == "dnf"
+    assert "vehicle contract" in finished["evidence_failure"]
+
+
+def test_finalizer_is_never_called_while_an_owned_group_may_be_alive(tmp_path):
+    manifest = production_manifest(tmp_path, duration_s=0.1)
+    calls = []
+
+    def deny_signals(pgid, delivered_signal):
+        del pgid, delivered_signal
+        raise PermissionError("signal denied")
+
+    runner, _, _, _ = make_runner(
+        tmp_path,
+        manifest=manifest,
+        signal_process_group=deny_signals,
+        process_group_probe=lambda pgid: False,
+        bound_track_assets=bind_track_assets(manifest.extra),
+        evidence_finalizer=lambda request: calls.append(request),
+    )
+
+    with pytest.raises(CleanupIncomplete):
+        runner.run()
+
+    assert calls == []
+
+
+def test_recorder_sigint_timeout_never_escalates_or_reaches_finalizer(tmp_path):
+    manifest = production_manifest(tmp_path, duration_s=0.1)
+    factory = FakeProcessFactory()
+    delivered = []
+    finalizer_calls = []
+
+    def signal_owned(pgid, delivered_signal):
+        delivered.append((pgid, delivered_signal))
+        if delivered_signal == signal.SIGKILL:
+            mark_fake_process_killed(factory, pgid, delivered_signal)
+
+    runner, _, _, _ = make_runner(
+        tmp_path,
+        manifest=manifest,
+        process_factory=factory,
+        signal_process_group=signal_owned,
+        process_group_probe=lambda pgid: False,
+        bound_track_assets=bind_track_assets(manifest.extra),
+        evidence_finalizer=lambda request: finalizer_calls.append(request),
+    )
+
+    with pytest.raises(CleanupIncomplete):
+        runner.run()
+
+    recorder_pid = next(
+        process.pid
+        for call, process in zip(factory.calls, factory.processes)
+        if call["name"] == "recorder"
+    )
+    assert [
+        delivered_signal
+        for pgid, delivered_signal in delivered
+        if pgid == recorder_pid
+    ] == [signal.SIGINT]
+    assert finalizer_calls == []
+    events = [
+        json.loads(line)
+        for line in (runner.case_directory / "events.jsonl").read_text().splitlines()
+    ]
+    assert any(
+        event["event"] == "recorder_sigint_timeout"
+        and event["pgid"] == recorder_pid
+        for event in events
+    )
+
+
+def test_recorder_timeout_permanently_blocks_finalizer_after_late_absence(
+    tmp_path,
+):
+    from vda_rhp_benchmark.offline_evaluator import EvidenceFinalizationError
+
+    manifest = production_manifest(tmp_path, duration_s=0.1)
+    factory = FakeProcessFactory()
+    probe_counts = {}
+    finalizer_calls = []
+
+    def signal_owned(pgid, delivered_signal):
+        if delivered_signal == signal.SIGKILL:
+            mark_fake_process_killed(factory, pgid, delivered_signal)
+
+    def prove_absent_after_recorder_timeout(pgid):
+        probe_counts[pgid] = probe_counts.get(pgid, 0) + 1
+        if pgid == 3103:
+            return probe_counts[pgid] >= 2
+        return True
+
+    runner, _, _, _ = make_runner(
+        tmp_path,
+        manifest=manifest,
+        process_factory=factory,
+        signal_process_group=signal_owned,
+        process_group_probe=prove_absent_after_recorder_timeout,
+        bound_track_assets=bind_track_assets(manifest.extra),
+        evidence_finalizer=lambda request: finalizer_calls.append(request),
+    )
+
+    with pytest.raises(EvidenceFinalizationError, match="cleanup proof"):
+        runner.run()
+
+    assert probe_counts[3103] == 2
+    assert finalizer_calls == []
+    assert runner._cleanup_proof.cleanup_complete is True
+    assert runner._cleanup_proof.cleanup_evidence_failures == (
+        ("recorder_sigint_timeout", "TimeoutError"),
+    )
+    events = [
+        json.loads(line)
+        for line in (runner.case_directory / "events.jsonl").read_text().splitlines()
+    ]
+    assert any(
+        event["event"] == "recorder_sigint_timeout" for event in events
+    )
+
+
+def test_recorder_is_reaped_before_sigint_deadline_absence_probe(tmp_path):
+    factory = FakeProcessFactory()
+    delivered = []
+
+    def signal_owned(pgid, delivered_signal):
+        delivered.append((pgid, delivered_signal))
+        process = next(item for item in factory.processes if item.pid == pgid)
+        if pgid == 3103 and delivered_signal == signal.SIGINT:
+            process.returncode = 0
+        elif delivered_signal == signal.SIGKILL:
+            process.returncode = -int(delivered_signal)
+
+    def prove_absent(pgid):
+        if pgid == 3103:
+            recorder = next(
+                process for process in factory.processes if process.pid == pgid
+            )
+            assert recorder.wait_calls
+        return True
+
+    runner, _, _, _ = make_runner(
+        tmp_path,
+        process_factory=factory,
+        signal_process_group=signal_owned,
+        process_group_probe=prove_absent,
+        collision_predicate=lambda: True,
+    )
+
+    assert runner.run().status == "collision"
+    assert [sig for pgid, sig in delivered if pgid == 3103] == [signal.SIGINT]
+    events = [
+        json.loads(line)
+        for line in (runner.case_directory / "events.jsonl").read_text().splitlines()
+    ]
+    assert not any(
+        event["event"] == "recorder_sigint_timeout" for event in events
+    )
+
+
+def test_cleanup_proof_snapshots_stream_close_failure_before_finalization(tmp_path):
+    from vda_rhp_benchmark.offline_evaluator import EvidenceFinalizationError
+
+    class FailingStream:
+        closed = False
+
+        def close(self):
+            raise OSError("stdout close failed")
+
+    manifest = production_manifest(tmp_path, duration_s=0.1)
+    factory = FakeProcessFactory()
+    finalizer_calls = []
+
+    def process_factory(argv, **kwargs):
+        process = factory(argv, **kwargs)
+        if kwargs["name"] == "recorder":
+            runner._stdout_stream = FailingStream()
+        return process
+
+    def signal_owned(pgid, delivered_signal):
+        if delivered_signal == signal.SIGKILL:
+            mark_fake_process_killed(factory, pgid, delivered_signal)
+
+    runner, _, _, _ = make_runner(
+        tmp_path,
+        manifest=manifest,
+        process_factory=process_factory,
+        signal_process_group=signal_owned,
+        bound_track_assets=bind_track_assets(manifest.extra),
+        evidence_finalizer=lambda request: finalizer_calls.append(request),
+    )
+
+    with pytest.raises(EvidenceFinalizationError, match="cleanup proof"):
+        runner.run()
+
+    assert finalizer_calls == []
+    assert runner._cleanup_proof.cleanup_evidence_failures == (
+        ("close_stream:_stdout_stream", "OSError"),
+    )
+
+
+def test_collision_preserves_primary_status_when_finalization_fails(tmp_path):
+    from vda_rhp_benchmark.offline_evaluator import EvidenceFinalizationError
+
+    manifest = production_manifest(tmp_path, duration_s=0.1)
+    calls = []
+
+    def fail_finalization(request):
+        calls.append(request)
+        raise EvidenceFinalizationError("bag evidence rejected")
+
+    runner, _, _, _ = make_runner(
+        tmp_path,
+        manifest=manifest,
+        collision_predicate=lambda: True,
+        bound_track_assets=bind_track_assets(manifest.extra),
+        evidence_finalizer=fail_finalization,
+    )
+
+    result = runner.run()
+
+    assert result.status == "collision"
+    assert result.reason == "collision_observed"
+    assert result.evidence_failure == "bag evidence rejected"
+    assert len(calls) == 1
+    assert calls[0].outcome.status == "collision"
+
+
+def test_required_exit_remains_primary_after_partial_finalization_failure(tmp_path):
+    from vda_rhp_benchmark.offline_evaluator import EvidenceFinalizationError
+
+    manifest = production_manifest(tmp_path, duration_s=0.1)
+    factory = FakeProcessFactory()
+    clock = FakeClock()
+    calls = []
+
+    def fail_during_duration(duration):
+        clock.sleep(duration)
+        factory.processes[0].returncode = 17
+
+    def fail_finalization(request):
+        calls.append(request)
+        raise EvidenceFinalizationError("partial bag evidence rejected")
+
+    runner, _, _, _ = make_runner(
+        tmp_path,
+        manifest=manifest,
+        process_factory=factory,
+        clock=clock,
+        sleeper=fail_during_duration,
+        bound_track_assets=bind_track_assets(manifest.extra),
+        evidence_finalizer=fail_finalization,
+    )
+
+    with pytest.raises(RequiredProcessExited, match="bridge.*17") as error:
+        runner.run()
+
+    assert len(calls) == 1
+    assert calls[0].outcome.status == "dnf"
+    assert error.value.evidence_failure == "partial bag evidence rejected"
+    finished = json.loads(
+        (runner.case_directory / "events.jsonl").read_text().splitlines()[-1]
+    )
+    assert finished["status"] == "dnf"
+    assert finished["reason"].startswith("required process bridge exited")
+
+
+def test_required_exit_survives_case_failed_event_commit_failure(tmp_path):
+    factory = FakeProcessFactory()
+    clock = FakeClock()
+
+    def fail_during_duration(duration):
+        clock.sleep(duration)
+        factory.processes[0].returncode = 17
+
+    runner, _, _, _ = make_runner(
+        tmp_path,
+        process_factory=factory,
+        clock=clock,
+        sleeper=fail_during_duration,
+    )
+    real_append = runner._append_event
+
+    def fail_case_failed(event, **details):
+        if event == "case_failed":
+            raise OSError("case_failed event sink unavailable")
+        return real_append(event, **details)
+
+    runner._append_event = fail_case_failed
+
+    with pytest.raises(RequiredProcessExited, match="bridge.*17") as error:
+        runner.run()
+
+    assert error.value.evidence_failure == (
+        "case_failed evidence commit failed: OSError"
+    )
+    assert runner._primary_error_pending is False
+
+
+def test_runner_termination_survives_case_failed_event_commit_failure(tmp_path):
+    def terminate():
+        raise RunnerTermination(signal.SIGTERM)
+
+    runner, _, _, _ = make_runner(tmp_path, collision_predicate=terminate)
+    real_append = runner._append_event
+
+    def fail_case_failed(event, **details):
+        if event == "case_failed":
+            raise OSError("case_failed event sink unavailable")
+        return real_append(event, **details)
+
+    runner._append_event = fail_case_failed
+
+    with pytest.raises(RunnerTermination) as error:
+        runner.run()
+
+    assert error.value.signum == signal.SIGTERM
+
+
+def test_collision_case_finished_commit_failure_is_separate_evidence_failure(
+    tmp_path,
+):
+    runner, _, _, _ = make_runner(
+        tmp_path,
+        collision_predicate=lambda: True,
+    )
+    real_append = runner._append_event
+
+    def fail_case_finished(event, **details):
+        if event == "case_finished":
+            raise OSError("case_finished event sink unavailable")
+        return real_append(event, **details)
+
+    runner._append_event = fail_case_finished
+
+    result = runner.run()
+
+    assert result.status == "collision"
+    assert result.reason == "collision_observed"
+    assert result.evidence_failure == (
+        "case_finished evidence commit failed: OSError"
+    )
+
+
+def test_required_exit_case_finished_failure_is_separate_evidence_failure(
+    tmp_path,
+):
+    factory = FakeProcessFactory()
+    clock = FakeClock()
+
+    def fail_during_duration(duration):
+        clock.sleep(duration)
+        factory.processes[0].returncode = 17
+
+    runner, _, _, _ = make_runner(
+        tmp_path,
+        process_factory=factory,
+        clock=clock,
+        sleeper=fail_during_duration,
+    )
+    real_append = runner._append_event
+
+    def fail_case_finished(event, **details):
+        if event == "case_finished":
+            raise OSError("case_finished event sink unavailable")
+        return real_append(event, **details)
+
+    runner._append_event = fail_case_finished
+
+    with pytest.raises(RequiredProcessExited, match="bridge.*17") as error:
+        runner.run()
+
+    assert error.value.evidence_failure == (
+        "case_finished evidence commit failed: OSError"
+    )
+
+
+def test_runner_termination_during_finalizer_propagates_unchanged(tmp_path):
+    manifest = production_manifest(tmp_path, duration_s=0.1)
+
+    def request_termination_during_finalization(request):
+        del request
+        runner.request_termination(signal.SIGTERM)
+
+    runner, _, _, _ = make_runner(
+        tmp_path,
+        manifest=manifest,
+        bound_track_assets=bind_track_assets(manifest.extra),
+        evidence_finalizer=request_termination_during_finalization,
+    )
+
+    with pytest.raises(RunnerTermination) as error:
+        runner.run()
+
+    assert error.value.signum == signal.SIGTERM
+    events = [
+        json.loads(line)
+        for line in (runner.case_directory / "events.jsonl").read_text().splitlines()
+    ]
+    assert not any(event["event"] == "case_finished" for event in events)
+
+
+def test_failed_offline_verdict_cannot_return_completed(tmp_path):
+    manifest = production_manifest(tmp_path, duration_s=0.1)
+
+    def reject(request):
+        del request
+        return fake_finalization_result(
+            passed=False,
+            failed_gates=("minimum_clearance_m",),
+        )
+
+    runner, _, _, _ = make_runner(
+        tmp_path,
+        manifest=manifest,
+        bound_track_assets=bind_track_assets(manifest.extra),
+        evidence_finalizer=reject,
+    )
+
+    result = runner.run()
+
+    assert result.status == "dnf"
+    assert result.reason == "evidence_verdict_failed: minimum_clearance_m"
+    finished = json.loads(
+        (runner.case_directory / "events.jsonl").read_text().splitlines()[-1]
+    )
+    assert finished["status"] == "dnf"
+
+
+def test_custom_recorder_spec_gets_first_sigint_before_relay(tmp_path):
+    manifest = production_relay_manifest(tmp_path, duration_s=0.1)
+    factory = FakeProcessFactory()
+    delivered = []
+    recorder_spec = ProcessSpec.from_dict(
+        {
+            "name": "bagger",
+            "role": "infrastructure",
+            "argv": [
+                "ros2",
+                "bag",
+                "record",
+                "-o",
+                "/tmp/test-bag",
+                "/scan",
+            ],
+            "startup_timeout_s": 1.0,
+            "shutdown_timeout_s": 0.2,
+            "required": True,
+        }
+    )
+
+    def signal_owned(pgid, delivered_signal):
+        delivered.append((pgid, delivered_signal))
+        if delivered_signal == signal.SIGKILL:
+            mark_fake_process_killed(factory, pgid, delivered_signal)
+
+    runner, _, _, _ = make_runner(
+        tmp_path,
+        manifest=manifest,
+        process_factory=factory,
+        recorder_spec=recorder_spec,
+        signal_process_group=signal_owned,
+    )
+
+    assert runner.run().status == "completed"
+
+    process_name_by_pgid = {
+        process.pid: call["name"]
+        for call, process in zip(factory.calls, factory.processes)
+    }
+    assert process_name_by_pgid[delivered[0][0]] == "bagger"
+    assert delivered[0][1] == signal.SIGINT
+    assert [
+        delivered_signal
+        for pgid, delivered_signal in delivered
+        if process_name_by_pgid[pgid] == "bagger"
+    ] == [signal.SIGINT]
+
+
 def test_cleanup_without_owned_processes_still_emits_complete_no_alive(tmp_path):
     runner, _, _, _ = make_runner(tmp_path)
     runner.prepare()
@@ -4012,7 +5066,12 @@ def test_signal_during_cleanup_is_rethrown_only_after_all_groups_are_gone(
     assert {pgid for pgid, _ in group_signals} == {
         process.pid for process in factory.processes
     }
-    assert all(process.poll() is not None for process in factory.processes)
+    assert all(owned.group_absent for owned in runner._owned)
+    assert all(
+        process.poll() is not None
+        for call, process in zip(factory.calls, factory.processes)
+        if call["name"] != "recorder"
+    )
     events = [
         json.loads(line)
         for line in (runner.case_directory / "events.jsonl").read_text().splitlines()
@@ -4063,11 +5122,23 @@ def test_cleanup_evidence_failures_never_interrupt_signal_escalation(
     assert result.status == "collision"
     owned = {process.pid for process in factory.processes}
     assert {pgid for pgid, _ in group_signals} == owned
-    assert all(
-        [sig for candidate, sig in group_signals if candidate == pgid]
-        == [signal.SIGINT, signal.SIGTERM, signal.SIGKILL]
-        for pgid in owned
+    recorder_pid = next(
+        process.pid
+        for call, process in zip(factory.calls, factory.processes)
+        if call["name"] == "recorder"
     )
+    for pgid in owned:
+        observed = [
+            sig for candidate, sig in group_signals if candidate == pgid
+        ]
+        if pgid == recorder_pid:
+            assert observed == [signal.SIGINT]
+        else:
+            assert observed == [
+                signal.SIGINT,
+                signal.SIGTERM,
+                signal.SIGKILL,
+            ]
     assert runner._cleaned is True
     assert len(runner._cleanup_evidence_failures) > 0
 

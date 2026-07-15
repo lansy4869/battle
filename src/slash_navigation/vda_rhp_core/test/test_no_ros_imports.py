@@ -64,7 +64,12 @@ def test_core_manifest_is_ros_independent_ament_python():
     )
 
     assert build_tools == ("ament_python",)
-    assert runtime_dependencies == ("python3-numpy", "python3-scipy")
+    assert runtime_dependencies == (
+        "python3-numpy",
+        "python3-osqp",
+        "python3-scipy",
+        "python3-yaml",
+    )
     assert tuple((element.text or "").strip() for element in root.findall("export/build_type")) == (
         "ament_python",
     )
@@ -85,4 +90,6 @@ def test_core_setup_registers_no_executable():
     setup_tree = ast.parse(setup_source, filename=str(PACKAGE_ROOT / "setup.py"), feature_version=8)
 
     assert any(isinstance(node, ast.Call) for node in ast.walk(setup_tree))
+    assert '"PyYAML"' in setup_source
+    assert '"osqp==0.6.7.post3"' in setup_source
     assert "console_scripts" not in setup_source

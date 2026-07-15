@@ -16,6 +16,8 @@ map_yaml: /home/jetson/sim_ws/src/f1tenth_gym_ros/maps/Spielberg_map.yaml
 map_image: /home/jetson/sim_ws/src/f1tenth_gym_ros/maps/Spielberg_map.png
 centerline_csv: /home/jetson/SpaceRacing_win0711_hw/generated/spielberg/Spielberg_reftrack.csv
 benchmark_mode: true
+vehicle_contract_path: package://vda_rhp_planner/config/vehicle.yaml
+vehicle_contract_sha256: ac5b5a12d6452c08e65155e42f9ef03fa6ca3df09493d031d0c3d84e9c7c13c7
 ground_truth_odom_topic: /vda_benchmark/ground_truth/odom
 command_timeout_s: 0.20
 vehicle_length: 0.50
@@ -44,6 +46,10 @@ processes:
       - --ros-args
       - -p
       - benchmark_mode:=true
+      - -p
+      - vehicle_contract_path:=package://vda_rhp_planner/config/vehicle.yaml
+      - -p
+      - vehicle_contract_sha256:=ac5b5a12d6452c08e65155e42f9ef03fa6ca3df09493d031d0c3d84e9c7c13c7
       - -p
       - map_base:=/home/jetson/sim_ws/src/f1tenth_gym_ros/maps/Spielberg_map
       - -p

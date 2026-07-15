@@ -1,4 +1,5 @@
 from dataclasses import FrozenInstanceError
+import hashlib
 from pathlib import Path
 import re
 import runpy
@@ -20,6 +21,7 @@ from f1tenth_gym_ros_bridge.simulation_state import (
     full_scan_view,
     make_vehicle_contract,
     racing_scan_view,
+    resolve_bridge_vehicle_contract,
     scan_contract_from_environment,
 )
 
@@ -44,6 +46,29 @@ EXPECTED_GYM_PARAMS = {
     "length": 0.50,
     "width": 0.29,
 }
+
+WORKSPACE_ROOT = Path(__file__).resolve().parents[4]
+VEHICLE_CONTRACT_PATH = (
+    WORKSPACE_ROOT
+    / "src/slash_navigation/vda_rhp_planner/config/vehicle.yaml"
+)
+
+
+def vehicle_contract_sha256():
+    return hashlib.sha256(VEHICLE_CONTRACT_PATH.read_bytes()).hexdigest()
+
+
+def legacy_vehicle_parameters(**changes):
+    parameters = {
+        "length_m": 0.50,
+        "width_m": 0.29,
+        "wheelbase_m": 0.25,
+        "lf_m": 0.125,
+        "lr_m": 0.125,
+        "laser_x_offset_m": 0.12,
+    }
+    parameters.update(changes)
+    return parameters
 
 
 def required_contract():
@@ -260,6 +285,47 @@ def test_bridge_reexports_the_canonical_core_vehicle_contract():
     assert VehicleContract is CoreVehicleContract
 
 
+def test_benchmark_mode_loads_hash_bound_vehicle_contract_and_audits_legacy():
+    contract = resolve_bridge_vehicle_contract(
+        benchmark_mode=True,
+        vehicle_contract_path=VEHICLE_CONTRACT_PATH,
+        vehicle_contract_sha256=vehicle_contract_sha256(),
+        legacy_geometry=legacy_vehicle_parameters(),
+    )
+
+    assert contract.to_dict() == yaml.safe_load(
+        VEHICLE_CONTRACT_PATH.read_text(encoding="utf-8")
+    )
+
+
+@pytest.mark.parametrize(
+    "path, digest",
+    [
+        ("", ""),
+        (VEHICLE_CONTRACT_PATH, ""),
+        ("", "0" * 64),
+    ],
+)
+def test_benchmark_mode_requires_both_vehicle_file_bindings(path, digest):
+    with pytest.raises(ValueError, match="vehicle_contract_(path|sha256)"):
+        resolve_bridge_vehicle_contract(
+            benchmark_mode=True,
+            vehicle_contract_path=path,
+            vehicle_contract_sha256=digest,
+            legacy_geometry=legacy_vehicle_parameters(),
+        )
+
+
+def test_hash_bound_contract_rejects_legacy_geometry_drift():
+    with pytest.raises(ValueError, match="legacy vehicle parameters.*width_m"):
+        resolve_bridge_vehicle_contract(
+            benchmark_mode=True,
+            vehicle_contract_path=VEHICLE_CONTRACT_PATH,
+            vehicle_contract_sha256=vehicle_contract_sha256(),
+            legacy_geometry=legacy_vehicle_parameters(width_m=0.31),
+        )
+
+
 def test_contract_preserves_every_gym_dynamic_default():
     contract = required_contract()
 
@@ -303,6 +369,27 @@ def test_environment_factory_receives_explicit_params_and_lidar_distance():
     wheelbase = calls[0][1]["params"]["lf"] + calls[0][1]["params"]["lr"]
     assert wheelbase != 0.3302
     assert calls[0][1]["lidar_dist"] != 0.0
+
+
+def test_environment_factory_revalidates_forged_contract_before_gym_make():
+    valid = required_contract()
+    forged = object.__new__(VehicleContract)
+    for name, value in valid.__dict__.items():
+        object.__setattr__(forged, name, value)
+    object.__setattr__(forged, "width_m", 9.0)
+    calls = []
+
+    with pytest.raises(ValueError, match="width_m"):
+        create_f110_environment(
+            lambda *args, **kwargs: calls.append((args, kwargs)),
+            map_base="/tracks/Spielberg_map",
+            map_ext=".png",
+            num_agents=1,
+            timestep=0.01,
+            vehicle_contract=forged,
+        )
+
+    assert calls == []
 
 
 def test_scan_contract_reads_and_cross_validates_the_unwrapped_ego_agent():
@@ -453,7 +540,9 @@ def test_bridge_wires_physics_tf_and_marker_to_the_same_contract():
         package / "f1tenth_gym_ros_bridge/gym_bridge_node.py"
     ).read_text(encoding="utf-8")
 
-    assert "self.vehicle_contract = make_vehicle_contract(" in source
+    assert "self.vehicle_contract = resolve_bridge_vehicle_contract(" in source
+    assert 'self.declare_parameter("vehicle_contract_path", "")' in source
+    assert 'self.declare_parameter("vehicle_contract_sha256", "")' in source
     assert "self.env = create_f110_environment(" in source
     assert "self.env = gym.make(" not in source
     assert "x=self.vehicle_contract.lidar_dist_m" in source
@@ -487,6 +576,10 @@ def test_spielberg_manifest_explicitly_passes_the_resolved_vehicle_contract():
     assert manifest["vehicle_lf"] == 0.125
     assert manifest["vehicle_lr"] == 0.125
     assert manifest["laser_x_offset"] == 0.12
+    assert manifest["vehicle_contract_path"] == (
+        "package://vda_rhp_planner/config/vehicle.yaml"
+    )
+    assert manifest["vehicle_contract_sha256"] == vehicle_contract_sha256()
 
     bridge = next(
         item for item in manifest["processes"] if item["name"] == "bridge"
@@ -504,4 +597,10 @@ def test_spielberg_manifest_explicitly_passes_the_resolved_vehicle_contract():
         "vehicle_lf:=0.125",
         "vehicle_lr:=0.125",
         "laser_x_offset:=0.12",
+        "vehicle_contract_path:={}".format(
+            manifest["vehicle_contract_path"]
+        ),
+        "vehicle_contract_sha256:={}".format(
+            manifest["vehicle_contract_sha256"]
+        ),
     }.issubset(explicit_parameters)

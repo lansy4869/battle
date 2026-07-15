@@ -12,7 +12,10 @@ from pathlib import Path
 import tempfile
 from typing import Optional
 
-from vda_rhp_core.vehicle_contract import VehicleContract, make_vehicle_contract
+from vda_rhp_core.vehicle_contract import (
+    VehicleContract,
+    validate_vehicle_contract,
+)
 
 from .bag_reader import (
     BagEvidence,
@@ -38,53 +41,13 @@ _CASE_METRIC_NAMES = {
 }
 
 
-def _canonical_vehicle_contract():
-    return make_vehicle_contract(
-        length_m=0.50,
-        width_m=0.29,
-        wheelbase_m=0.25,
-        lf_m=0.125,
-        lr_m=0.125,
-        lidar_dist_m=0.12,
-    )
+def _validated_vehicle_contract(observed):
+    """Revalidate every field without defining a second numeric authority."""
 
-
-def _vehicle_contract_matches(observed, expected):
-    if not isinstance(observed, VehicleContract):
-        return False
-    for field in fields(VehicleContract):
-        try:
-            observed_value = getattr(observed, field.name)
-            expected_value = getattr(expected, field.name)
-            if isinstance(observed_value, bool) or not isinstance(
-                observed_value, (int, float)
-            ):
-                return False
-            observed_number = float(observed_value)
-            expected_number = float(expected_value)
-        except (AttributeError, TypeError, ValueError, OverflowError):
-            return False
-        if (
-            not math.isfinite(observed_number)
-            or not math.isclose(
-                observed_number,
-                expected_number,
-                rel_tol=0.0,
-                abs_tol=1.0e-12,
-            )
-        ):
-            return False
     try:
-        if not math.isclose(
-            float(observed.lf_m) + float(observed.lr_m),
-            float(observed.wheelbase_m),
-            rel_tol=0.0,
-            abs_tol=1.0e-12,
-        ):
-            return False
+        return validate_vehicle_contract(observed)
     except (AttributeError, TypeError, ValueError, OverflowError):
-        return False
-    return True
+        return None
 
 
 def _finite_number(value, label, allow_none=False):
@@ -735,15 +698,14 @@ def _audit_clearance_geometry(metrics, vehicle_contract):
         or metrics.clearance_geometry is not geometry
     ):
         return ["clearance_geometry_mismatch"]
-    if not _vehicle_contract_matches(
-        vehicle_contract, _canonical_vehicle_contract()
-    ):
+    validated_contract = _validated_vehicle_contract(vehicle_contract)
+    if validated_contract is None:
         return []
     try:
         expected_pairs = (
-            (geometry.vehicle_length_m, vehicle_contract.length_m),
-            (geometry.vehicle_width_m, vehicle_contract.width_m),
-            (geometry.laser_x_offset_m, vehicle_contract.lidar_dist_m),
+            (geometry.vehicle_length_m, validated_contract.length_m),
+            (geometry.vehicle_width_m, validated_contract.width_m),
+            (geometry.laser_x_offset_m, validated_contract.lidar_dist_m),
         )
         for observed, expected in expected_pairs:
             if (
@@ -868,9 +830,7 @@ def evaluate_case(evidence, gates):
             _append_once(failures, failure)
     if evidence.vehicle_contract is None:
         _append_once(failures, "missing_vehicle_contract")
-    elif not _vehicle_contract_matches(
-        evidence.vehicle_contract, _canonical_vehicle_contract()
-    ):
+    elif _validated_vehicle_contract(evidence.vehicle_contract) is None:
         _append_once(failures, "vehicle_contract_mismatch")
     for failure in _audit_clearance_geometry(
         evidence.metrics, evidence.vehicle_contract

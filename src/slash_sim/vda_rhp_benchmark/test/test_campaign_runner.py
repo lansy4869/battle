@@ -155,7 +155,10 @@ def test_campaign_retains_launch_collision_and_dnf_failure_rows(tmp_path):
     outcomes = {
         1: RuntimeError("spawn refused"),
         2: CaseResult(
-            "collision", "collision_observed", Path("/tmp/collision")
+            "collision",
+            "collision_observed",
+            Path("/tmp/collision"),
+            evidence_failure="partial bag evidence rejected",
         ),
         3: CaseResult(
             "dnf", "required_process_exited", Path("/tmp/dnf")
@@ -181,6 +184,34 @@ def test_campaign_retains_launch_collision_and_dnf_failure_rows(tmp_path):
         (3, "dnf"),
     ]
     assert "spawn refused" in rows[0].reason
+    assert rows[1].reason == "collision_observed"
+    assert rows[1].evidence_failure == "partial bag evidence rejected"
+
+
+def test_campaign_classifies_typed_finalization_error_as_evidence_dnf(tmp_path):
+    from vda_rhp_benchmark.offline_evaluator import EvidenceFinalizationError
+
+    error = EvidenceFinalizationError("bag closure could not be proven")
+    campaign = CampaignRunner(
+        base_manifest(),
+        lambda manifest: FakeRunner(
+            error=error,
+            case_directory=Path("/tmp") / manifest.case_id,
+        ),
+        tmp_path / "state",
+        variant_resolver,
+    )
+    campaign.register_matrix(("spielberg",), ("zero_command",), (1,))
+
+    rows = campaign.run_all()
+
+    assert len(rows) == 1
+    assert rows[0].status == "dnf"
+    assert rows[0].reason == (
+        "evidence_failure: bag closure could not be proven"
+    )
+    assert rows[0].evidence_failure == "bag closure could not be proven"
+    assert rows[0].result_path == Path("/tmp/spielberg_zero_command_seed_001")
 
 
 def test_campaign_rows_and_registrations_are_append_only(tmp_path):

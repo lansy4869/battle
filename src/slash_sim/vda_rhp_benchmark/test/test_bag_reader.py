@@ -225,6 +225,35 @@ def test_read_bag_rejects_missing_required_topic(tmp_path):
         read_bag(bag_path, TOPICS)
 
 
+def test_read_bag_rejects_topics_beyond_the_required_contract(
+    tmp_path, monkeypatch
+):
+    install_fake_ros_deserializer(monkeypatch)
+    topics = [
+        ("/scan", TOPICS["/scan"], "cdr"),
+        ("/odom", TOPICS["/odom"], "cdr"),
+        ("/extra", "std_msgs/msg/String", "cdr"),
+    ]
+    bag_path = make_bag(
+        tmp_path / "bag",
+        topics=topics,
+        files_and_messages=[
+            (
+                "bag_0.db3",
+                [
+                    ("/scan", 100, b"scan"),
+                    ("/odom", 200, b"odom"),
+                    ("/extra", 300, b"extra"),
+                ],
+                False,
+            )
+        ],
+    )
+
+    with pytest.raises(BagValidationError, match="required_topics.*extra"):
+        read_bag(bag_path, TOPICS)
+
+
 def test_read_bag_rejects_empty_sql_even_when_metadata_claims_messages(tmp_path):
     bag_path = make_bag(tmp_path / "bag")
     connection = sqlite3.connect(str(bag_path / "bag_0.db3"))
@@ -348,6 +377,37 @@ def test_split_databases_are_validated_in_metadata_order(tmp_path, monkeypatch):
         "bag_0.db3",
     ]
     assert [call[0] for call in calls] == [b"first", b"second"]
+
+
+@pytest.mark.parametrize("mutation", ("topic_identity", "qos"))
+def test_split_databases_reject_conflicting_topic_id_identity(
+    tmp_path, monkeypatch, mutation
+):
+    install_fake_ros_deserializer(monkeypatch)
+    bag_path = make_bag(
+        tmp_path / "bag",
+        files_and_messages=[
+            ("bag_0.db3", [("/scan", 100, b"first")], False),
+            ("bag_1.db3", [("/odom", 200, b"second")], False),
+        ],
+    )
+    connection = sqlite3.connect(str(bag_path / "bag_1.db3"))
+    try:
+        if mutation == "topic_identity":
+            connection.execute("UPDATE topics SET id = 101 WHERE id = 1")
+            connection.execute("UPDATE topics SET id = 1 WHERE id = 2")
+            connection.execute("UPDATE topics SET id = 2 WHERE id = 101")
+            connection.execute("UPDATE messages SET topic_id = 1 WHERE topic_id = 2")
+        else:
+            connection.execute(
+                "UPDATE topics SET offered_qos_profiles = 'different' WHERE id = 1"
+            )
+        connection.commit()
+    finally:
+        connection.close()
+
+    with pytest.raises(BagValidationError, match="topic id.*conflict"):
+        read_bag(bag_path, TOPICS)
 
 
 def test_required_topics_must_be_an_exact_string_to_type_mapping(tmp_path):

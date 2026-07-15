@@ -273,7 +273,8 @@ def _read_storage_file(root, relative_path):
 
         try:
             topic_rows = connection.execute(
-                "SELECT id, name, type, serialization_format FROM topics ORDER BY id"
+                "SELECT id, name, type, serialization_format, "
+                "offered_qos_profiles FROM topics ORDER BY id"
             ).fetchall()
             message_rows = connection.execute(
                 "SELECT m.id, m.topic_id, m.timestamp, m.data, t.name, t.type "
@@ -296,8 +297,15 @@ def _read_storage_file(root, relative_path):
         _fail("SQLite messages contain an unknown topic id in {}".format(relative_path))
 
     topics = {}
+    topic_identities = {}
     topic_ids = set()
-    for topic_id, name, type_name, serialization_format in topic_rows:
+    for (
+        topic_id,
+        name,
+        type_name,
+        serialization_format,
+        offered_qos_profiles,
+    ) in topic_rows:
         if (
             isinstance(topic_id, bool)
             or not isinstance(topic_id, int)
@@ -312,7 +320,15 @@ def _read_storage_file(root, relative_path):
             _fail("SQLite topic {} has an invalid type".format(name))
         if serialization_format != "cdr":
             _fail("SQLite serialization format for {} must be cdr".format(name))
+        if not isinstance(offered_qos_profiles, str):
+            _fail("SQLite offered QoS profiles for {} must be text".format(name))
         topics[name] = (type_name, serialization_format)
+        topic_identities[topic_id] = (
+            name,
+            type_name,
+            serialization_format,
+            offered_qos_profiles,
+        )
 
     records = []
     for _, topic_id, timestamp_ns, payload, name, type_name in message_rows:
@@ -323,7 +339,7 @@ def _read_storage_file(root, relative_path):
         if not isinstance(payload, bytes) or not payload:
             _fail("SQLite message data must be a non-empty BLOB")
         records.append((name, type_name, timestamp_ns, payload))
-    return topics, tuple(records)
+    return topics, topic_identities, tuple(records)
 
 
 def validate_cdr_messages(messages):
@@ -392,19 +408,39 @@ def read_bag(path, required_topics):
                     name, expected_type, actual_type
                 )
             )
+    unexpected_topics = sorted(
+        set(metadata_topics) - {name for name, _ in required_contract}
+    )
+    if unexpected_topics:
+        _fail(
+            "required_topics contract excludes metadata topics {}".format(
+                unexpected_topics
+            )
+        )
 
     aggregate_topics = {}
+    aggregate_topic_ids = {}
     sql_counts = Counter()
     timestamp_bounds = {}
     selected_messages = []
     required_names = {name for name, _ in required_contract}
     for relative_path in metadata["storage_files"]:
-        storage_topics, records = _read_storage_file(root, relative_path)
+        storage_topics, storage_topic_ids, records = _read_storage_file(
+            root, relative_path
+        )
         for name, schema in storage_topics.items():
             prior = aggregate_topics.get(name)
             if prior is not None and prior != schema:
                 _fail("conflicting SQLite schemas for topic {}".format(name))
             aggregate_topics[name] = schema
+        for topic_id, identity in storage_topic_ids.items():
+            prior = aggregate_topic_ids.get(topic_id)
+            if prior is not None and prior != identity:
+                _fail(
+                    "SQLite topic id {} identity conflict across split "
+                    "storage files".format(topic_id)
+                )
+            aggregate_topic_ids[topic_id] = identity
         for name, type_name, timestamp_ns, payload in records:
             sql_counts[name] += 1
             bounds = timestamp_bounds.get(name)

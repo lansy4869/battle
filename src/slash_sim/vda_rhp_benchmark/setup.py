@@ -26,7 +26,7 @@ setup(
         ),
         ("share/" + package_name, ["package.xml"]),
     ] + config_data_files(),
-    install_requires=["setuptools", "PyYAML", "numpy", "scipy"],
+    install_requires=["setuptools", "PyYAML", "numpy", "Pillow", "scipy"],
     zip_safe=True,
     maintainer="jetson",
     maintainer_email="jetson@todo.todo",

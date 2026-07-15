@@ -35,8 +35,8 @@ from f1tenth_gym_ros_bridge.simulation_state import (
     RelativeOdomOrigin,
     create_f110_environment,
     full_scan_view,
-    make_vehicle_contract,
     racing_scan_view,
+    resolve_bridge_vehicle_contract,
     scan_contract_from_environment,
 )
 
@@ -80,6 +80,8 @@ class F1TenthGymBridge(Node):
         self.declare_parameter("vehicle_lf", 0.125)
         self.declare_parameter("vehicle_lr", 0.125)
         self.declare_parameter("laser_x_offset", 0.12)
+        self.declare_parameter("vehicle_contract_path", "")
+        self.declare_parameter("vehicle_contract_sha256", "")
         self.declare_parameter("auto_reset_on_collision", False)
         self.declare_parameter("map_publish_period", 1.0)
         self.declare_parameter(
@@ -97,13 +99,26 @@ class F1TenthGymBridge(Node):
         self.map_frame = str(self.get_parameter("map_frame").value)
         self.base_frame = str(self.get_parameter("base_frame").value)
         self.laser_frame = str(self.get_parameter("laser_frame").value)
-        self.vehicle_contract = make_vehicle_contract(
-            length_m=float(self.get_parameter("vehicle_length").value),
-            width_m=float(self.get_parameter("vehicle_width").value),
-            wheelbase_m=float(self.get_parameter("vehicle_wheelbase").value),
-            lf_m=float(self.get_parameter("vehicle_lf").value),
-            lr_m=float(self.get_parameter("vehicle_lr").value),
-            lidar_dist_m=float(self.get_parameter("laser_x_offset").value),
+        self.vehicle_contract = resolve_bridge_vehicle_contract(
+            benchmark_mode=self.benchmark_mode,
+            vehicle_contract_path=str(
+                self.get_parameter("vehicle_contract_path").value
+            ),
+            vehicle_contract_sha256=str(
+                self.get_parameter("vehicle_contract_sha256").value
+            ),
+            legacy_geometry={
+                "length_m": float(self.get_parameter("vehicle_length").value),
+                "width_m": float(self.get_parameter("vehicle_width").value),
+                "wheelbase_m": float(
+                    self.get_parameter("vehicle_wheelbase").value
+                ),
+                "lf_m": float(self.get_parameter("vehicle_lf").value),
+                "lr_m": float(self.get_parameter("vehicle_lr").value),
+                "laser_x_offset_m": float(
+                    self.get_parameter("laser_x_offset").value
+                ),
+            },
         )
         self.auto_reset_on_collision = bool(self.get_parameter("auto_reset_on_collision").value)
         self.command_timeout_s = float(self.get_parameter("command_timeout_s").value)
