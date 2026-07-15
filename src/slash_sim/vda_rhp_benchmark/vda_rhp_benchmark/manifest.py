@@ -408,9 +408,28 @@ def validate_process_payload(argv: Sequence[str]) -> None:
     if len(argv) < 3:
         raise ValueError("unapproved process payload")
     if tuple(argv[1:3]) == ("bag", "record"):
-        if len(argv) < 6 or argv[3] != "-o" or not argv[4]:
-            raise ValueError("ros2 bag record payload requires an output and topics")
-        for topic in argv[5:]:
+        tail = tuple(argv[3:])
+        index = 0
+        if tail and tail[0] == "--qos-profile-overrides-path":
+            if len(tail) < 3:
+                raise ValueError("ros2 bag record qos path is incomplete")
+            qos_path = tail[1]
+            if not isinstance(qos_path, str) or not qos_path.startswith("/"):
+                raise ValueError("ros2 bag record qos path must be absolute")
+            index = 2
+        if index >= len(tail) or tail[index] != "-o":
+            raise ValueError("ros2 bag record payload requires an output")
+        if index + 1 >= len(tail):
+            raise ValueError("ros2 bag record output is missing")
+        output = tail[index + 1]
+        if not isinstance(output, str) or not output.startswith("/"):
+            raise ValueError("ros2 bag record output must be absolute")
+        topics = tail[index + 2:]
+        if not topics:
+            raise ValueError("ros2 bag record payload requires topics")
+        if len(set(topics)) != len(topics):
+            raise ValueError("ros2 bag record topics must not contain duplicates")
+        for topic in topics:
             try:
                 _topic(topic, "ros2 bag record topic")
             except ValueError:

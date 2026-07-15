@@ -27,6 +27,7 @@ from .manifest import (
     HostRunOptions,
     PLANNER_DRIVE_TOPIC,
     ProcessSpec,
+    RESOLVED_VEHICLE_CONTRACT,
     contains_credential_url,
     ros_parameters,
     sanitize_credential_urls,
@@ -34,6 +35,7 @@ from .manifest import (
     split_and_validate_ros_arguments,
     validate_process_payload,
 )
+from .runtime_config import load_method_topic_profile, resolve_config_path
 
 
 ARTIFACT_NAMES = frozenset(
@@ -733,46 +735,130 @@ def collect_cpu_governor(cpu_root: Path = Path("/sys/devices/system/cpu")) -> st
     return ",".join(values) if values else "UNAVAILABLE"
 
 
-def collect_track_assets(extra: Mapping[str, Any]) -> Tuple[Dict[str, Any], str]:
-    """Hash the map metadata, referenced image, and committed centerline."""
-    map_base = extra.get("map_base")
-    centerline_value = extra.get("centerline_csv")
-    if not isinstance(map_base, str) or not map_base:
-        raise ValueError("map image/YAML track asset base is unavailable")
-    if not isinstance(centerline_value, str) or not centerline_value:
-        raise ValueError("centerline track asset is unavailable")
-    map_yaml = Path(map_base + ".yaml").resolve()
-    if not map_yaml.is_file():
-        raise ValueError("map image/YAML track asset is unavailable: {}".format(map_yaml))
+@dataclass(frozen=True)
+class BoundAsset:
+    """One canonical regular-file path and its construction-time digest."""
+
+    path: Path
+    sha256: str
+
+
+@dataclass(frozen=True)
+class BoundTrackAssets:
+    """Single-source asset paths and digests shared by runtime evidence."""
+
+    map_yaml: BoundAsset
+    map_image: BoundAsset
+    centerline_csv: BoundAsset
+    track_sha256: str
+
+    def provenance_records(self) -> Dict[str, Dict[str, str]]:
+        records = {}
+        for name in ("map_yaml", "map_image", "centerline_csv"):
+            asset = getattr(self, name)
+            records[name] = {
+                "path": str(asset.path),
+                "sha256": asset.sha256,
+            }
+        return records
+
+
+def _absolute_track_path(extra: Mapping[str, Any], name: str) -> Path:
+    value = extra.get(name)
+    if not isinstance(value, str) or not value:
+        raise ValueError("{} track asset path is unavailable".format(name))
+    path = Path(value).expanduser()
+    if not path.is_absolute():
+        raise ValueError("{} track asset path must be absolute".format(name))
+    return path.resolve()
+
+
+def _read_regular_track_asset(path: Path, name: str) -> bytes:
+    if not path.is_file():
+        raise ValueError(
+            "{} track asset must be an existing regular file: {}".format(
+                name, path
+            )
+        )
     try:
-        metadata = yaml.safe_load(map_yaml.read_text(encoding="utf-8"))
-    except (OSError, yaml.YAMLError) as error:
+        return path.read_bytes()
+    except OSError as error:
+        raise ValueError("{} track asset cannot be read: {}".format(name, error))
+
+
+def _load_map_metadata(path: Path) -> Tuple[Mapping[str, Any], bytes]:
+    contents = _read_regular_track_asset(path, "map_yaml")
+    try:
+        metadata = yaml.safe_load(contents.decode("utf-8"))
+    except (UnicodeDecodeError, yaml.YAMLError) as error:
         raise ValueError("map YAML track asset is invalid: {}".format(error))
-    image_value = metadata.get("image") if isinstance(metadata, Mapping) else None
-    if not isinstance(image_value, str) or not image_value:
-        raise ValueError("map image track asset reference is unavailable")
-    map_image = Path(image_value)
-    if not map_image.is_absolute():
-        map_image = map_yaml.parent / map_image
-    map_image = map_image.resolve()
-    centerline = Path(centerline_value).resolve()
-    for label, path in (("map image", map_image), ("centerline", centerline)):
-        if not path.is_file():
-            raise ValueError("{} track asset is unavailable: {}".format(label, path))
-    assets = {}
-    for label, path in (
-        ("map_yaml", map_yaml),
-        ("map_image", map_image),
-        ("centerline_csv", centerline),
-    ):
-        assets[label] = {"path": str(path), "sha256": _sha256_file(path)}
+    image = metadata.get("image") if isinstance(metadata, Mapping) else None
+    if not isinstance(image, str) or not image.strip():
+        raise ValueError("map YAML image must be a non-empty string")
+    return metadata, contents
+
+
+def bind_track_assets(extra: Mapping[str, Any]) -> BoundTrackAssets:
+    """Resolve, validate, and hash one explicit production track contract."""
+    if not isinstance(extra, Mapping):
+        raise TypeError("track asset contract must be a mapping")
+    map_base = _absolute_track_path(extra, "map_base")
+    map_yaml = _absolute_track_path(extra, "map_yaml")
+    explicit_map_image = _absolute_track_path(extra, "map_image")
+    centerline = _absolute_track_path(extra, "centerline_csv")
+    expected_map_yaml = Path(str(map_base) + ".yaml").resolve()
+    if map_yaml != expected_map_yaml:
+        raise ValueError("map_yaml track asset must match map_base")
+
+    metadata, map_yaml_bytes = _load_map_metadata(map_yaml)
+    image_reference = Path(str(metadata["image"])).expanduser()
+    if not image_reference.is_absolute():
+        image_reference = map_yaml.parent / image_reference
+    yaml_map_image = image_reference.resolve()
+    if explicit_map_image != yaml_map_image:
+        raise ValueError("map_image must exactly match the map YAML image")
+
+    map_image_bytes = _read_regular_track_asset(explicit_map_image, "map_image")
+    centerline_bytes = _read_regular_track_asset(centerline, "centerline_csv")
+    records = {
+        "map_yaml": BoundAsset(
+            map_yaml, hashlib.sha256(map_yaml_bytes).hexdigest()
+        ),
+        "map_image": BoundAsset(
+            explicit_map_image, hashlib.sha256(map_image_bytes).hexdigest()
+        ),
+        "centerline_csv": BoundAsset(
+            centerline, hashlib.sha256(centerline_bytes).hexdigest()
+        ),
+    }
     content_hashes = {
-        label: record["sha256"] for label, record in assets.items()
+        name: record.sha256 for name, record in records.items()
     }
     canonical = json.dumps(
         content_hashes, sort_keys=True, separators=(",", ":")
     ).encode("utf-8")
-    return assets, hashlib.sha256(canonical).hexdigest()
+    return BoundTrackAssets(
+        map_yaml=records["map_yaml"],
+        map_image=records["map_image"],
+        centerline_csv=records["centerline_csv"],
+        track_sha256=hashlib.sha256(canonical).hexdigest(),
+    )
+
+
+def verify_bound_track_assets(bound: BoundTrackAssets) -> None:
+    """Recheck frozen file hashes without reparsing or replacing the record."""
+    if not isinstance(bound, BoundTrackAssets):
+        raise TypeError("bound track assets have an invalid type")
+    for name in ("map_yaml", "map_image", "centerline_csv"):
+        asset = getattr(bound, name)
+        if not asset.path.is_file() or _sha256_file(asset.path) != asset.sha256:
+            raise ValueError("track asset {} changed after binding".format(name))
+
+
+def collect_track_assets(source: Any) -> Tuple[Dict[str, Any], str]:
+    """Serialize one bound track record, binding an explicit mapping if needed."""
+    bound = source if isinstance(source, BoundTrackAssets) else bind_track_assets(source)
+    return bound.provenance_records(), bound.track_sha256
 
 
 def validate_provenance_hints(
@@ -854,6 +940,10 @@ class CaseRunner:
         relay_guard_baseline: Optional[
             Callable[[], Optional[RelayGuardEvidence]]
         ] = None,
+        config_path_resolver: Callable[[str], Path] = resolve_config_path,
+        method_topic_profile: Optional[Mapping[str, str]] = None,
+        bound_track_assets: Optional[BoundTrackAssets] = None,
+        expected_runtime_config_sha256: Optional[Mapping[str, str]] = None,
     ) -> None:
         if not isinstance(sample_period_s, (int, float)) or isinstance(
             sample_period_s, bool
@@ -897,6 +987,63 @@ class CaseRunner:
         self._environment_evidence: Dict[str, Dict[str, str]] = {}
         self._stdout_stream: Optional[Any] = None
         self._stderr_stream: Optional[Any] = None
+
+        if not callable(config_path_resolver):
+            raise TypeError("config_path_resolver must be callable")
+        self._runtime_config_paths = {}
+        self._runtime_config_sha256 = {}
+        for name in ("rosbag_qos.yaml", "bag_topics.yaml"):
+            path = Path(config_path_resolver(name)).expanduser()
+            if not path.is_absolute():
+                raise ValueError(
+                    "benchmark runtime config path must be absolute: {}".format(path)
+                )
+            path = path.resolve()
+            if not path.is_file():
+                raise FileNotFoundError(
+                    "benchmark runtime config is unavailable: {}".format(path)
+                )
+            self._runtime_config_paths[name] = path
+            self._runtime_config_sha256[name] = _sha256_file(path)
+        if expected_runtime_config_sha256 is not None:
+            if not isinstance(expected_runtime_config_sha256, Mapping):
+                raise TypeError(
+                    "expected_runtime_config_sha256 must be a mapping"
+                )
+            if set(expected_runtime_config_sha256) != set(
+                self._runtime_config_sha256
+            ):
+                raise ValueError(
+                    "expected runtime config digests must cover every config"
+                )
+            for name, digest in expected_runtime_config_sha256.items():
+                if digest != self._runtime_config_sha256[name]:
+                    raise ValueError(
+                        "runtime config {} changed after binding".format(name)
+                    )
+        if method_topic_profile is None:
+            method_topic_profile = load_method_topic_profile(
+                manifest.method,
+                config_path=self._runtime_config_paths["bag_topics.yaml"],
+                expected_sha256=self._runtime_config_sha256["bag_topics.yaml"],
+            )
+        if not isinstance(method_topic_profile, Mapping) or not method_topic_profile:
+            raise ValueError("method_topic_profile must be a non-empty mapping")
+        self._method_topic_profile = dict(method_topic_profile)
+        for topic, type_name in self._method_topic_profile.items():
+            if (
+                not isinstance(topic, str)
+                or not topic.startswith("/")
+                or topic == "/"
+                or not isinstance(type_name, str)
+                or "/msg/" not in type_name
+            ):
+                raise ValueError("method_topic_profile contains an invalid contract")
+        if bound_track_assets is not None and not isinstance(
+            bound_track_assets, BoundTrackAssets
+        ):
+            raise TypeError("bound_track_assets must be a BoundTrackAssets record")
+        self._bound_track_assets = bound_track_assets
 
         case_target = result_directory(self.results_root, manifest)
         events_path = case_target / "events.jsonl"
@@ -966,6 +1113,8 @@ class CaseRunner:
                         "ros2",
                         "bag",
                         "record",
+                        "--qos-profile-overrides-path",
+                        str(self._runtime_config_paths["rosbag_qos.yaml"]),
                         "-o",
                         str(bag_target),
                     ]
@@ -986,6 +1135,25 @@ class CaseRunner:
         if len(set(names)) != len(names):
             raise ValueError("duplicate configured process name")
 
+    def _verify_runtime_configs(self) -> None:
+        for name, path in self._runtime_config_paths.items():
+            if (
+                not path.is_file()
+                or _sha256_file(path) != self._runtime_config_sha256[name]
+            ):
+                raise ValueError(
+                    "runtime config {} changed after binding".format(name)
+                )
+
+    def _runtime_config_records(self) -> Dict[str, Dict[str, str]]:
+        return {
+            name: {
+                "path": str(self._runtime_config_paths[name]),
+                "sha256": self._runtime_config_sha256[name],
+            }
+            for name in sorted(self._runtime_config_paths)
+        }
+
     def _all_configured_specs(self) -> Tuple[ProcessSpec, ...]:
         configured = list(self._base_process_specs)
         if self._monitor_spec is not None:
@@ -1000,6 +1168,9 @@ class CaseRunner:
         """Create an exclusive result target and freeze provenance before launch."""
         if self._prepared:
             raise RuntimeError("case target has already been prepared")
+        self._verify_runtime_configs()
+        if self._bound_track_assets is not None:
+            verify_bound_track_assets(self._bound_track_assets)
         target = result_directory(self.results_root, self.manifest)
         if target.exists():
             raise FileExistsError(str(target))
@@ -1020,6 +1191,12 @@ class CaseRunner:
         }
         commands = {spec.name: list(spec.argv) for spec in specs}
         provenance = dict(self._provenance_collector())
+        if self._bound_track_assets is not None:
+            track_assets, track_sha256 = collect_track_assets(
+                self._bound_track_assets
+            )
+            provenance["track_assets"] = track_assets
+            provenance["track_sha256"] = track_sha256
         _validate_provenance(provenance)
 
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -1052,6 +1229,22 @@ class CaseRunner:
                     },
                     "child_environments": self._environment_evidence,
                     "provenance": provenance,
+                    "evidence_config": {
+                        "method": self.manifest.method,
+                        "rosbag_qos_path": str(
+                            self._runtime_config_paths["rosbag_qos.yaml"]
+                        ),
+                        "runtime_configs": self._runtime_config_records(),
+                        "required_topics": dict(self._method_topic_profile),
+                        **(
+                            {
+                                "track_assets": provenance["track_assets"],
+                                "track_sha256": provenance["track_sha256"],
+                            }
+                            if self._bound_track_assets is not None
+                            else {}
+                        ),
+                    },
                 },
             )
             self._write_json(target / "graph.json", {})
@@ -1127,6 +1320,10 @@ class CaseRunner:
     def _spawn(self, spec: ProcessSpec) -> _OwnedProcess:
         if not self._prepared:
             raise RuntimeError("provenance must be prepared before spawn")
+        if not self._owned or spec == self._recorder_spec:
+            self._verify_runtime_configs()
+        if not self._owned and self._bound_track_assets is not None:
+            verify_bound_track_assets(self._bound_track_assets)
         environment = dict(self._environments[spec.name])
         if environment.get("ROS_DOMAIN_ID") != str(self.manifest.ros_domain_id):
             raise ValueError("child ROS_DOMAIN_ID does not match the case")
@@ -1685,7 +1882,8 @@ class CaseRunner:
                     ("git", "rev-parse", "HEAD"), gym_repository
                 ) or "UNAVAILABLE"
 
-        track_assets, track_hash = collect_track_assets(self.manifest.extra)
+        track_asset_source = self._bound_track_assets or self.manifest.extra
+        track_assets, track_hash = collect_track_assets(track_asset_source)
         provenance = {
             "repository_commit": commit or "UNAVAILABLE",
             "dirty_diff_sha256": dirty_hash,
@@ -1709,7 +1907,6 @@ def build_production_runner(
     **case_runner_options: Any
 ) -> CaseRunner:
     """Wire the runner to monitor evidence instead of permissive predicates."""
-    _validate_production_manifest(manifest)
     protected = {
         "readiness_predicate",
         "graph_predicate",
@@ -1717,14 +1914,67 @@ def build_production_runner(
         "relay_guard_baseline",
         "collision_predicate",
         "startup_probe",
+        "recorder_spec",
+        "monitor_spec",
+        "method_topic_profile",
+        "config_path_resolver",
+        "bound_track_assets",
+        "expected_runtime_config_sha256",
     }
     attempted = protected.intersection(case_runner_options)
     if attempted:
+        if "recorder_spec" in attempted:
+            raise ValueError("production recorder_spec cannot be overridden")
+        if "monitor_spec" in attempted:
+            raise ValueError("production monitor_spec cannot be overridden")
+        if "config_path_resolver" in attempted:
+            raise ValueError(
+                "production config_path_resolver cannot be overridden"
+            )
+        if "bound_track_assets" in attempted:
+            raise ValueError(
+                "production bound_track_assets cannot be overridden"
+            )
+        if "expected_runtime_config_sha256" in attempted:
+            raise ValueError(
+                "production expected_runtime_config_sha256 cannot be overridden"
+            )
         raise ValueError(
             "production runner predicates cannot be overridden: {}".format(
                 sorted(attempted)
             )
         )
+    if not isinstance(manifest, CaseManifest):
+        raise TypeError("production manifest must be a CaseManifest")
+    config_path_resolver = resolve_config_path
+    if not callable(config_path_resolver):
+        raise TypeError("config_path_resolver must be callable")
+    resolved_configs: Dict[str, Path] = {}
+
+    def cached_config_path(name: str) -> Path:
+        if name not in resolved_configs:
+            path = Path(config_path_resolver(name)).expanduser()
+            if not path.is_absolute():
+                raise ValueError(
+                    "benchmark runtime config path must be absolute: {}".format(path)
+                )
+            resolved_configs[name] = path.resolve()
+        return resolved_configs[name]
+
+    expected_runtime_config_sha256 = {
+        name: _sha256_file(cached_config_path(name))
+        for name in ("bag_topics.yaml", "rosbag_qos.yaml")
+    }
+    bag_topics_path = cached_config_path("bag_topics.yaml")
+    method_topic_profile = load_method_topic_profile(
+        manifest.method,
+        config_path=bag_topics_path,
+        expected_sha256=expected_runtime_config_sha256["bag_topics.yaml"],
+    )
+    _validate_production_manifest(manifest, method_topic_profile)
+    manifest = CaseManifest.from_dict(manifest.to_dict())
+    _validate_production_manifest(manifest, method_topic_profile)
+    bound_track_assets = bind_track_assets(manifest.extra)
     resolved_results_root = Path(results_root).expanduser().resolve()
     events_path = result_directory(resolved_results_root, manifest) / "events.jsonl"
     evidence = MonitorEvidence(events_path)
@@ -1738,11 +1988,17 @@ def build_production_runner(
         relay_guard_baseline=evidence.begin_relay_guard,
         collision_predicate=evidence.collision_observed,
         startup_probe=ProductionStartupProbe(evidence),
+        config_path_resolver=cached_config_path,
+        method_topic_profile=method_topic_profile,
+        bound_track_assets=bound_track_assets,
+        expected_runtime_config_sha256=expected_runtime_config_sha256,
         **case_runner_options
     )
 
 
-def _validate_production_manifest(manifest: CaseManifest) -> None:
+def _validate_production_manifest(
+    manifest: CaseManifest, method_topic_profile: Mapping[str, str]
+) -> None:
     if (
         manifest.planner_drive_topic != PLANNER_DRIVE_TOPIC
         or manifest.bridge_drive_topic != BRIDGE_DRIVE_TOPIC
@@ -1752,6 +2008,16 @@ def _validate_production_manifest(manifest: CaseManifest) -> None:
                 PLANNER_DRIVE_TOPIC, BRIDGE_DRIVE_TOPIC
             )
         )
+    runner_owned = [
+        spec
+        for spec in manifest.processes
+        if spec.role in {"evaluator", "infrastructure"}
+    ]
+    if runner_owned:
+        raise ValueError(
+            "production manifest cannot configure runner-owned evaluator or "
+            "infrastructure processes"
+        )
     simulators = [spec for spec in manifest.processes if spec.role == "simulator"]
     controllers = [spec for spec in manifest.processes if spec.role == "controller"]
     if len(simulators) != 1 or len(controllers) != 1:
@@ -1760,6 +2026,8 @@ def _validate_production_manifest(manifest: CaseManifest) -> None:
         )
     required_extra = {
         "map_base",
+        "map_yaml",
+        "map_image",
         "centerline_csv",
         "benchmark_mode",
         "ground_truth_odom_topic",
@@ -1767,7 +2035,7 @@ def _validate_production_manifest(manifest: CaseManifest) -> None:
         "publish_path",
         "publish_markers",
         "publish_map",
-    }
+    } | set(RESOLVED_VEHICLE_CONTRACT)
     missing_extra = required_extra - set(manifest.extra)
     if missing_extra:
         raise ValueError(
@@ -1786,11 +2054,33 @@ def _validate_production_manifest(manifest: CaseManifest) -> None:
             raise ValueError(
                 "production manifest parameter {} must be {}".format(name, expected)
             )
-    for name in ("map_base", "centerline_csv"):
+    for name in ("map_base", "map_yaml", "map_image", "centerline_csv"):
         value = manifest.extra[name]
         if not isinstance(value, str) or not value.startswith("/"):
             raise ValueError(
                 "production manifest parameter {} must be an absolute path".format(name)
+            )
+    expected_map_yaml = Path(str(manifest.extra["map_base"]) + ".yaml").resolve()
+    actual_map_yaml = Path(str(manifest.extra["map_yaml"])).resolve()
+    if actual_map_yaml != expected_map_yaml:
+        raise ValueError("production map_yaml must match map_base")
+    expected_topics = tuple(method_topic_profile)
+    if manifest.topics != expected_topics:
+        raise ValueError(
+            "production topics must exactly match the ordered method topic profile"
+        )
+    for name, expected in RESOLVED_VEHICLE_CONTRACT.items():
+        value = manifest.extra[name]
+        if (
+            not isinstance(value, (int, float))
+            or isinstance(value, bool)
+            or not math.isfinite(float(value))
+            or not math.isclose(
+                float(value), float(expected), rel_tol=0.0, abs_tol=1.0e-12
+            )
+        ):
+            raise ValueError(
+                "production vehicle geometry {} must equal {}".format(name, expected)
             )
     ground_truth_topic = manifest.extra["ground_truth_odom_topic"]
     if (
@@ -1800,6 +2090,13 @@ def _validate_production_manifest(manifest: CaseManifest) -> None:
     ):
         raise ValueError(
             "production manifest parameter ground_truth_odom_topic is invalid"
+        )
+    profile_ground_truth_topics = tuple(
+        topic for topic in method_topic_profile if "ground_truth" in topic.lower()
+    )
+    if profile_ground_truth_topics != (ground_truth_topic,):
+        raise ValueError(
+            "production ground_truth_odom_topic must match the method topic profile"
         )
     command_timeout = manifest.extra["command_timeout_s"]
     if (

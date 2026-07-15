@@ -10,6 +10,7 @@ from vda_rhp_benchmark.manifest import (
     CaseManifest,
     HostRunOptions,
     PROCESS_ROLES,
+    ProcessSpec,
     derive_child_environment,
     normalize_ros_argv,
 )
@@ -662,6 +663,76 @@ def test_non_node_ros_commands_are_not_given_node_parameters():
     assert normalize_ros_argv(recorder) == recorder
 
 
+def recorder_process(argv):
+    return ProcessSpec.from_dict(
+        {
+            "name": "recorder",
+            "role": "infrastructure",
+            "argv": argv,
+            "startup_timeout_s": 1.0,
+            "shutdown_timeout_s": 1.0,
+            "required": True,
+        }
+    )
+
+
+def test_bag_payload_accepts_exact_qos_contract_and_legacy_test_seam():
+    exact = [
+        "ros2",
+        "bag",
+        "record",
+        "--qos-profile-overrides-path",
+        "/tmp/rosbag_qos.yaml",
+        "-o",
+        "/tmp/bag/recording",
+        "/scan",
+        "/odom",
+    ]
+    assert recorder_process(exact).argv == tuple(exact)
+
+    legacy = ["ros2", "bag", "record", "-o", "/tmp/test-bag", "/scan"]
+    assert recorder_process(legacy).argv == tuple(legacy)
+
+
+@pytest.mark.parametrize(
+    "tail",
+    [
+        ["--qos-profile-overrides-path", "relative.yaml", "-o", "/tmp/bag", "/scan"],
+        [
+            "--qos-profile-overrides-path",
+            "/tmp/qos.yaml",
+            "--qos-profile-overrides-path",
+            "/tmp/other.yaml",
+            "-o",
+            "/tmp/bag",
+            "/scan",
+        ],
+        ["--qos-profile-overrides-path", "/tmp/qos.yaml", "-o", "/tmp/bag"],
+        ["--qos-profile-overrides-path", "/tmp/qos.yaml", "-o", "/tmp/bag", "--all"],
+        [
+            "--qos-profile-overrides-path",
+            "/tmp/qos.yaml",
+            "-o",
+            "/tmp/bag",
+            "/scan",
+            "--compression-mode",
+        ],
+        [
+            "--qos-profile-overrides-path",
+            "/tmp/qos.yaml",
+            "-o",
+            "/tmp/bag",
+            "/scan",
+            "/scan",
+        ],
+        ["-o", "relative-bag", "/scan"],
+    ],
+)
+def test_bag_payload_rejects_unsafe_qos_output_options_or_topics(tail):
+    with pytest.raises(ValueError, match="bag|qos|topic|output"):
+        recorder_process(["ros2", "bag", "record", *tail])
+
+
 @pytest.mark.parametrize(
     "change",
     [
@@ -721,6 +792,12 @@ def test_exact_spielberg_shadow_manifest_parses_to_plan_values():
     assert manifest.relay_enabled is False
     assert manifest.extra == {
         "map_base": "/home/jetson/sim_ws/src/f1tenth_gym_ros/maps/Spielberg_map",
+        "map_yaml": (
+            "/home/jetson/sim_ws/src/f1tenth_gym_ros/maps/Spielberg_map.yaml"
+        ),
+        "map_image": (
+            "/home/jetson/sim_ws/src/f1tenth_gym_ros/maps/Spielberg_map.png"
+        ),
         "centerline_csv": (
             "/home/jetson/SpaceRacing_win0711_hw/generated/spielberg/"
             "Spielberg_reftrack.csv"
@@ -740,6 +817,13 @@ def test_exact_spielberg_shadow_manifest_parses_to_plan_values():
     assert all(
         process.argv.count("use_sim_time:=false") == 1
         for process in manifest.processes
+    )
+    assert manifest.topics == (
+        "/scan",
+        "/odom",
+        "/drive_vda_shadow",
+        "/f1tenth_gym/experiment_status",
+        "/vda_benchmark/ground_truth/odom",
     )
 
 

@@ -1,5 +1,6 @@
 import argparse
-from dataclasses import replace
+from dataclasses import FrozenInstanceError, replace
+import hashlib
 import json
 from pathlib import Path
 import signal
@@ -8,6 +9,7 @@ import subprocess
 import pytest
 import yaml
 
+import vda_rhp_benchmark.case_runner as case_runner_module
 from vda_rhp_benchmark.case_runner import (
     ARTIFACT_NAMES,
     CaseResult,
@@ -48,6 +50,7 @@ from vda_rhp_benchmark.manifest import (
 
 
 ROOT = Path(__file__).resolve().parents[4]
+PACKAGE_ROOT = Path(__file__).resolve().parents[1]
 
 VEHICLE_ROS_ARGUMENTS = [
     "-p",
@@ -122,12 +125,38 @@ def valid_manifest(relay_enabled=False, duration_s=0.3):
     )
 
 
-def production_manifest(duration_s=0.3):
+def write_production_track_assets(tmp_path):
+    track = tmp_path / "production_track"
+    track.mkdir(parents=True, exist_ok=True)
+    map_base = track / "Spielberg_map"
+    map_yaml = track / "Spielberg_map.yaml"
+    map_image = track / "Spielberg_map.png"
+    centerline = track / "Spielberg_reftrack.csv"
+    map_yaml.write_text(
+        "image: Spielberg_map.png\n"
+        "resolution: 0.05\n"
+        "origin: [0.0, 0.0, 0.0]\n"
+        "negate: 0\n"
+        "occupied_thresh: 0.65\n"
+        "free_thresh: 0.196\n",
+        encoding="utf-8",
+    )
+    map_image.write_bytes(b"controlled-map-image")
+    centerline.write_text("x,y\n0.0,0.0\n1.0,0.0\n", encoding="utf-8")
+    return {
+        "map_base": str(map_base.resolve()),
+        "map_yaml": str(map_yaml.resolve()),
+        "map_image": str(map_image.resolve()),
+        "centerline_csv": str(centerline.resolve()),
+    }
+
+
+def production_manifest(tmp_path, duration_s=0.3):
+    assets = write_production_track_assets(tmp_path)
     raw = valid_manifest(duration_s=duration_s).to_dict()
     raw.update(
         {
-            "map_base": "/tmp/Spielberg_map",
-            "centerline_csv": "/tmp/Spielberg_reftrack.csv",
+            **assets,
             "benchmark_mode": True,
             "ground_truth_odom_topic": "/vda_benchmark/ground_truth/odom",
             "command_timeout_s": 0.2,
@@ -145,9 +174,9 @@ def production_manifest(duration_s=0.3):
         "-p",
         "benchmark_mode:=true",
         "-p",
-        "map_base:=/tmp/Spielberg_map",
+        "map_base:={}".format(assets["map_base"]),
         "-p",
-        "centerline_csv:=/tmp/Spielberg_reftrack.csv",
+        "centerline_csv:={}".format(assets["centerline_csv"]),
         "-p",
         "drive_topic:=/drive_sim",
         "-p",
@@ -177,11 +206,12 @@ def production_manifest(duration_s=0.3):
         "-p",
         "output_topic:=/drive_vda_shadow",
     ]
+    raw["topics"].append("/vda_benchmark/ground_truth/odom")
     return CaseManifest.from_dict(raw)
 
 
-def production_manifest_with_endpoints(planner_topic, bridge_topic):
-    manifest = production_manifest()
+def production_manifest_with_endpoints(tmp_path, planner_topic, bridge_topic):
+    manifest = production_manifest(tmp_path)
     processes = []
     for process in manifest.processes:
         argv = tuple(
@@ -199,8 +229,10 @@ def production_manifest_with_endpoints(planner_topic, bridge_topic):
     )
 
 
-def production_relay_manifest(duration_s=0.1, startup_timeout_s=1.0):
-    raw = production_manifest(duration_s=duration_s).to_dict()
+def production_relay_manifest(
+    tmp_path, duration_s=0.1, startup_timeout_s=1.0
+):
+    raw = production_manifest(tmp_path, duration_s=duration_s).to_dict()
     raw["relay_enabled"] = True
     raw["processes"].append(
         {
@@ -503,6 +535,164 @@ def test_prepare_creates_exact_layout_once_and_refuses_preexisting_target(tmp_pa
     assert sentinel.read_bytes() == before
 
 
+def test_default_recorder_uses_resolved_qos_case_output_and_exact_topic_order(
+    tmp_path,
+):
+    qos_path = tmp_path / "installed/config/rosbag_qos.yaml"
+    qos_path.parent.mkdir(parents=True)
+    qos_path.write_text("/scan: {}\n", encoding="utf-8")
+    bag_topics_path = PACKAGE_ROOT / "config/bag_topics.yaml"
+
+    def resolve_config(name):
+        return qos_path.resolve() if name == "rosbag_qos.yaml" else bag_topics_path
+
+    manifest = valid_manifest()
+    runner, _, _, _ = make_runner(
+        tmp_path,
+        manifest=manifest,
+        recorder_spec=None,
+        config_path_resolver=resolve_config,
+    )
+    target = result_directory(tmp_path / "results/vda_rhp", manifest)
+
+    assert runner._recorder_spec.argv == (
+        "ros2",
+        "bag",
+        "record",
+        "--qos-profile-overrides-path",
+        str(qos_path.resolve()),
+        "-o",
+        str(target / "bag/recording"),
+        *manifest.topics,
+    )
+    runner.prepare()
+    params = yaml.safe_load((target / "params.yaml").read_text(encoding="utf-8"))
+    assert params["evidence_config"] == {
+        "method": "zero_command",
+        "rosbag_qos_path": str(qos_path.resolve()),
+        "runtime_configs": {
+            "bag_topics.yaml": {
+                "path": str(bag_topics_path.resolve()),
+                "sha256": hashlib.sha256(
+                    bag_topics_path.read_bytes()
+                ).hexdigest(),
+            },
+            "rosbag_qos.yaml": {
+                "path": str(qos_path.resolve()),
+                "sha256": hashlib.sha256(qos_path.read_bytes()).hexdigest(),
+            },
+        },
+        "required_topics": {
+            "/scan": "sensor_msgs/msg/LaserScan",
+            "/odom": "nav_msgs/msg/Odometry",
+            "/drive_vda_shadow": "ackermann_msgs/msg/AckermannDriveStamped",
+            "/f1tenth_gym/experiment_status": (
+                "vda_rhp_msgs/msg/ExperimentStatus"
+            ),
+            "/vda_benchmark/ground_truth/odom": "nav_msgs/msg/Odometry",
+        },
+    }
+    runner.cleanup()
+
+
+@pytest.mark.parametrize("phase", ["before_prepare", "after_prepare"])
+def test_runtime_config_changes_fail_before_the_first_process(tmp_path, phase):
+    config_root = tmp_path / "installed/config"
+    config_root.mkdir(parents=True)
+    for name in ("bag_topics.yaml", "rosbag_qos.yaml"):
+        source = PACKAGE_ROOT / "config" / name
+        (config_root / name).write_bytes(source.read_bytes())
+
+    runner, factory, _, _ = make_runner(
+        tmp_path,
+        config_path_resolver=lambda name: (config_root / name).resolve(),
+    )
+    if phase == "after_prepare":
+        runner.prepare()
+    qos_path = config_root / "rosbag_qos.yaml"
+    qos_path.write_bytes(qos_path.read_bytes() + b"\n/map: {}\n")
+
+    with pytest.raises(ValueError, match="runtime config.*changed"):
+        if phase == "before_prepare":
+            runner.prepare()
+        else:
+            runner._spawn(runner._base_process_specs[0])
+
+    assert factory.calls == []
+    runner.cleanup()
+
+
+def test_runtime_config_change_after_first_spawn_blocks_recorder(tmp_path):
+    config_root = tmp_path / "installed/config"
+    config_root.mkdir(parents=True)
+    for name in ("bag_topics.yaml", "rosbag_qos.yaml"):
+        source = PACKAGE_ROOT / "config" / name
+        (config_root / name).write_bytes(source.read_bytes())
+
+    runner, factory, _, _ = make_runner(
+        tmp_path,
+        config_path_resolver=lambda name: (config_root / name).resolve(),
+    )
+    runner.prepare()
+    runner._spawn(runner._base_process_specs[0])
+    qos_path = config_root / "rosbag_qos.yaml"
+    qos_path.write_bytes(qos_path.read_bytes() + b"\n/map: {}\n")
+
+    with pytest.raises(ValueError, match="runtime config.*changed"):
+        runner._spawn(runner._recorder_spec)
+
+    assert [call["name"] for call in factory.calls] == ["bridge"]
+    runner.cleanup()
+
+
+def test_production_runner_cannot_override_the_qos_recorder(tmp_path):
+    with pytest.raises(ValueError, match="recorder_spec.*cannot be overridden"):
+        build_production_runner(
+            production_manifest(tmp_path),
+            tmp_path / "results",
+            ROOT,
+            recorder_spec=auxiliary_spec("recorder"),
+        )
+
+
+def test_production_runner_cannot_override_the_monitor(tmp_path):
+    with pytest.raises(ValueError, match="monitor_spec.*cannot be overridden"):
+        build_production_runner(
+            production_manifest(tmp_path),
+            tmp_path / "results",
+            ROOT,
+            monitor_spec=auxiliary_spec("monitor", "evaluator"),
+        )
+
+
+def test_production_manifest_cannot_add_a_second_recorder(tmp_path):
+    raw = production_manifest(tmp_path).to_dict()
+    raw["processes"].append(
+        {
+            "name": "extra_recorder",
+            "role": "infrastructure",
+            "argv": [
+                "ros2",
+                "bag",
+                "record",
+                "-o",
+                str((tmp_path / "outside-case-bag").resolve()),
+                "/map",
+            ],
+            "startup_timeout_s": 1.0,
+            "shutdown_timeout_s": 1.0,
+            "required": True,
+        }
+    )
+
+    with pytest.raises(ValueError, match="runner-owned.*infrastructure"):
+        build_production_runner(
+            CaseManifest.from_dict(raw),
+            tmp_path / "results",
+            ROOT,
+        )
+
+
 def test_all_provenance_and_placeholders_exist_before_first_spawn(tmp_path):
     runner_ref = []
 
@@ -689,24 +879,64 @@ def test_track_provenance_hashes_map_yaml_referenced_image_and_centerline(tmp_pa
     map_yaml.write_text("image: Spielberg_map.png\nresolution: 0.05\n", encoding="utf-8")
     map_image.write_bytes(b"png-bytes")
     centerline.write_text("x,y\n0,0\n", encoding="utf-8")
-    assets, combined = collect_track_assets(
-        {"map_base": str(tmp_path / "Spielberg_map"), "centerline_csv": str(centerline)}
-    )
+    manifest_assets = {
+        "map_base": str(tmp_path / "Spielberg_map"),
+        "map_yaml": str(map_yaml),
+        "map_image": str(map_image),
+        "centerline_csv": str(centerline),
+    }
+    assets, combined = collect_track_assets(manifest_assets)
     assert set(assets) == {"map_yaml", "map_image", "centerline_csv"}
     assert all(len(record["sha256"]) == 64 for record in assets.values())
     assert len(combined) == 64
     map_image.write_bytes(b"changed")
-    _, changed = collect_track_assets(
-        {"map_base": str(tmp_path / "Spielberg_map"), "centerline_csv": str(centerline)}
-    )
+    _, changed = collect_track_assets(manifest_assets)
     assert changed != combined
 
 
+def test_bound_track_assets_are_immutable_and_reusable_without_yaml_reload(
+    tmp_path, monkeypatch
+):
+    manifest_assets = write_production_track_assets(tmp_path)
+    bound = case_runner_module.bind_track_assets(manifest_assets)
+
+    assert isinstance(bound, case_runner_module.BoundTrackAssets)
+    with pytest.raises(FrozenInstanceError):
+        bound.map_image = bound.map_yaml
+    with pytest.raises(FrozenInstanceError):
+        bound.map_image.path = bound.map_yaml.path
+
+    def unexpected_reload(path):
+        raise AssertionError("bound track assets reloaded map YAML")
+
+    monkeypatch.setattr(case_runner_module, "_load_map_metadata", unexpected_reload)
+    records, track_hash = collect_track_assets(bound)
+
+    assert records["map_yaml"]["path"] == manifest_assets["map_yaml"]
+    assert records["map_image"]["path"] == manifest_assets["map_image"]
+    assert records["centerline_csv"]["path"] == manifest_assets["centerline_csv"]
+    assert track_hash == bound.track_sha256
+
+
+def test_track_asset_binding_rejects_explicit_image_that_differs_from_yaml(
+    tmp_path
+):
+    manifest_assets = write_production_track_assets(tmp_path)
+    forged_image = tmp_path / "production_track/forged.png"
+    forged_image.write_bytes(b"different-existing-image")
+    manifest_assets["map_image"] = str(forged_image.resolve())
+
+    with pytest.raises(ValueError, match="map_image.*YAML image"):
+        collect_track_assets(manifest_assets)
+
+
 def test_track_provenance_and_wrapper_hints_fail_closed_on_mismatch(tmp_path):
-    with pytest.raises(ValueError, match="map image"):
+    with pytest.raises(ValueError, match="map_yaml.*regular file"):
         collect_track_assets(
             {
                 "map_base": str(tmp_path / "missing_map"),
+                "map_yaml": str(tmp_path / "missing_map.yaml"),
+                "map_image": str(tmp_path / "missing_map.png"),
                 "centerline_csv": str(tmp_path / "missing.csv"),
             }
         )
@@ -1180,7 +1410,7 @@ def test_default_runner_wires_monitor_pid_to_real_collision_event_predicate(tmp_
             mark_fake_process_killed(fake_factory, pgid, sig)
 
     runner = build_production_runner(
-        manifest=production_manifest(duration_s=10.0),
+        manifest=production_manifest(tmp_path, duration_s=10.0),
         results_root=tmp_path / "results/vda_rhp",
         repository_root=ROOT,
         process_factory=process_factory,
@@ -1188,7 +1418,6 @@ def test_default_runner_wires_monitor_pid_to_real_collision_event_predicate(tmp_
         clock=clock.now,
         sleeper=sleep_and_observe,
         provenance_collector=complete_provenance,
-        recorder_spec=auxiliary_spec("recorder"),
         sample_period_s=0.1,
         parent_environment={},
     )
@@ -1214,6 +1443,412 @@ def test_production_runner_rejects_missing_resolved_safety_parameters(tmp_path):
         )
 
 
+@pytest.mark.parametrize("mutation", ["missing", "extra", "reordered"])
+def test_production_topics_must_match_the_ordered_method_profile(tmp_path, mutation):
+    raw = production_manifest(tmp_path).to_dict()
+    if mutation == "missing":
+        raw["topics"].remove("/vda_benchmark/ground_truth/odom")
+    elif mutation == "extra":
+        raw["topics"].append("/map")
+    else:
+        raw["topics"][0], raw["topics"][1] = raw["topics"][1], raw["topics"][0]
+
+    with pytest.raises(ValueError, match="production.*topic profile"):
+        build_production_runner(
+            CaseManifest.from_dict(raw),
+            tmp_path / "results",
+            ROOT,
+        )
+
+
+def test_production_rejects_an_unknown_method_topic_profile(tmp_path):
+    forged = replace(production_manifest(tmp_path), method="not_registered")
+    with pytest.raises(ValueError, match="method profile"):
+        build_production_runner(forged, tmp_path / "results", ROOT)
+
+
+def test_production_ground_truth_parameter_must_match_method_profile(tmp_path):
+    raw = production_manifest(tmp_path).to_dict()
+    raw["ground_truth_odom_topic"] = "/other/ground_truth"
+    bridge = next(item for item in raw["processes"] if item["role"] == "simulator")
+    bridge["argv"] = [
+        token.replace(
+            "ground_truth_odom_topic:=/vda_benchmark/ground_truth/odom",
+            "ground_truth_odom_topic:=/other/ground_truth",
+        )
+        for token in bridge["argv"]
+    ]
+
+    with pytest.raises(ValueError, match="ground_truth.*method topic profile"):
+        build_production_runner(
+            CaseManifest.from_dict(raw),
+            tmp_path / "results",
+            ROOT,
+        )
+
+
+def test_production_resolves_each_canonical_runtime_config_only_once(
+    tmp_path, monkeypatch
+):
+    calls = {}
+
+    def resolve_once(name):
+        calls[name] = calls.get(name, 0) + 1
+        if calls[name] > 1:
+            raise RuntimeError("runtime config was resolved twice: {}".format(name))
+        return PACKAGE_ROOT / "config" / name
+
+    monkeypatch.setattr(case_runner_module, "resolve_config_path", resolve_once)
+
+    build_production_runner(
+        production_manifest(tmp_path),
+        tmp_path / "results",
+        ROOT,
+    )
+
+    assert calls == {"bag_topics.yaml": 1, "rosbag_qos.yaml": 1}
+
+
+@pytest.mark.parametrize("forged_name", ["bag_topics.yaml", "rosbag_qos.yaml"])
+def test_production_rejects_external_runtime_config_resolver_override(
+    tmp_path, forged_name
+):
+    forged = tmp_path / "forged/config"
+    forged.mkdir(parents=True)
+    (forged / "bag_topics.yaml").write_text(
+        "version: 1\nmethods:\n  zero_command:\n    /map: std_msgs/msg/String\n",
+        encoding="utf-8",
+    )
+    (forged / "rosbag_qos.yaml").write_text(
+        "/map:\n  reliability: best_effort\n",
+        encoding="utf-8",
+    )
+
+    def forged_resolver(name):
+        if name == forged_name:
+            return (forged / name).resolve()
+        return PACKAGE_ROOT / "config" / name
+
+    with pytest.raises(
+        ValueError, match="config_path_resolver.*cannot be overridden"
+    ):
+        build_production_runner(
+            production_manifest(tmp_path),
+            tmp_path / "results",
+            ROOT,
+            config_path_resolver=forged_resolver,
+        )
+
+
+def test_production_rejects_bound_track_assets_override(tmp_path):
+    manifest = production_manifest(tmp_path)
+    forged = case_runner_module.bind_track_assets(manifest.extra)
+
+    with pytest.raises(
+        ValueError, match="bound_track_assets.*cannot be overridden"
+    ):
+        build_production_runner(
+            manifest,
+            tmp_path / "results",
+            ROOT,
+            bound_track_assets=forged,
+        )
+
+
+def test_production_parses_the_method_topic_profile_only_once(tmp_path, monkeypatch):
+    real_loader = case_runner_module.load_method_topic_profile
+    calls = []
+
+    def count_profile_load(*args, **kwargs):
+        calls.append((args, kwargs))
+        return real_loader(*args, **kwargs)
+
+    monkeypatch.setattr(case_runner_module, "load_method_topic_profile", count_profile_load)
+
+    build_production_runner(production_manifest(tmp_path), tmp_path / "results", ROOT)
+
+    assert len(calls) == 1
+
+
+def test_production_binds_profile_bytes_to_the_recorded_config_digest(
+    tmp_path, monkeypatch
+):
+    config_root = tmp_path / "installed/config"
+    config_root.mkdir(parents=True)
+    for name in ("bag_topics.yaml", "rosbag_qos.yaml"):
+        source = PACKAGE_ROOT / "config" / name
+        (config_root / name).write_bytes(source.read_bytes())
+
+    monkeypatch.setattr(
+        case_runner_module,
+        "resolve_config_path",
+        lambda name: (config_root / name).resolve(),
+    )
+    real_loader = case_runner_module.load_method_topic_profile
+
+    def mutate_after_load(*args, **kwargs):
+        profile = real_loader(*args, **kwargs)
+        path = Path(kwargs["config_path"])
+        path.write_bytes(path.read_bytes() + b"\n# changed after parse\n")
+        return profile
+
+    monkeypatch.setattr(
+        case_runner_module, "load_method_topic_profile", mutate_after_load
+    )
+
+    with pytest.raises(ValueError, match="runtime config.*changed"):
+        build_production_runner(
+            production_manifest(tmp_path),
+            tmp_path / "results",
+            ROOT,
+        )
+
+
+@pytest.mark.parametrize(
+    "field",
+    ["map_yaml", "map_image", *sorted(RESOLVED_VEHICLE_CONTRACT)],
+)
+def test_production_manifest_requires_explicit_map_and_geometry_fields(
+    tmp_path, field
+):
+    manifest = production_manifest(tmp_path)
+    incomplete = dict(manifest.extra)
+    del incomplete[field]
+
+    with pytest.raises(ValueError, match="production.*missing.*{}".format(field)):
+        build_production_runner(
+            replace(manifest, extra=incomplete),
+            tmp_path / "results",
+            ROOT,
+        )
+
+
+@pytest.mark.parametrize(
+    "field", ["map_base", "map_yaml", "map_image", "centerline_csv"]
+)
+def test_production_map_asset_paths_must_be_absolute(tmp_path, field):
+    manifest = production_manifest(tmp_path)
+    extra = dict(manifest.extra)
+    extra[field] = "relative/asset"
+
+    with pytest.raises(ValueError, match="{}.*absolute path".format(field)):
+        build_production_runner(
+            replace(manifest, extra=extra),
+            tmp_path / "results",
+            ROOT,
+        )
+
+
+def test_production_map_yaml_must_match_the_explicit_map_base(tmp_path):
+    manifest = production_manifest(tmp_path)
+    extra = dict(manifest.extra)
+    extra["map_yaml"] = "/tmp/another_map.yaml"
+
+    with pytest.raises(ValueError, match="map_yaml.*map_base"):
+        build_production_runner(
+            replace(manifest, extra=extra),
+            tmp_path / "results",
+            ROOT,
+        )
+
+
+def test_production_map_image_must_match_the_yaml_reference(tmp_path):
+    manifest = production_manifest(tmp_path)
+    forged_image = tmp_path / "production_track/forged.png"
+    forged_image.write_bytes(b"different-existing-image")
+    extra = dict(manifest.extra)
+    extra["map_image"] = str(forged_image.resolve())
+
+    with pytest.raises(ValueError, match="map_image.*YAML image"):
+        build_production_runner(
+            replace(manifest, extra=extra),
+            tmp_path / "results",
+            ROOT,
+        )
+
+
+@pytest.mark.parametrize("field", ["map_yaml", "map_image", "centerline_csv"])
+def test_production_track_assets_must_exist_as_regular_files(tmp_path, field):
+    manifest = production_manifest(tmp_path)
+    Path(manifest.extra[field]).unlink()
+
+    with pytest.raises(ValueError, match="{}.*regular file".format(field)):
+        build_production_runner(manifest, tmp_path / "results", ROOT)
+
+
+@pytest.mark.parametrize("field", ["map_yaml", "map_image", "centerline_csv"])
+def test_production_track_asset_directories_are_not_files(tmp_path, field):
+    manifest = production_manifest(tmp_path)
+    path = Path(manifest.extra[field])
+    path.unlink()
+    path.mkdir()
+
+    with pytest.raises(ValueError, match="{}.*regular file".format(field)):
+        build_production_runner(manifest, tmp_path / "results", ROOT)
+
+
+def test_production_rejects_malformed_map_yaml(tmp_path):
+    manifest = production_manifest(tmp_path)
+    Path(manifest.extra["map_yaml"]).write_text("image: [\n", encoding="utf-8")
+
+    with pytest.raises(ValueError, match="map YAML.*invalid"):
+        build_production_runner(manifest, tmp_path / "results", ROOT)
+
+
+@pytest.mark.parametrize(
+    "contents",
+    ["[]\n", "resolution: 0.05\n", "image: ''\n", "image: 7\n"],
+)
+def test_production_map_yaml_requires_a_mapping_with_image_string(
+    tmp_path, contents
+):
+    manifest = production_manifest(tmp_path)
+    Path(manifest.extra["map_yaml"]).write_text(contents, encoding="utf-8")
+
+    with pytest.raises(ValueError, match="map YAML.*image.*string"):
+        build_production_runner(manifest, tmp_path / "results", ROOT)
+
+
+def test_production_rejects_missing_yaml_referenced_image(tmp_path):
+    manifest = production_manifest(tmp_path)
+    missing = tmp_path / "production_track/missing.png"
+    Path(manifest.extra["map_yaml"]).write_text(
+        "image: {}\nresolution: 0.05\n".format(missing.name),
+        encoding="utf-8",
+    )
+    extra = dict(manifest.extra)
+    extra["map_image"] = str(missing.resolve())
+
+    with pytest.raises(ValueError, match="map_image.*regular file"):
+        build_production_runner(
+            replace(manifest, extra=extra),
+            tmp_path / "results",
+            ROOT,
+        )
+
+
+def test_production_binds_track_assets_once_for_provenance_and_params(
+    tmp_path, monkeypatch
+):
+    real_loader = case_runner_module._load_map_metadata
+    loaded = []
+
+    def load_once(path):
+        loaded.append(Path(path))
+        return real_loader(path)
+
+    monkeypatch.setattr(case_runner_module, "_load_map_metadata", load_once)
+    manifest = production_manifest(tmp_path)
+    runner = build_production_runner(
+        manifest,
+        tmp_path / "results",
+        ROOT,
+        provenance_collector=complete_provenance,
+    )
+    runner.prepare()
+
+    assert loaded == [Path(manifest.extra["map_yaml"])]
+    records, track_hash = collect_track_assets(runner._bound_track_assets)
+    params = yaml.safe_load((runner.case_directory / "params.yaml").read_text())
+    assert params["provenance"]["track_assets"] == records
+    assert params["provenance"]["track_sha256"] == track_hash
+    assert params["evidence_config"]["track_assets"] == records
+    assert params["evidence_config"]["track_sha256"] == track_hash
+    assert loaded == [Path(manifest.extra["map_yaml"])]
+    runner.cleanup()
+
+
+def test_production_freezes_a_canonical_manifest_snapshot_before_binding(tmp_path):
+    manifest = production_manifest(tmp_path)
+    mutable_extra = dict(manifest.extra)
+    mutable_manifest = replace(manifest, extra=mutable_extra)
+    original_image = mutable_extra["map_image"]
+    runner = build_production_runner(
+        mutable_manifest,
+        tmp_path / "results",
+        ROOT,
+        provenance_collector=complete_provenance,
+    )
+
+    mutable_extra["map_image"] = "/tmp/forged-after-validation.png"
+    runner.prepare()
+
+    params = yaml.safe_load((runner.case_directory / "params.yaml").read_text())
+    assert runner.manifest.extra["map_image"] == original_image
+    assert params["parameters"]["map_image"] == original_image
+    assert (
+        params["evidence_config"]["track_assets"]["map_image"]["path"]
+        == original_image
+    )
+    runner.cleanup()
+
+
+@pytest.mark.parametrize(
+    "phase,field",
+    [
+        ("before_prepare", "map_yaml"),
+        ("before_prepare", "map_image"),
+        ("after_prepare", "map_yaml"),
+        ("after_prepare", "map_image"),
+    ],
+)
+def test_production_detects_bound_asset_changes_before_first_process(
+    tmp_path, phase, field
+):
+    manifest = production_manifest(tmp_path, duration_s=0.01)
+    factory = FakeProcessFactory()
+    clock = FakeClock()
+    signals = []
+
+    def reap_fixture(pgid, sig):
+        signals.append((pgid, sig))
+        if sig == signal.SIGKILL:
+            mark_fake_process_killed(factory, pgid, sig)
+
+    runner = build_production_runner(
+        manifest,
+        tmp_path / "results",
+        ROOT,
+        process_factory=factory,
+        signal_process_group=reap_fixture,
+        clock=clock.now,
+        sleeper=clock.sleep,
+        provenance_collector=complete_provenance,
+        parent_environment={},
+    )
+    if phase == "after_prepare":
+        runner.prepare()
+    path = Path(manifest.extra[field])
+    path.write_bytes(path.read_bytes() + b"\n# changed after binding\n")
+
+    with pytest.raises(ValueError, match="track asset.*changed"):
+        runner.run()
+
+    assert factory.calls == []
+
+
+def test_first_spawn_rechecks_bound_assets_before_process_factory(tmp_path):
+    manifest = production_manifest(tmp_path)
+    factory = FakeProcessFactory()
+    runner = build_production_runner(
+        manifest,
+        tmp_path / "results",
+        ROOT,
+        process_factory=factory,
+        provenance_collector=complete_provenance,
+        parent_environment={},
+    )
+    runner.prepare()
+    image = Path(manifest.extra["map_image"])
+    image.write_bytes(image.read_bytes() + b"changed-before-spawn")
+
+    with pytest.raises(ValueError, match="track asset.*changed"):
+        runner._spawn(runner._base_process_specs[0])
+
+    assert factory.calls == []
+    runner.cleanup()
+
+
 @pytest.mark.parametrize(
     "planner_topic, bridge_topic",
     [
@@ -1224,7 +1859,9 @@ def test_production_runner_rejects_missing_resolved_safety_parameters(tmp_path):
 def test_production_runner_requires_exact_private_drive_endpoints(
     tmp_path, planner_topic, bridge_topic
 ):
-    manifest = production_manifest_with_endpoints(planner_topic, bridge_topic)
+    manifest = production_manifest_with_endpoints(
+        tmp_path, planner_topic, bridge_topic
+    )
     with pytest.raises(ValueError, match="production.*endpoint"):
         build_production_runner(
             manifest,
@@ -1282,7 +1919,7 @@ def test_private_drive_relay_forwards_exact_message_and_announces_ready_last():
 def test_production_relay_guard_does_not_reuse_one_latched_evidence_generation(
     tmp_path,
 ):
-    manifest = production_relay_manifest(startup_timeout_s=0.5)
+    manifest = production_relay_manifest(tmp_path, startup_timeout_s=0.5)
     target = result_directory(tmp_path / "results", manifest)
     factory = FakeProcessFactory()
 
@@ -1314,7 +1951,6 @@ def test_production_relay_guard_does_not_reuse_one_latched_evidence_generation(
         clock=clock.now,
         sleeper=clock.sleep,
         provenance_collector=complete_provenance,
-        recorder_spec=auxiliary_spec("recorder"),
         parent_environment={},
     )
     with pytest.raises(TimeoutError, match="relay readiness"):
@@ -1325,7 +1961,7 @@ def test_production_relay_guard_does_not_reuse_one_latched_evidence_generation(
 def test_production_relay_guard_rejects_safe_backlog_followed_by_unsafe_state(
     tmp_path,
 ):
-    manifest = production_relay_manifest(startup_timeout_s=0.5)
+    manifest = production_relay_manifest(tmp_path, startup_timeout_s=0.5)
     target = result_directory(tmp_path / "results", manifest)
     factory = FakeProcessFactory()
 
@@ -1367,7 +2003,6 @@ def test_production_relay_guard_rejects_safe_backlog_followed_by_unsafe_state(
         clock=clock.now,
         sleeper=clock.sleep,
         provenance_collector=complete_provenance,
-        recorder_spec=auxiliary_spec("recorder"),
         parent_environment={},
     )
     with pytest.raises(TimeoutError, match="relay readiness"):
@@ -1393,7 +2028,7 @@ def test_production_relay_guard_rejects_safe_backlog_followed_by_unsafe_state(
 def test_production_relay_guard_resets_on_asymmetric_unsafe_graph_generation(
     tmp_path,
 ):
-    manifest = production_relay_manifest(startup_timeout_s=1.0)
+    manifest = production_relay_manifest(tmp_path, startup_timeout_s=1.0)
     target = result_directory(tmp_path / "results", manifest)
     factory = FakeProcessFactory()
     evidence = [
@@ -1436,7 +2071,6 @@ def test_production_relay_guard_resets_on_asymmetric_unsafe_graph_generation(
         clock=clock.now,
         sleeper=sleep_and_emit,
         provenance_collector=complete_provenance,
-        recorder_spec=auxiliary_spec("recorder"),
         parent_environment={},
     )
     with pytest.raises(TimeoutError, match="relay readiness"):
@@ -1457,7 +2091,7 @@ def test_production_relay_guard_resets_on_asymmetric_unsafe_graph_generation(
 
 
 def test_production_relay_guard_drains_unsafe_tail_of_post_guard_burst(tmp_path):
-    manifest = production_relay_manifest(startup_timeout_s=1.0)
+    manifest = production_relay_manifest(tmp_path, startup_timeout_s=1.0)
     target = result_directory(tmp_path / "results", manifest)
     factory = FakeProcessFactory()
     evidence = [
@@ -1512,7 +2146,6 @@ def test_production_relay_guard_drains_unsafe_tail_of_post_guard_burst(tmp_path)
         clock=clock.now,
         sleeper=sleep_and_emit_burst,
         provenance_collector=complete_provenance,
-        recorder_spec=auxiliary_spec("recorder"),
         parent_environment={},
     )
     with pytest.raises(TimeoutError, match="relay readiness"):
@@ -1535,7 +2168,7 @@ def test_production_relay_guard_drains_unsafe_tail_of_post_guard_burst(tmp_path)
 def test_production_relay_guard_accepts_five_distinct_evidence_generations(
     tmp_path,
 ):
-    manifest = production_relay_manifest(startup_timeout_s=0.5)
+    manifest = production_relay_manifest(tmp_path, startup_timeout_s=0.5)
     target = result_directory(tmp_path / "results", manifest)
     factory = FakeProcessFactory()
     generations = [(value, value) for value in range(1, 6)]
@@ -1571,7 +2204,6 @@ def test_production_relay_guard_accepts_five_distinct_evidence_generations(
         clock=clock.now,
         sleeper=sleep_and_emit,
         provenance_collector=complete_provenance,
-        recorder_spec=auxiliary_spec("recorder"),
         parent_environment={},
     )
     assert runner.run().status == "completed"
@@ -1590,7 +2222,7 @@ def test_production_relay_guard_accepts_five_distinct_evidence_generations(
 
 
 def test_production_relay_is_manifest_owned_and_gets_case_event_channel(tmp_path):
-    raw = production_manifest(duration_s=0.1).to_dict()
+    raw = production_manifest(tmp_path, duration_s=0.1).to_dict()
     raw["relay_enabled"] = True
     raw["processes"].append(
         {
@@ -1650,7 +2282,6 @@ def test_production_relay_is_manifest_owned_and_gets_case_event_channel(tmp_path
         clock=clock.now,
         sleeper=sleep_and_emit,
         provenance_collector=complete_provenance,
-        recorder_spec=auxiliary_spec("recorder"),
         parent_environment={},
     )
     assert runner.run().status == "completed"

@@ -25,6 +25,27 @@ from .case_runner import (
 from .manifest import CaseManifest
 
 
+TRACK_ASSET_FIELDS = (
+    "map_base",
+    "map_yaml",
+    "map_image",
+    "centerline_csv",
+)
+
+
+def _canonical_track_asset_tuple(source: Mapping[str, Any]) -> Tuple[Path, ...]:
+    assets = []
+    for name in TRACK_ASSET_FIELDS:
+        value = source.get(name)
+        if not isinstance(value, str) or not value:
+            raise ValueError("campaign track needs a resolved full map asset tuple")
+        path = Path(value).expanduser()
+        if not path.is_absolute():
+            raise ValueError("campaign track asset paths must be absolute")
+        assets.append(path.resolve())
+    return tuple(assets)
+
+
 @dataclass(frozen=True)
 class CampaignRow:
     track: str
@@ -170,16 +191,29 @@ class CampaignRunner:
                         if process.get("role") == "controller"
                     ]
                     if track != self._base_manifest.track:
-                        track_changed = (
-                            raw.get("map_base")
-                            != self._base_manifest.extra.get("map_base")
-                            and raw.get("centerline_csv")
-                            != self._base_manifest.extra.get("centerline_csv")
+                        resolved_assets = _canonical_track_asset_tuple(raw)
+                        base_fields = tuple(
+                            name in self._base_manifest.extra
+                            for name in TRACK_ASSET_FIELDS
                         )
-                        if not track_changed:
+                        if any(base_fields) and not all(base_fields):
                             raise ValueError(
-                                "campaign track needs a resolved configuration"
+                                "campaign track needs a resolved full map asset tuple"
                             )
+                        if all(base_fields):
+                            base_assets = _canonical_track_asset_tuple(
+                                self._base_manifest.extra
+                            )
+                            if not all(
+                                resolved != base
+                                for resolved, base in zip(
+                                    resolved_assets, base_assets
+                                )
+                            ):
+                                raise ValueError(
+                                    "campaign track needs a distinct canonical full "
+                                    "asset tuple"
+                                )
                     if (
                         method != self._base_manifest.method
                         and resolved_controller_argv == base_controller_argv

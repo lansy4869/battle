@@ -112,6 +112,7 @@ def test_package_metadata_has_offline_dependencies_and_no_rosbag2_py():
 
     assert "rosbag2_py" not in package_xml
     assert "rosbag2_py" not in setup_py
+    assert "<exec_depend>ament_index_python</exec_depend>" in package_xml
     assert "<exec_depend>vda_rhp_core</exec_depend>" in package_xml
     assert "<exec_depend>rosidl_runtime_py</exec_depend>" in package_xml
     assert "<exec_depend>python3-numpy</exec_depend>" in package_xml

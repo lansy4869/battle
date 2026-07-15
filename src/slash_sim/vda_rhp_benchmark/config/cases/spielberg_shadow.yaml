@@ -12,6 +12,8 @@ planner_drive_topic: /drive_vda_shadow
 auto_reset_on_collision: false
 relay_enabled: false
 map_base: /home/jetson/sim_ws/src/f1tenth_gym_ros/maps/Spielberg_map
+map_yaml: /home/jetson/sim_ws/src/f1tenth_gym_ros/maps/Spielberg_map.yaml
+map_image: /home/jetson/sim_ws/src/f1tenth_gym_ros/maps/Spielberg_map.png
 centerline_csv: /home/jetson/SpaceRacing_win0711_hw/generated/spielberg/Spielberg_reftrack.csv
 benchmark_mode: true
 ground_truth_odom_topic: /vda_benchmark/ground_truth/odom

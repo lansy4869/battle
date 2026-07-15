@@ -69,6 +69,8 @@ def variant_resolver(manifest, track, method):
     processes[0]["environment"] = environment
     return {
         "map_base": "/tracks/{}/map".format(track),
+        "map_yaml": "/tracks/{}/map.yaml".format(track),
+        "map_image": "/tracks/{}/map.png".format(track),
         "centerline_csv": "/tracks/{}/centerline.csv".format(track),
         "processes": processes,
     }
@@ -210,6 +212,8 @@ def test_campaign_rejects_label_only_track_or_method_changes(tmp_path):
         processes[0]["argv"].extend(["-p", "publish_rate_hz:=37"])
         return {
             "map_base": "/tracks/{}/map".format(track),
+            "map_yaml": "/tracks/{}/map.yaml".format(track),
+            "map_image": "/tracks/{}/map.png".format(track),
             "centerline_csv": "/tracks/{}/centerline.csv".format(track),
             "processes": processes,
         }
@@ -222,6 +226,58 @@ def test_campaign_rejects_label_only_track_or_method_changes(tmp_path):
     )
     with pytest.raises(ValueError, match="controller executable identity"):
         campaign.register_matrix(("spielberg",), ("reactive",), (1,))
+
+
+def test_campaign_track_variant_must_replace_the_full_asset_tuple(tmp_path):
+    def partial_track(manifest, track, method):
+        return {
+            "map_base": "/tracks/{}/map".format(track),
+            "centerline_csv": "/tracks/{}/centerline.csv".format(track),
+            "processes": [process.to_dict() for process in manifest.processes],
+        }
+
+    campaign = CampaignRunner(
+        base_manifest(),
+        lambda manifest: FakeRunner(),
+        tmp_path / "state",
+        partial_track,
+    )
+    with pytest.raises(ValueError, match="full map asset tuple"):
+        campaign.register_matrix(("spielberg",), ("zero_command",), (1,))
+
+
+def test_campaign_rejects_track_asset_path_aliases_of_the_base(tmp_path):
+    base = base_manifest().to_dict()
+    track_root = tmp_path / "tracks/spielberg"
+    assets = {
+        "map_base": str(track_root / "map"),
+        "map_yaml": str(track_root / "map.yaml"),
+        "map_image": str(track_root / "map.png"),
+        "centerline_csv": str(track_root / "centerline.csv"),
+    }
+    base.update(assets)
+    manifest = CaseManifest.from_dict(base)
+
+    def path_aliases(manifest, track, method):
+        del track, method
+        resolved = {
+            name: str(Path(value).parent / "alias" / ".." / Path(value).name)
+            for name, value in assets.items()
+        }
+        resolved["processes"] = [
+            process.to_dict() for process in manifest.processes
+        ]
+        return resolved
+
+    campaign = CampaignRunner(
+        manifest,
+        lambda resolved: FakeRunner(),
+        tmp_path / "state",
+        path_aliases,
+    )
+
+    with pytest.raises(ValueError, match="canonical.*asset tuple"):
+        campaign.register_matrix(("same_track_alias",), ("zero_command",), (1,))
 
 
 def test_campaign_persists_registry_before_launch_and_resumes_exact_rows(tmp_path):
