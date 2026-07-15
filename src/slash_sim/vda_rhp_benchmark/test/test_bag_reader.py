@@ -191,6 +191,32 @@ def test_read_bag_validates_and_deserializes_a_two_topic_sqlite_bag(
         evidence.duration_ns = 0
 
 
+def test_read_bag_does_not_create_sidecars_for_closed_wal_mode_evidence(
+    tmp_path, monkeypatch
+):
+    install_fake_ros_deserializer(monkeypatch)
+    bag_path = make_bag(tmp_path / "bag")
+    storage_path = bag_path / "bag_0.db3"
+    connection = sqlite3.connect(str(storage_path))
+    try:
+        assert connection.execute("PRAGMA journal_mode=WAL").fetchone() == (
+            "wal",
+        )
+        connection.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone()
+    finally:
+        connection.close()
+    for suffix in ("-wal", "-shm"):
+        sidecar = Path(str(storage_path) + suffix)
+        if sidecar.exists():
+            sidecar.unlink()
+    before = tuple(sorted(path.name for path in bag_path.iterdir()))
+
+    evidence = read_bag(bag_path, TOPICS)
+
+    assert evidence.valid
+    assert tuple(sorted(path.name for path in bag_path.iterdir())) == before
+
+
 @pytest.mark.parametrize("target", ["directory", "metadata"])
 def test_read_bag_rejects_missing_directory_or_metadata(tmp_path, target):
     bag_path = tmp_path / "bag"

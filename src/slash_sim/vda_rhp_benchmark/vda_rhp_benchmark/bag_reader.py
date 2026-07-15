@@ -252,8 +252,16 @@ def _read_storage_file(root, relative_path):
         _fail("storage file {} cannot be inspected: {}".format(relative_path, error))
 
     try:
+        # ``mode=ro`` alone still creates ``-wal``/``-shm`` sidecars when the
+        # database header retains WAL mode, mutating the evidence during its
+        # own verification.  Finalization already requires a closed,
+        # sidecar-free bag, so immutable read-only mode is the matching
+        # contract: SQLite may neither recover a journal nor write a file.
         connection = sqlite3.connect(
-            "file:{}?mode=ro".format(storage_path.resolve()), uri=True
+            "{}?mode=ro&immutable=1".format(
+                storage_path.resolve().as_uri()
+            ),
+            uri=True,
         )
     except sqlite3.Error as error:
         _fail("SQLite storage file {} cannot be opened: {}".format(relative_path, error))
