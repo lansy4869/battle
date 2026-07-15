@@ -35,13 +35,20 @@ class ZeroCommandIO:
             raise ValueError("output_topic must be an absolute topic")
         if frequency_hz <= 0.0:
             raise ValueError("frequency_hz must be positive")
+        self._node = node
         self.publisher = node.create_publisher(
             AckermannDriveStamped, output_topic, 10
         )
         self.timer = node.create_timer(1.0 / frequency_hz, self.publish)
 
     def publish(self) -> None:
-        self.publisher.publish(make_zero_command())
+        message = make_zero_command()
+        now_ns = int(self._node.get_clock().now().nanoseconds)
+        if now_ns < 0:
+            raise ValueError("zero command clock must be non-negative")
+        message.header.stamp.sec = now_ns // 1_000_000_000
+        message.header.stamp.nanosec = now_ns % 1_000_000_000
+        self.publisher.publish(message)
 
 
 class ZeroCommandNode(Node):

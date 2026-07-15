@@ -41,6 +41,17 @@ class FakeNode:
         self.subscriptions.append((args, kwargs))
         raise AssertionError("zero command must define no subscriptions")
 
+    def get_clock(self):
+        class FakeClock:
+            @staticmethod
+            def now():
+                class FakeTime:
+                    nanoseconds = 1_234_567_890
+
+                return FakeTime()
+
+        return FakeClock()
+
 
 def test_zero_command_factory_returns_finite_zero_ackermann_command():
     message = make_zero_command()
@@ -63,7 +74,10 @@ def test_zero_command_io_defaults_to_private_topic_at_twenty_hz():
     )
     assert node.timers[0][0] == 0.05
     node.timers[0][1]()
-    assert node.publishers[0][3].messages[0].drive.speed == 0.0
+    message = node.publishers[0][3].messages[0]
+    assert message.drive.speed == 0.0
+    assert message.header.stamp.sec == 1
+    assert message.header.stamp.nanosec == 234_567_890
     assert io.publisher is node.publishers[0][3]
 
 
