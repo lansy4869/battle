@@ -15,6 +15,7 @@ def generate_launch_description():
         DeclareLaunchArgument('risk_min_margin_topic', default_value='/battle_fast2/risk_min_margin_m'),
         DeclareLaunchArgument('reactive_speed_limit_topic', default_value='/battle_fast2/reactive_speed_limit_mps'),
         DeclareLaunchArgument('command_speed_limit', default_value='5.0'),
+        DeclareLaunchArgument('command_steering_limit', default_value='0.0'),
         DeclareLaunchArgument('raceline_local_planner_enabled', default_value='false'),
         DeclareLaunchArgument(
             'raceline_local_trajectory_csv',
@@ -50,7 +51,19 @@ def generate_launch_description():
         DeclareLaunchArgument('raceline_cost_progress_weight', default_value='0.02'),
         DeclareLaunchArgument('raceline_cost_switch_weight', default_value='0.12'),
         DeclareLaunchArgument('adaptive_speed_enabled', default_value='false'),
+        DeclareLaunchArgument('adaptive_passthrough_ceiling_enabled', default_value='false'),
         DeclareLaunchArgument('adaptive_speed_debug_topic', default_value='/battle_fast2/adaptive_speed_debug'),
+        DeclareLaunchArgument('adaptive_recovery_enabled', default_value='false'),
+        DeclareLaunchArgument('adaptive_recovery_max_speed', default_value='1.20'),
+        DeclareLaunchArgument('adaptive_recovery_min_clearance', default_value='0.05'),
+        DeclareLaunchArgument('adaptive_recovery_max_steering_rate', default_value='1.40'),
+        DeclareLaunchArgument('adaptive_recovery_steering_ready_tolerance', default_value='0.03'),
+        DeclareLaunchArgument('adaptive_primary_fallback_enabled', default_value='true'),
+        DeclareLaunchArgument('adaptive_primary_fallback_max_speed', default_value='1.20'),
+        DeclareLaunchArgument('adaptive_primary_fallback_min_clearance', default_value='0.05'),
+        DeclareLaunchArgument('adaptive_primary_fallback_min_front_clearance', default_value='0.45'),
+        DeclareLaunchArgument('adaptive_alternative_clearance_improvement', default_value='0.05'),
+        DeclareLaunchArgument('adaptive_recovery_scan_stride', default_value='1'),
         DeclareLaunchArgument('hard_speed_limit', default_value='5.0'),
         DeclareLaunchArgument('nominal_straight_speed', default_value='5.0'),
         DeclareLaunchArgument('minimum_speed', default_value='2.5'),
@@ -194,6 +207,8 @@ def generate_launch_description():
                 'reactive_speed_limit_topic': LaunchConfiguration('reactive_speed_limit_topic'),
                 'command_speed_limit': ParameterValue(
                     LaunchConfiguration('command_speed_limit'), value_type=float),
+                'command_steering_limit': ParameterValue(
+                    LaunchConfiguration('command_steering_limit'), value_type=float),
                 'raceline_local_planner_enabled': ParameterValue(
                     LaunchConfiguration('raceline_local_planner_enabled'), value_type=bool),
                 'raceline_local_trajectory_csv': LaunchConfiguration('raceline_local_trajectory_csv'),
@@ -256,7 +271,31 @@ def generate_launch_description():
                     LaunchConfiguration('raceline_cost_switch_weight'), value_type=float),
                 'adaptive_speed_enabled': ParameterValue(
                     LaunchConfiguration('adaptive_speed_enabled'), value_type=bool),
+                'adaptive_passthrough_ceiling_enabled': ParameterValue(
+                    LaunchConfiguration('adaptive_passthrough_ceiling_enabled'), value_type=bool),
                 'adaptive_speed_debug_topic': LaunchConfiguration('adaptive_speed_debug_topic'),
+                'adaptive_recovery_enabled': ParameterValue(
+                    LaunchConfiguration('adaptive_recovery_enabled'), value_type=bool),
+                'adaptive_recovery_max_speed': ParameterValue(
+                    LaunchConfiguration('adaptive_recovery_max_speed'), value_type=float),
+                'adaptive_recovery_min_clearance': ParameterValue(
+                    LaunchConfiguration('adaptive_recovery_min_clearance'), value_type=float),
+                'adaptive_recovery_max_steering_rate': ParameterValue(
+                    LaunchConfiguration('adaptive_recovery_max_steering_rate'), value_type=float),
+                'adaptive_recovery_steering_ready_tolerance': ParameterValue(
+                    LaunchConfiguration('adaptive_recovery_steering_ready_tolerance'), value_type=float),
+                'adaptive_primary_fallback_enabled': ParameterValue(
+                    LaunchConfiguration('adaptive_primary_fallback_enabled'), value_type=bool),
+                'adaptive_primary_fallback_max_speed': ParameterValue(
+                    LaunchConfiguration('adaptive_primary_fallback_max_speed'), value_type=float),
+                'adaptive_primary_fallback_min_clearance': ParameterValue(
+                    LaunchConfiguration('adaptive_primary_fallback_min_clearance'), value_type=float),
+                'adaptive_primary_fallback_min_front_clearance': ParameterValue(
+                    LaunchConfiguration('adaptive_primary_fallback_min_front_clearance'), value_type=float),
+                'adaptive_alternative_clearance_improvement': ParameterValue(
+                    LaunchConfiguration('adaptive_alternative_clearance_improvement'), value_type=float),
+                'adaptive_recovery_scan_stride': ParameterValue(
+                    LaunchConfiguration('adaptive_recovery_scan_stride'), value_type=int),
                 'hard_speed_limit': ParameterValue(
                     LaunchConfiguration('hard_speed_limit'), value_type=float),
                 'nominal_straight_speed': ParameterValue(

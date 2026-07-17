@@ -1,5 +1,15 @@
 # 2025 Mapless RHP Full-Text-Informed Functional Baseline Implementation Plan
 
+> **Route update — 2026-07-17:** The user-selected, byte-frozen
+> `/home/jetson/Downloads/battle_fast2_node.py` is now the authoritative
+> performance baseline for the fastest Mapless RH thesis route. This document
+> remains the reference for the paper-shaped functional reproduction, but new
+> speed/safety optimization and A/B claims must compare against that frozen
+> Battle baseline. See
+> `docs/research/vda_rhp/2026-07-17-mapless-rh-battle-baseline-and-hybrid.md`
+> for the exact SHA256, formal single-lap evidence, current hybrid architecture,
+> claim boundary, and multi-seed route.
+
 > **Execution priority update — 2026-07-15:** This document remains the full
 > reference plan, but its task order is superseded by
 > `2026-07-15-vda-rhp-fast-simulation-masters-route.md`. The active route now

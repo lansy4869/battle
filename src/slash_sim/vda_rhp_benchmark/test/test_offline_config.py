@@ -25,6 +25,14 @@ def test_bag_topics_has_exact_typed_zero_command_evidence_map():
     config = load_yaml("bag_topics.yaml")
 
     assert config["version"] == 1
+    assert (
+        config["methods"]["battle_fast2_download_baseline"]
+        == ZERO_COMMAND_TOPICS
+    )
+    assert (
+        config["methods"]["mapless_rh_highspeed_hybrid"]
+        == ZERO_COMMAND_TOPICS
+    )
     assert config["methods"]["zero_command"] == ZERO_COMMAND_TOPICS
     assert config["methods"]
     for method, topics in config["methods"].items():

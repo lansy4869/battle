@@ -10,6 +10,11 @@ from typing import Any, Dict, Mapping, Optional, Sequence, Tuple
 from vda_rhp_core.adaptive_handoff import PAPER_FIXED_PROGRESS_THRESHOLD
 from vda_rhp_core.vehicle_contract import RESOLVED_VEHICLE_PARAMETERS
 
+from .frozen_battle_fast2 import (
+    FROZEN_BATTLE_FAST2_SHA256,
+    FROZEN_BATTLE_FAST2_SIZE_BYTES,
+)
+
 
 PROCESS_ROLES = frozenset(
     {"simulator", "controller", "relay", "evaluator", "infrastructure"}
@@ -20,12 +25,22 @@ APPROVED_EXECUTABLES = frozenset({"ros2", "/opt/ros/foxy/bin/ros2"})
 APPROVED_RUN_PAYLOADS = frozenset(
     {
         ("f1tenth_gym_ros_bridge", "f1tenth_gym_bridge"),
+        ("roboracer_china_2025", "mapless_rh_highspeed"),
+        ("vda_rhp_benchmark", "vda_rhp_battle_fast2_baseline"),
         ("vda_rhp_benchmark", "vda_rhp_zero_command"),
         ("vda_rhp_benchmark", "vda_rhp_run_case"),
         ("vda_rhp_planner", "vda_rhp_controller"),
     }
 )
 CONTROLLER_METHOD_IDENTITIES = {
+    (
+        "roboracer_china_2025",
+        "mapless_rh_highspeed",
+    ): "mapless_rh_highspeed_hybrid",
+    (
+        "vda_rhp_benchmark",
+        "vda_rhp_battle_fast2_baseline",
+    ): "battle_fast2_download_baseline",
     ("vda_rhp_benchmark", "vda_rhp_zero_command"): "zero_command",
     ("vda_rhp_planner", "vda_rhp_controller"): "rhp_2025_functional",
 }
@@ -515,6 +530,105 @@ def _validate_node_parameters(
                 raise ValueError("{} parameter must be an absolute path".format(name))
         _validate_vehicle_parameter_contract(parameters)
         _validate_vehicle_file_parameters(parameters)
+    elif payload == ("roboracer_china_2025", "mapless_rh_highspeed"):
+        expected = {
+            "scan_topic": "/scan",
+            "drive_topic": PLANNER_DRIVE_TOPIC,
+            "marker_topic": "/vda_rhp/mapless_rh_highspeed/arrow",
+            "debug_scan_topic": "/vda_rhp/mapless_rh_highspeed/front_scan",
+            "base_speed_scale": "1.65",
+            "command_speed_limit": "3.2",
+            "command_steering_limit": "0.4189",
+            "use_reachability_core": "false",
+            "racing_line_enabled": "false",
+            "adaptive_speed_enabled": "true",
+            "adaptive_passthrough_ceiling_enabled": "true",
+            "adaptive_recovery_enabled": "true",
+            "adaptive_recovery_max_speed": "1.2",
+            "adaptive_recovery_min_clearance": "0.08",
+            "adaptive_recovery_max_steering_rate": "1.4",
+            "adaptive_recovery_steering_ready_tolerance": "0.03",
+            "adaptive_primary_fallback_enabled": "true",
+            "adaptive_primary_fallback_max_speed": "1.2",
+            "adaptive_primary_fallback_min_clearance": "0.03",
+            "adaptive_primary_fallback_min_front_clearance": "0.45",
+            "adaptive_alternative_clearance_improvement": "0.08",
+            "adaptive_recovery_scan_stride": "2",
+            "hard_speed_limit": "3.2",
+            "nominal_straight_speed": "3.2",
+            "minimum_speed": "1.6",
+            "preview_base_distance": "2.0",
+            "preview_time": "1.0",
+            "preview_min_distance": "3.0",
+            "preview_max_distance": "7.0",
+            "clearance_hard": "0.25",
+            "clearance_free": "0.60",
+            "clearance_speed_min": "1.6",
+            "stopping_margin": "0.35",
+            "reachability_max_speed": "2.5",
+            "reachability_wheelbase": "0.25",
+            "reachability_vehicle_width": "0.29",
+            "reachability_max_steer": "0.4189",
+            "reachability_steer_samples": "15",
+            "reachability_base_margin": "0.10",
+            "shield_enabled": "false",
+            "global_raceline_advisor_enabled": "false",
+            "minimum_time_speed_advisor_enabled": "false",
+            "mpc_advisor_enabled": "false",
+            "advisor_candidate_scoring_enabled": "false",
+            "advisor_reference_candidate_enabled": "false",
+            "advisor_guided_candidate_enabled": "false",
+            "racing_global_enabled": "false",
+            "raceline_local_planner_enabled": "false",
+            "raceline_map_topic": "/mapless_rh/disabled/map",
+            "global_raceline_state_topic": (
+                "/mapless_rh/disabled/global_raceline_state"
+            ),
+            "global_speed_state_topic": (
+                "/mapless_rh/disabled/global_speed_state"
+            ),
+        }
+        allowed = common | set(expected)
+        unknown = set(parameters) - allowed
+        if unknown:
+            raise ValueError("unapproved ROS parameter: {}".format(sorted(unknown)))
+        for name, value in expected.items():
+            if parameters.get(name) != value:
+                raise ValueError(
+                    "mapless high-speed candidate {} must equal {}".format(
+                        name, value
+                    )
+                )
+        for name in (
+            "scan_topic",
+            "drive_topic",
+            "marker_topic",
+            "debug_scan_topic",
+            "raceline_map_topic",
+            "global_raceline_state_topic",
+            "global_speed_state_topic",
+        ):
+            _topic(parameters[name], "{} parameter".format(name))
+    elif payload == (
+        "vda_rhp_benchmark",
+        "vda_rhp_battle_fast2_baseline",
+    ):
+        expected = {
+            "scan_topic": "/scan",
+            "drive_topic": PLANNER_DRIVE_TOPIC,
+            "marker_topic": "/vda_rhp/battle_fast2/arrow",
+            "debug_scan_topic": "/vda_rhp/battle_fast2/front_scan",
+        }
+        allowed = common | set(expected)
+        unknown = set(parameters) - allowed
+        if unknown:
+            raise ValueError("unapproved ROS parameter: {}".format(sorted(unknown)))
+        for name, value in expected.items():
+            if parameters.get(name) != value:
+                raise ValueError(
+                    "battle_fast2 baseline {} must equal {}".format(name, value)
+                )
+            _topic(value, "{} parameter".format(name))
     elif payload == ("vda_rhp_benchmark", "vda_rhp_zero_command"):
         allowed = common | {"output_topic", "publish_rate_hz"}
         unknown = set(parameters) - allowed
@@ -781,6 +895,26 @@ def validate_process_role_payload(role: str, argv: Sequence[str]) -> None:
     if command == ("run", "f1tenth_gym_ros_bridge", "f1tenth_gym_bridge"):
         if role != "simulator":
             raise ValueError("bridge payload requires simulator role")
+        return
+    if command == (
+        "run",
+        "roboracer_china_2025",
+        "mapless_rh_highspeed",
+    ):
+        if role != "controller":
+            raise ValueError(
+                "mapless high-speed payload requires controller role"
+            )
+        return
+    if command == (
+        "run",
+        "vda_rhp_benchmark",
+        "vda_rhp_battle_fast2_baseline",
+    ):
+        if role != "controller":
+            raise ValueError(
+                "battle_fast2 baseline payload requires controller role"
+            )
         return
     if command == ("run", "vda_rhp_benchmark", "vda_rhp_zero_command"):
         if role == "relay":
@@ -1131,6 +1265,18 @@ class CaseManifest:
             raise ValueError(
                 "method must match the controller executable identity"
             )
+        if method == "battle_fast2_download_baseline":
+            if data.get("baseline_source_sha256") != FROZEN_BATTLE_FAST2_SHA256:
+                raise ValueError(
+                    "baseline_source_sha256 must bind the frozen battle_fast2 bytes"
+                )
+            if (
+                data.get("baseline_source_size_bytes")
+                != FROZEN_BATTLE_FAST2_SIZE_BYTES
+            ):
+                raise ValueError(
+                    "baseline_source_size_bytes must bind the frozen battle_fast2 bytes"
+                )
         relay_enabled = _boolean(data["relay_enabled"], "relay_enabled")
         relay_count = sum(process.role == "relay" for process in processes)
         if relay_enabled and relay_count != 1:
@@ -1140,7 +1286,23 @@ class CaseManifest:
         for process in processes:
             payload = tuple(process.argv[2:4])
             parameters = ros_parameters(process.argv)
-            if payload == ("vda_rhp_benchmark", "vda_rhp_zero_command"):
+            if payload in {
+                ("roboracer_china_2025", "mapless_rh_highspeed"),
+                (
+                    "vda_rhp_benchmark",
+                    "vda_rhp_battle_fast2_baseline",
+                ),
+            }:
+                output_topic = parameters["drive_topic"]
+                if output_topic == bridge_topic:
+                    raise ValueError(
+                        "non-relay process cannot publish to bridge_drive_topic"
+                    )
+                if output_topic != planner_topic:
+                    raise ValueError(
+                        "controller drive_topic must equal planner_drive_topic"
+                    )
+            elif payload == ("vda_rhp_benchmark", "vda_rhp_zero_command"):
                 output_topic = parameters.get(
                     "output_topic", "/drive_vda_shadow"
                 )

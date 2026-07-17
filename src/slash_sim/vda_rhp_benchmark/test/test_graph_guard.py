@@ -136,6 +136,51 @@ def test_exact_rhp_controller_and_private_relay_graph_is_accepted():
     assert verdict.violations == ()
 
 
+def test_highspeed_candidate_dormant_inputs_and_debug_outputs_are_accepted():
+    verdict = validate_controller_graph(
+        {
+            "/wall_following2": "controller",
+            "/vda_rhp_private_drive_relay": "relay",
+        },
+        {
+            "/wall_following2": {
+                "subscriptions": [
+                    "/scan",
+                    "/odom",
+                    "/mapless_rh/disabled/map",
+                    "/mapless_rh/disabled/global_raceline_state",
+                    "/mapless_rh/disabled/global_speed_state",
+                    "/parameter_events",
+                ],
+                "publishers": [
+                    "/drive_vda_shadow",
+                    "/battle_fast2/candidate_debug",
+                    "/battle_fast2/raceline_tracking_debug",
+                    "/vda_rhp/mapless_rh_highspeed/arrow",
+                    "/parameter_events",
+                    "/rosout",
+                ],
+            },
+            "/vda_rhp_private_drive_relay": {
+                "subscriptions": ["/drive_vda_shadow"],
+                "publishers": [
+                    "/drive_sim",
+                    "/parameter_events",
+                    "/rosout",
+                ],
+            },
+        },
+        required_role_counts={"controller": 1, "relay": 1},
+        expected_control_roles={
+            "/wall_following2": "controller",
+            "/vda_rhp_private_drive_relay": "relay",
+        },
+    )
+
+    assert verdict.accepted
+    assert verdict.violations == ()
+
+
 @pytest.mark.parametrize(
     "controller_publishers",
     [[], ["/drive_vda_shadow"]],
@@ -736,6 +781,28 @@ def test_ros_free_collector_discovers_roles_by_publishers_and_normalizes_fqns():
         "/race/planner": "controller",
     }
     assert not any(call[0] == "topic_subscriptions" for call in graph_api.calls)
+
+
+def test_ros_free_collector_rejects_a_publisher_on_dormant_candidate_input():
+    graph_api = collector_graph_api()
+    graph_api.endpoints["/mapless_rh/disabled/map"] = [
+        FakeEndpoint("map_source", "/")
+    ]
+
+    verdict = inspect_controller_graph(
+        graph_api,
+        planner_topic="/drive_vda_shadow",
+        bridge_topic="/drive_sim",
+        required_role_counts={"controller": 1, "relay": 1},
+        expected_control_roles=EXPECTED_CONTROL_ROLES,
+    )
+
+    assert not verdict.accepted
+    assert any(
+        "dormant endpoint /mapless_rh/disabled/map has publisher /map_source"
+        in violation
+        for violation in verdict.violations
+    )
 
 
 def test_ros_free_collector_accepts_tuple_expected_control_bindings():

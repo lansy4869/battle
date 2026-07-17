@@ -41,6 +41,8 @@ VDA_RHP_FULL_TOPICS = RHP_2025_FUNCTIONAL_TOPICS + (
     ("/vda_rhp/temporal_corridor", "vda_rhp_msgs/msg/TemporalCorridor"),
 )
 METHOD_TOPICS = {
+    "battle_fast2_download_baseline": ZERO_COMMAND_TOPICS,
+    "mapless_rh_highspeed_hybrid": ZERO_COMMAND_TOPICS,
     "zero_command": ZERO_COMMAND_TOPICS,
     "rhp_2025_functional": RHP_2025_FUNCTIONAL_TOPICS,
     "vda_rhp_full": VDA_RHP_FULL_TOPICS,

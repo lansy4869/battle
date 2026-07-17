@@ -13,6 +13,13 @@ _NON_CONTROL_ROLES = frozenset(
 _CONTROLLER_SUBSCRIPTIONS = frozenset(
     {"/scan", "/odom", "/parameter_events"}
 )
+_DORMANT_CANDIDATE_SUBSCRIPTIONS = frozenset(
+    {
+        "/mapless_rh/disabled/map",
+        "/mapless_rh/disabled/global_raceline_state",
+        "/mapless_rh/disabled/global_speed_state",
+    }
+)
 _ROS_INTERNAL_TOPICS = frozenset({"/parameter_events", "/rosout"})
 _FORBIDDEN_GLOBAL_SUBSCRIPTIONS = frozenset(
     {"/map", "/tf", "/tf_static", "/clock", "/drive"}
@@ -351,6 +358,8 @@ def _forbidden_controller_topic(topic: str) -> bool:
 
 
 def _controller_subscription_allowed(topic: str) -> bool:
+    if topic in _DORMANT_CANDIDATE_SUBSCRIPTIONS:
+        return True
     if (
         _forbidden_controller_topic(topic)
         or topic in _OUTPUT_ONLY_EVIDENCE_TOPICS
@@ -360,6 +369,18 @@ def _controller_subscription_allowed(topic: str) -> bool:
 
 
 def _controller_publisher_allowed(topic: str) -> bool:
+    if topic.startswith("/battle_fast2/"):
+        lowered = topic.lower()
+        return not any(
+            marker in lowered
+            for marker in (
+                "ground_truth",
+                "centerline",
+                "experiment_status",
+                "simulator/state",
+                "simulator_state",
+            )
+        )
     if _forbidden_controller_topic(topic):
         return False
     return (
@@ -958,6 +979,41 @@ def inspect_controller_graph(
     # A forbidden legacy command owner is evidence even when it publishes
     # neither role-defining endpoint.
     discover_publishers("/drive", None)
+
+    for dormant_topic in sorted(_DORMANT_CANDIDATE_SUBSCRIPTIONS):
+        label = "dormant endpoint publisher query for {}".format(
+            dormant_topic
+        )
+        try:
+            dormant_publishers = _endpoint_sequence(
+                graph_api.get_publishers_info_by_topic(dormant_topic),
+                label,
+            )
+        except Exception as error:
+            _append_observation_error(
+                errors,
+                "{}: {}".format(label, _exception_message(error)),
+            )
+            continue
+        for index, endpoint in enumerate(dormant_publishers):
+            try:
+                fully_qualified_name, _, _ = _normalize_endpoint_identity(
+                    endpoint
+                )
+            except (TypeError, ValueError) as error:
+                _append_observation_error(
+                    errors,
+                    "{} record {}: {}".format(
+                        label, index, _exception_message(error)
+                    ),
+                )
+                continue
+            _append_observation_error(
+                errors,
+                "dormant endpoint {} has publisher {}".format(
+                    dormant_topic, fully_qualified_name
+                ),
+            )
 
     for fully_qualified_name, expected_role in normalized_expected_roles:
         observed_role = process_roles.get(fully_qualified_name)

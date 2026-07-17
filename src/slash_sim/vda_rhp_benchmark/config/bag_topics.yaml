@@ -1,5 +1,17 @@
 version: 1
 methods:
+  battle_fast2_download_baseline:
+    /scan: sensor_msgs/msg/LaserScan
+    /odom: nav_msgs/msg/Odometry
+    /drive_vda_shadow: ackermann_msgs/msg/AckermannDriveStamped
+    /f1tenth_gym/experiment_status: vda_rhp_msgs/msg/ExperimentStatus
+    /vda_benchmark/ground_truth/odom: nav_msgs/msg/Odometry
+  mapless_rh_highspeed_hybrid:
+    /scan: sensor_msgs/msg/LaserScan
+    /odom: nav_msgs/msg/Odometry
+    /drive_vda_shadow: ackermann_msgs/msg/AckermannDriveStamped
+    /f1tenth_gym/experiment_status: vda_rhp_msgs/msg/ExperimentStatus
+    /vda_benchmark/ground_truth/odom: nav_msgs/msg/Odometry
   zero_command:
     /scan: sensor_msgs/msg/LaserScan
     /odom: nav_msgs/msg/Odometry

@@ -96,6 +96,14 @@ _MONITOR_TRUSTED_NON_CONTROL_ROLES = MappingProxyType(
 _CONTROLLER_NODE_FQN_BY_PAYLOAD = MappingProxyType(
     {
         (
+            "roboracer_china_2025",
+            "mapless_rh_highspeed",
+        ): "/wall_following2",
+        (
+            "vda_rhp_benchmark",
+            "vda_rhp_battle_fast2_baseline",
+        ): "/wall_following2",
+        (
             "vda_rhp_benchmark",
             "vda_rhp_zero_command",
         ): "/vda_rhp_zero_command",
@@ -3195,9 +3203,24 @@ def _validate_production_manifest(
         )
 
     controller_parameters = ros_parameters(controllers[0].argv)
-    if controller_parameters.get("output_topic") != manifest.planner_drive_topic:
+    controller_payload = tuple(controllers[0].argv[2:4])
+    output_parameter = (
+        "drive_topic"
+        if controller_payload
+        in {
+            ("roboracer_china_2025", "mapless_rh_highspeed"),
+            ("vda_rhp_benchmark", "vda_rhp_battle_fast2_baseline"),
+        }
+        else "output_topic"
+    )
+    if (
+        controller_parameters.get(output_parameter)
+        != manifest.planner_drive_topic
+    ):
         raise ValueError(
-            "production controller parameter output_topic is not fully resolved"
+            "production controller parameter {} is not fully resolved".format(
+                output_parameter
+            )
         )
     if controller_parameters.get("use_sim_time", "").lower() != "false":
         raise ValueError("production controller parameter use_sim_time must be false")

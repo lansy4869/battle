@@ -154,6 +154,18 @@ def test_adaptive_speed_defaults_disabled_and_parameters_are_wired_to_both_launc
     ).read_text(encoding="utf-8")
     required = (
         "adaptive_speed_enabled",
+        "adaptive_passthrough_ceiling_enabled",
+        "adaptive_recovery_enabled",
+        "adaptive_recovery_max_speed",
+        "adaptive_recovery_min_clearance",
+        "adaptive_recovery_max_steering_rate",
+        "adaptive_recovery_steering_ready_tolerance",
+        "adaptive_primary_fallback_enabled",
+        "adaptive_primary_fallback_max_speed",
+        "adaptive_primary_fallback_min_clearance",
+        "adaptive_primary_fallback_min_front_clearance",
+        "adaptive_alternative_clearance_improvement",
+        "adaptive_recovery_scan_stride",
         "hard_speed_limit",
         "nominal_straight_speed",
         "minimum_speed",
@@ -187,32 +199,95 @@ def test_adaptive_speed_defaults_disabled_and_parameters_are_wired_to_both_launc
     )
 
     assert "declare_parameter('adaptive_speed_enabled', False)" in node_source
+    assert "declare_parameter('adaptive_recovery_enabled', False)" in node_source
     for name in required:
         assert name in node_source
         assert name in package_launch
         assert name in sim_launch
 
 
-def test_adaptive_speed_uses_final_selected_steering_before_command_limit():
-    node_source = (
+def test_adaptive_speed_certifies_the_contract_limited_executed_steering():
+    source_path = (
         PACKAGE_ROOT / "roboracer_china_2025/battle_fast2_node.py"
-    ).read_text(encoding="utf-8")
+    )
+    node_source = source_path.read_text(encoding="utf-8")
+    tree = ast.parse(node_source)
 
     schedule_at = node_source.index("apply_adaptive_speed_schedule(")
-    command_limit_at = node_source.index("self.apply_command_speed_limit(drive_msg)", schedule_at)
-    assert schedule_at < command_limit_at
+    speed_limit_at = node_source.index("self.apply_command_speed_limit(drive_msg)", schedule_at)
+    assert schedule_at < speed_limit_at
     assert "rollout_candidate_trajectory(" in node_source
     assert "self.last_selected_candidate_type" in node_source
     assert "adaptive_speed_debug_pub" in node_source
 
+    method = next(
+        node
+        for node in ast.walk(tree)
+        if isinstance(node, ast.FunctionDef)
+        and node.name == "apply_adaptive_speed_schedule"
+    )
+    rollout = next(
+        node
+        for node in ast.walk(method)
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Name)
+        and node.func.id == "rollout_candidate_trajectory"
+    )
+    keywords = {keyword.arg: keyword.value for keyword in rollout.keywords}
+    steering_contract_call = next(
+        node
+        for node in ast.walk(method)
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Attribute)
+        and node.func.attr == "apply_command_steering_limit"
+    )
+    assert steering_contract_call.lineno < rollout.lineno
+    assert isinstance(keywords["steering_angle"], ast.Name)
+    assert keywords["steering_angle"].id == "steering"
+    assert isinstance(keywords["path_heading"], ast.Name)
+    assert keywords["path_heading"].id == "steering"
+    assert "path_curvature" not in keywords
+    method_source = ast.get_source_segment(node_source, method)
+    assert "candidate_path_curvature" not in method_source
+    assert "target_angle = steering" in method_source
 
-def test_dynamic_direction_cone_uses_selected_target_and_appends_debug_fields():
+
+def test_hybrid_recovery_overrides_invalid_current_arc_and_is_opt_in():
+    node_source = (
+        PACKAGE_ROOT / "roboracer_china_2025/battle_fast2_node.py"
+    ).read_text(encoding="utf-8")
+
+    assert "HybridRecoveryConfig" in node_source
+    assert "select_hybrid_recovery(" in node_source
+    assert "not result.candidate_valid" in node_source
+    assert "recovery.active" in node_source
+    assert "drive_msg.drive.steering_angle = executed_steering" in node_source
+    assert "drive_msg.drive.speed = executed_speed" in node_source
+
+
+def test_final_steering_contract_is_opt_in_and_applied_after_shield():
+    node_source = (
+        PACKAGE_ROOT / "roboracer_china_2025/battle_fast2_node.py"
+    ).read_text(encoding="utf-8")
+
+    assert "declare_parameter('command_steering_limit', 0.0)" in node_source
+    shield_at = node_source.rindex("self.apply_predictive_shield(")
+    steering_limit_at = node_source.index(
+        "self.apply_command_steering_limit(drive_msg)", shield_at
+    )
+    publish_at = node_source.index("self.drive_pub.publish(drive_msg)", steering_limit_at)
+    assert shield_at < steering_limit_at < publish_at
+
+
+def test_dynamic_direction_cone_uses_executed_primary_steering_and_appends_debug_fields():
     node_source = (
         PACKAGE_ROOT / "roboracer_china_2025/battle_fast2_node.py"
     ).read_text(encoding="utf-8")
 
     assert "dynamic_direction_half_angle" in node_source
     assert "self.last_adaptive_target_angle" in node_source
+    assert "target_angle = steering" in node_source
+    assert "path_heading=steering" in node_source
     assert "front_clearance_half_angle_deg=dynamic_half_angle_deg" in node_source
     assert "float(target_angle)" in node_source
     assert "float(previous_target_angle)" in node_source

@@ -41,6 +41,8 @@ _VDA_RHP_FULL_TOPICS = _RHP_2025_FUNCTIONAL_TOPICS + (
 )
 _METHOD_TOPIC_AUTHORITY = MappingProxyType(
     {
+        "battle_fast2_download_baseline": _ZERO_COMMAND_TOPICS,
+        "mapless_rh_highspeed_hybrid": _ZERO_COMMAND_TOPICS,
         "zero_command": _ZERO_COMMAND_TOPICS,
         "rhp_2025_functional": _RHP_2025_FUNCTIONAL_TOPICS,
         "vda_rhp_full": _VDA_RHP_FULL_TOPICS,
@@ -48,6 +50,8 @@ _METHOD_TOPIC_AUTHORITY = MappingProxyType(
 )
 _GATE_PROFILE_BY_METHOD = MappingProxyType(
     {
+        "battle_fast2_download_baseline": "foundation",
+        "mapless_rh_highspeed_hybrid": "foundation",
         "zero_command": "foundation",
         "rhp_2025_functional": "future_vda_rhp",
         "vda_rhp_full": "future_vda_rhp",
@@ -55,6 +59,8 @@ _GATE_PROFILE_BY_METHOD = MappingProxyType(
 )
 _GATE_TOPIC_PROFILE_BY_METHOD = MappingProxyType(
     {
+        "battle_fast2_download_baseline": "zero_command",
+        "mapless_rh_highspeed_hybrid": "zero_command",
         "zero_command": "zero_command",
         "rhp_2025_functional": "vda_rhp_full",
         "vda_rhp_full": "vda_rhp_full",

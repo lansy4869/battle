@@ -19,6 +19,9 @@ setup(
     name=package_name,
     version="0.1.0",
     packages=find_packages(exclude=["test"]),
+    package_data={
+        "vda_rhp_benchmark.frozen": ["*.b64", "*.yaml"],
+    },
     data_files=[
         (
             "share/ament_index/resource_index/packages",
@@ -36,6 +39,10 @@ setup(
         "console_scripts": [
             "vda_rhp_run_case = vda_rhp_benchmark.case_runner:main",
             "vda_rhp_run_campaign = vda_rhp_benchmark.campaign_runner:main",
+            "vda_rhp_battle_fast2_baseline = "
+            "vda_rhp_benchmark.battle_fast2_baseline_node:main",
+            "vda_rhp_compare_mapless_rh_ab = "
+            "vda_rhp_benchmark.mapless_rh_ab_comparator:main",
             "vda_rhp_zero_command = vda_rhp_benchmark.zero_command_node:main",
         ],
     },

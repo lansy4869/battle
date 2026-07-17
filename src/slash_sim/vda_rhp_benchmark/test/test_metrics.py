@@ -74,6 +74,7 @@ def complete_samples():
         "odom_observed_ros_s": [10.0, 11.0, 12.0, 13.0],
         "progress": [0.10, 0.20, 0.35, 0.60],
         "lap_count": [0, 0, 1, 1],
+        "last_lap_time_s": [0.0, 0.0, 11.75, 11.75],
         "speed_mps": [0.0, 1.0, 2.0, 4.0],
     }
 
@@ -129,6 +130,7 @@ def test_compute_case_metrics_covers_all_available_design_metrics():
     assert metrics.progress_delta == pytest.approx(0.5)
     assert metrics.progress_final == 0.6
     assert metrics.lap_count == 1
+    assert metrics.first_lap_time_s == 11.75
     assert metrics.speed_p50_mps == pytest.approx(1.5)
     assert metrics.speed_p90_mps == pytest.approx(3.4)
     assert metrics.speed_p99_mps == pytest.approx(3.94)
@@ -219,6 +221,70 @@ def test_metrics_reject_unknown_fields_and_incomplete_age_pairs():
     samples.pop("scan_observed_ros_s")
     with pytest.raises(ValueError, match="scan.*pair"):
         compute_case_metrics(samples)
+
+
+def test_first_lap_time_uses_the_first_native_zero_to_one_transition():
+    metrics = compute_case_metrics(
+        {
+            "sim_time_s": [0.0, 5.0, 12.5, 14.0, 24.0],
+            "wall_elapsed_s": [0.0, 1.0, 2.0, 3.0, 4.0],
+            "lap_count": [0, 0, 1, 1, 2],
+            "last_lap_time_s": [0.0, 0.0, 12.5, 12.5, 11.5],
+        }
+    )
+
+    assert metrics.lap_count == 2
+    assert metrics.first_lap_time_s == 12.5
+
+
+def test_first_lap_time_is_unavailable_until_a_lap_completes():
+    metrics = compute_case_metrics(
+        {
+            "sim_time_s": [0.0, 1.0, 2.0],
+            "wall_elapsed_s": [0.0, 1.0, 2.0],
+            "lap_count": [0, 0, 0],
+            "last_lap_time_s": [0.0, 0.0, 0.0],
+        }
+    )
+
+    assert metrics.lap_count == 0
+    assert metrics.first_lap_time_s is None
+
+
+@pytest.mark.parametrize(
+    "sim_time_s,lap_count,last_lap_time_s,match",
+    [
+        ([2.0, 3.0], [1, 1], [1.0, 1.0], "start at zero"),
+        ([0.0, 1.0], [0, 0], [0.0, 0.5], "before.*completed lap"),
+        ([0.0, 1.0], [0, 1], [0.0, 0.0], "positive"),
+        ([0.0, 1.0], [0, 2], [0.0, 0.8], "increment.*one"),
+        ([0.0, 1.0, 2.0], [0, 1, 1], [0.0, 0.8, 0.9], "latched"),
+        ([0.0, 1.0], [0, 1], [0.0, 1.1], "sim_time_s"),
+    ],
+)
+def test_first_lap_time_rejects_incoherent_native_status_evidence(
+    sim_time_s, lap_count, last_lap_time_s, match
+):
+    with pytest.raises(ValueError, match=match):
+        compute_case_metrics(
+            {
+                "sim_time_s": sim_time_s,
+                "wall_elapsed_s": list(range(len(sim_time_s))),
+                "lap_count": lap_count,
+                "last_lap_time_s": last_lap_time_s,
+            }
+        )
+
+
+def test_last_lap_time_requires_lap_count_evidence():
+    with pytest.raises(ValueError, match="lap timing.*pair"):
+        compute_case_metrics(
+            {
+                "sim_time_s": [0.0, 1.0],
+                "wall_elapsed_s": [0.0, 1.0],
+                "last_lap_time_s": [0.0, 0.5],
+            }
+        )
 
 
 def test_command_finiteness_is_explicit_hard_failure_evidence():

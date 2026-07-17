@@ -1820,7 +1820,7 @@ def run_fake_monitor(
                     else []
                 ),
                 "/drive": [],
-            }[topic]
+            }.get(topic, [])
 
         def get_subscriber_names_and_types_by_node(self, name, namespace):
             assert namespace == "/"

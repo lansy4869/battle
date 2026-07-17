@@ -56,6 +56,13 @@ _CORE_TOPIC_TYPES = MappingProxyType(
         "/vda_benchmark/ground_truth/odom": "nav_msgs/msg/Odometry",
     }
 )
+_FOUNDATION_METHODS = frozenset(
+    {
+        "battle_fast2_download_baseline",
+        "mapless_rh_highspeed_hybrid",
+        "zero_command",
+    }
+)
 _PLANNER_TOPIC_TYPES = MappingProxyType(
     {
         "/vda_rhp/planner_debug": "vda_rhp_msgs/msg/PlannerDebug",
@@ -373,6 +380,7 @@ class StatusSample:
     reset_count: int
     progress_m: float
     lap_count: int
+    last_lap_time_s: float
 
 
 @dataclass(frozen=True)
@@ -734,7 +742,9 @@ def _validate_runtime_bindings(request, payloads):
             "runtime config YAML is invalid: {}".format(error)
         ) from error
     profile_name = (
-        "foundation" if request.method == "zero_command" else "future_vda_rhp"
+        "foundation"
+        if request.method in _FOUNDATION_METHODS
+        else "future_vda_rhp"
     )
     try:
         gate_profile = gate_config[profile_name]
@@ -806,6 +816,70 @@ def _validate_vehicle_contract_authority(request):
 
 def _expected_controller_mode(manifest, method):
     if method == "zero_command":
+        return None
+    if method == "battle_fast2_download_baseline":
+        processes = manifest.get("processes")
+        if not isinstance(processes, list):
+            raise EvidenceFinalizationError(
+                "battle_fast2 baseline manifest must contain controller processes"
+            )
+        controllers = [
+            process
+            for process in processes
+            if isinstance(process, Mapping)
+            and process.get("role") == "controller"
+        ]
+        if len(controllers) != 1:
+            raise EvidenceFinalizationError(
+                "battle_fast2 baseline manifest must contain exactly one "
+                "controller role"
+            )
+        argv = controllers[0].get("argv")
+        if (
+            not isinstance(argv, list)
+            or not all(isinstance(item, str) for item in argv)
+            or tuple(argv[1:4])
+            != (
+                "run",
+                "vda_rhp_benchmark",
+                "vda_rhp_battle_fast2_baseline",
+            )
+        ):
+            raise EvidenceFinalizationError(
+                "battle_fast2 baseline manifest controller payload is invalid"
+            )
+        return None
+    if method == "mapless_rh_highspeed_hybrid":
+        processes = manifest.get("processes")
+        if not isinstance(processes, list):
+            raise EvidenceFinalizationError(
+                "mapless high-speed manifest must contain controller processes"
+            )
+        controllers = [
+            process
+            for process in processes
+            if isinstance(process, Mapping)
+            and process.get("role") == "controller"
+        ]
+        if len(controllers) != 1:
+            raise EvidenceFinalizationError(
+                "mapless high-speed manifest must contain exactly one "
+                "controller role"
+            )
+        argv = controllers[0].get("argv")
+        if (
+            not isinstance(argv, list)
+            or not all(isinstance(item, str) for item in argv)
+            or tuple(argv[1:4])
+            != (
+                "run",
+                "roboracer_china_2025",
+                "mapless_rh_highspeed",
+            )
+        ):
+            raise EvidenceFinalizationError(
+                "mapless high-speed manifest controller payload is invalid"
+            )
         return None
     processes = manifest.get("processes")
     if not isinstance(processes, list):
@@ -1739,9 +1813,14 @@ def _extract_status(records):
         sim_time = _finite(message.sim_time_s, "sim_time_s")
         wall_elapsed = _finite(message.wall_elapsed_s, "wall_elapsed_s")
         progress = _finite(message.progress_m, "progress_m")
+        last_lap_time = _finite(message.last_lap_time_s, "last_lap_time_s")
         real_time_factor = _finite(
             message.real_time_factor, "experiment real_time_factor"
         )
+        if last_lap_time < 0.0:
+            raise EvidenceFinalizationError(
+                "last_lap_time_s must be non-negative"
+            )
         if min(sim_time, wall_elapsed, progress, real_time_factor) < 0.0:
             raise EvidenceFinalizationError(
                 "experiment time/progress values must be non-negative"
@@ -1764,6 +1843,7 @@ def _extract_status(records):
                 reset_count=_nonnegative_int(message.reset_count, "reset_count"),
                 progress_m=progress,
                 lap_count=_nonnegative_int(message.lap_count, "lap_count"),
+                last_lap_time_s=last_lap_time,
             )
         )
     if len(result) < 2:
@@ -2408,6 +2488,9 @@ def _case_metrics(samples, map_evaluator):
                 "reset_count": tuple(sample.reset_count for sample in status),
                 "progress": tuple(sample.progress_m for sample in status),
                 "lap_count": tuple(sample.lap_count for sample in status),
+                "last_lap_time_s": tuple(
+                    sample.last_lap_time_s for sample in status
+                ),
             }
         )
     except (TypeError, ValueError) as error:

@@ -74,6 +74,7 @@ _OPTIONAL_FIELDS = (
     "odom_observed_ros_s",
     "progress",
     "lap_count",
+    "last_lap_time_s",
     "speed_mps",
 )
 _CLEARANCE_MEASUREMENT_FIELDS = {
@@ -301,6 +302,7 @@ class MetricSamples:
     odom_observed_ros_s: tuple = None
     progress: tuple = None
     lap_count: tuple = None
+    last_lap_time_s: tuple = None
     speed_mps: tuple = None
     clearance_geometry: ClearanceGeometry = field(init=False, default=None)
 
@@ -508,6 +510,7 @@ class MetricSamples:
             "adaptive_consistency",
             "adaptive_hold_elapsed_s",
             "mpc_solve_s",
+            "last_lap_time_s",
         ):
             series = normalized[name]
             if series is not None and any(value < 0.0 for value in series):
@@ -587,6 +590,7 @@ class CaseMetrics:
     progress_delta: float = None
     progress_final: float = None
     lap_count: int = None
+    first_lap_time_s: float = None
     speed_p50_mps: float = None
     speed_p90_mps: float = None
     speed_p99_mps: float = None
@@ -676,6 +680,51 @@ def _transport_age(stamps, observed, wall_elapsed, label):
     if any(age < 0.0 for age in ages):
         raise ValueError("negative {} transport age is invalid".format(label))
     return _percentile(ages, 0.95), _least_squares_slope(wall_elapsed, ages)
+
+
+def _first_lap_time_s(sim_time_s, lap_count, last_lap_time_s):
+    if last_lap_time_s is None:
+        return None
+    if lap_count is None:
+        raise ValueError("lap timing series must be supplied as a pair")
+    if lap_count[0] != 0:
+        raise ValueError("lap timing evidence must start at zero laps")
+
+    first_lap_time = None
+    for index, (sim_time, count, lap_time) in enumerate(
+        zip(sim_time_s, lap_count, last_lap_time_s)
+    ):
+        tolerance = max(1.0e-6, abs(sim_time) * (2.0 ** -23))
+        if lap_time > sim_time + tolerance:
+            raise ValueError("last_lap_time_s cannot exceed sim_time_s")
+        if count == 0 and lap_time != 0.0:
+            raise ValueError(
+                "last_lap_time_s must remain zero before the first completed lap"
+            )
+        if index == 0:
+            continue
+
+        previous_count = lap_count[index - 1]
+        previous_lap_time = last_lap_time_s[index - 1]
+        count_delta = count - previous_count
+        if count_delta > 1:
+            raise ValueError(
+                "lap_count may increment by at most one between native samples"
+            )
+        if count_delta == 0:
+            if lap_time != previous_lap_time:
+                raise ValueError(
+                    "last_lap_time_s must remain latched while lap_count is unchanged"
+                )
+            continue
+        if lap_time <= 0.0:
+            raise ValueError(
+                "last_lap_time_s must be positive when lap_count increments"
+            )
+        if previous_count == 0:
+            first_lap_time = lap_time
+
+    return first_lap_time
 
 
 def compute_case_metrics(samples):
@@ -843,6 +892,11 @@ def compute_case_metrics(samples):
     mpc_solve_times = _selected_values(
         normalized.mpc_solve_s, mpc_attempt_indices
     )
+    first_lap_time = _first_lap_time_s(
+        normalized.sim_time_s,
+        normalized.lap_count,
+        normalized.last_lap_time_s,
+    )
 
     return CaseMetrics(
         sample_count=len(normalized.sim_time_s),
@@ -969,6 +1023,7 @@ def compute_case_metrics(samples):
             normalized.progress[-1] if normalized.progress is not None else None
         ),
         lap_count=(max(normalized.lap_count) if normalized.lap_count else None),
+        first_lap_time_s=first_lap_time,
         speed_p50_mps=_percentile(normalized.speed_mps, 0.50),
         speed_p90_mps=_percentile(normalized.speed_mps, 0.90),
         speed_p99_mps=_percentile(normalized.speed_mps, 0.99),

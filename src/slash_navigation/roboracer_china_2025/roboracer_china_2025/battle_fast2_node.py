@@ -35,6 +35,19 @@ except ImportError:
     from reachability_core import ReachabilityConfig, select_reachable_gap
 
 try:
+    from .hybrid_recovery import (
+        HybridRecoveryConfig,
+        HybridRecoveryDecision,
+        select_hybrid_recovery,
+    )
+except ImportError:
+    from hybrid_recovery import (
+        HybridRecoveryConfig,
+        HybridRecoveryDecision,
+        select_hybrid_recovery,
+    )
+
+try:
     from .advisor_candidate_scoring import (
         AdvisorSnapshot,
         Candidate,
@@ -141,6 +154,7 @@ class BattleVehicleNode(Node):
         self.declare_parameter('reactive_speed_limit_topic', '/battle_fast2/reactive_speed_limit_mps')
         self.declare_parameter('base_speed_scale', 1.5)
         self.declare_parameter('command_speed_limit', 5.0)
+        self.declare_parameter('command_steering_limit', 0.0)
         self.declare_parameter('shield_use_measured_speed', True)
         self.declare_parameter('shield_scan_topic', '/scan')
         self.declare_parameter('shield_odom_topic', '/odom')
@@ -251,7 +265,19 @@ class BattleVehicleNode(Node):
         self.declare_parameter('raceline_cost_progress_weight', 0.02)
         self.declare_parameter('raceline_cost_switch_weight', 0.12)
         self.declare_parameter('adaptive_speed_enabled', False)
+        self.declare_parameter('adaptive_passthrough_ceiling_enabled', False)
         self.declare_parameter('adaptive_speed_debug_topic', '/battle_fast2/adaptive_speed_debug')
+        self.declare_parameter('adaptive_recovery_enabled', False)
+        self.declare_parameter('adaptive_recovery_max_speed', 1.20)
+        self.declare_parameter('adaptive_recovery_min_clearance', 0.05)
+        self.declare_parameter('adaptive_recovery_max_steering_rate', 1.40)
+        self.declare_parameter('adaptive_recovery_steering_ready_tolerance', 0.03)
+        self.declare_parameter('adaptive_primary_fallback_enabled', True)
+        self.declare_parameter('adaptive_primary_fallback_max_speed', 1.20)
+        self.declare_parameter('adaptive_primary_fallback_min_clearance', 0.05)
+        self.declare_parameter('adaptive_primary_fallback_min_front_clearance', 0.45)
+        self.declare_parameter('adaptive_alternative_clearance_improvement', 0.05)
+        self.declare_parameter('adaptive_recovery_scan_stride', 1)
         self.declare_parameter('hard_speed_limit', 5.0)
         self.declare_parameter('nominal_straight_speed', 5.0)
         self.declare_parameter('minimum_speed', 2.5)
@@ -316,6 +342,9 @@ class BattleVehicleNode(Node):
         reactive_speed_limit_topic = self.get_parameter('reactive_speed_limit_topic').value
         self.base_speed_scale = float(self.get_parameter('base_speed_scale').value)
         self.command_speed_limit = float(self.get_parameter('command_speed_limit').value)
+        self.command_steering_limit = float(
+            self.get_parameter('command_steering_limit').value
+        )
         self.shield_use_measured_speed = bool(self.get_parameter('shield_use_measured_speed').value)
         shield_scan_topic = self.get_parameter('shield_scan_topic').value
         shield_odom_topic = self.get_parameter('shield_odom_topic').value
@@ -559,8 +588,54 @@ class BattleVehicleNode(Node):
             unknown_weight=float(self.get_parameter('reachability_unknown_weight').value),
             range_max=float(self.get_parameter('reachability_range_max').value),
         )
+        self.hybrid_recovery_config = HybridRecoveryConfig(
+            enabled=bool(self.get_parameter('adaptive_recovery_enabled').value),
+            maximum_speed_mps=float(
+                self.get_parameter('adaptive_recovery_max_speed').value
+            ),
+            minimum_predicted_clearance_m=float(
+                self.get_parameter('adaptive_recovery_min_clearance').value
+            ),
+            maximum_steering_rate_radps=float(
+                self.get_parameter('adaptive_recovery_max_steering_rate').value
+            ),
+            steering_ready_tolerance_rad=float(
+                self.get_parameter(
+                    'adaptive_recovery_steering_ready_tolerance'
+                ).value
+            ),
+            primary_fallback_enabled=bool(
+                self.get_parameter('adaptive_primary_fallback_enabled').value
+            ),
+            primary_fallback_maximum_speed_mps=float(
+                self.get_parameter('adaptive_primary_fallback_max_speed').value
+            ),
+            primary_fallback_minimum_clearance_m=float(
+                self.get_parameter(
+                    'adaptive_primary_fallback_min_clearance'
+                ).value
+            ),
+            primary_fallback_minimum_front_clearance_m=float(
+                self.get_parameter(
+                    'adaptive_primary_fallback_min_front_clearance'
+                ).value
+            ),
+            alternative_clearance_improvement_m=float(
+                self.get_parameter(
+                    'adaptive_alternative_clearance_improvement'
+                ).value
+            ),
+            scan_stride=int(
+                self.get_parameter('adaptive_recovery_scan_stride').value
+            ),
+        )
         self.adaptive_speed_config = AdaptiveSpeedConfig(
             enabled=bool(self.get_parameter('adaptive_speed_enabled').value),
+            passthrough_ceiling_enabled=bool(
+                self.get_parameter(
+                    'adaptive_passthrough_ceiling_enabled'
+                ).value
+            ),
             hard_speed_limit=float(self.get_parameter('hard_speed_limit').value),
             nominal_straight_speed=float(self.get_parameter('nominal_straight_speed').value),
             minimum_speed=float(self.get_parameter('minimum_speed').value),
@@ -2442,12 +2517,29 @@ class BattleVehicleNode(Node):
             )
         return drive_msg
 
+    def apply_command_steering_limit(self, drive_msg):
+        if (
+            self.command_steering_limit > 0.0
+            and math.isfinite(self.command_steering_limit)
+        ):
+            drive_msg.drive.steering_angle = float(
+                np.clip(
+                    drive_msg.drive.steering_angle,
+                    -self.command_steering_limit,
+                    self.command_steering_limit,
+                )
+            )
+        return drive_msg
+
     def apply_adaptive_speed_schedule(self, data, raw_ranges, drive_msg):
         now_ns = self.get_clock().now().nanoseconds
         if self.last_adaptive_stamp_ns is None:
             dt = 0.01
         else:
             dt = float(np.clip((now_ns - self.last_adaptive_stamp_ns) * 1e-9, 1e-3, 0.10))
+        # Certify the same primary steering that the command contract permits.
+        # The post-shield clamp remains in place for any later shield residual.
+        drive_msg = self.apply_command_steering_limit(drive_msg)
         steering = float(drive_msg.drive.steering_angle)
         steering_rate = (steering - self.last_adaptive_steering) / dt
         steering_jerk = (steering_rate - self.last_adaptive_steering_rate) / dt
@@ -2467,18 +2559,13 @@ class BattleVehicleNode(Node):
         if self.last_selected_candidate is not None:
             candidate_distance = max(
                 float(self.last_selected_candidate.predicted_path_length), 0.25)
-            candidate_path_curvature = (
-                2.0 * math.sin(float(self.last_selected_candidate.angle))
-                / candidate_distance
-            )
         else:
             candidate_distance = self.candidate_prediction_lookahead
-            candidate_path_curvature = None
-        target_angle = (
-            float(self.last_selected_candidate.angle)
-            if self.last_selected_candidate is not None
-            else steering
-        )
+        # This layer certifies the command that would actually be published.
+        # Candidate metadata describes the upstream target, but it must not
+        # override the curvature or directional clearance of the final Battle
+        # steering after its P/D, turn-rate, and optional raceline processing.
+        target_angle = steering
         previous_target_angle = (
             target_angle
             if self.last_adaptive_target_angle is None
@@ -2508,8 +2595,7 @@ class BattleVehicleNode(Node):
                 current_speed,
                 self.adaptive_speed_config,
             ),
-            path_curvature=candidate_path_curvature,
-            path_heading=target_angle,
+            path_heading=steering,
             front_clearance_half_angle_deg=dynamic_half_angle_deg,
         )
         raw_direction_clearance = float(trajectory.front_clearance)
@@ -2538,13 +2624,55 @@ class BattleVehicleNode(Node):
             passthrough_speed=float(drive_msg.drive.speed),
             previous_preview_curvature=self.last_adaptive_preview_curvature,
         )
-        drive_msg.drive.speed = float(result.final_speed)
+
+        recovery = HybridRecoveryDecision(
+            active=False,
+            steering_rad=steering,
+            speed_mps=0.0,
+            free_distance_m=0.0,
+            minimum_clearance_m=0.0,
+            score=-math.inf,
+            reason='not_requested',
+        )
+        if self.adaptive_speed_config.enabled and not result.candidate_valid:
+            recovery = select_hybrid_recovery(
+                ranges=raw_ranges,
+                angle_min_rad=float(data.angle_min),
+                angle_increment_rad=float(data.angle_increment),
+                current_speed_mps=current_speed,
+                previous_steering_rad=self.last_adaptive_steering,
+                dt_s=dt,
+                reachability_config=self.reachability_config,
+                recovery_config=self.hybrid_recovery_config,
+                primary_steering_rad=steering,
+                primary_speed_mps=float(drive_msg.drive.speed),
+                primary_minimum_clearance_m=(
+                    result.minimum_predicted_clearance
+                ),
+                primary_front_clearance_m=result.front_clearance,
+            )
+
+        executed_steering = (
+            float(recovery.steering_rad) if recovery.active else steering
+        )
+        executed_speed = (
+            float(recovery.speed_mps)
+            if recovery.active
+            else float(result.final_speed)
+        )
+        executed_steering_rate = (
+            executed_steering - self.last_adaptive_steering
+        ) / dt
+        drive_msg.drive.steering_angle = executed_steering
+        drive_msg.drive.speed = executed_speed
         self.last_adaptive_stamp_ns = now_ns
-        self.last_adaptive_steering = steering
-        self.last_adaptive_steering_rate = steering_rate
-        self.last_adaptive_command_speed = float(result.final_speed)
+        self.last_adaptive_steering = executed_steering
+        self.last_adaptive_steering_rate = executed_steering_rate
+        self.last_adaptive_command_speed = executed_speed
         self.last_adaptive_preview_curvature = float(result.preview_curvature)
-        self.last_adaptive_target_angle = target_angle
+        self.last_adaptive_target_angle = (
+            executed_steering if recovery.active else target_angle
+        )
         self.publish_adaptive_speed_debug(
             result,
             stability,
@@ -2554,6 +2682,7 @@ class BattleVehicleNode(Node):
             target_angle_rate,
             dynamic_half_angle_deg,
             raw_direction_clearance,
+            recovery,
         )
         return drive_msg
 
@@ -2567,6 +2696,7 @@ class BattleVehicleNode(Node):
         target_angle_rate,
         dynamic_half_angle_deg,
         raw_direction_clearance,
+        recovery,
     ):
         candidate_codes = {'base': 0.0, 'guided': 1.0}
         reason_codes = {
@@ -2577,6 +2707,7 @@ class BattleVehicleNode(Node):
             'stopping': 4.0,
             'stability': 5.0,
             'invalid_clearance': 6.0,
+            'primary_passthrough': 7.0,
         }
         msg = Float32MultiArray()
         msg.data = [
@@ -2610,6 +2741,22 @@ class BattleVehicleNode(Node):
             float(dynamic_half_angle_deg),
             float(raw_direction_clearance),
             float(result.front_clearance),
+            1.0 if recovery.active else 0.0,
+            float(recovery.speed_mps),
+            float(recovery.steering_rad),
+            float(recovery.free_distance_m),
+            float(recovery.minimum_clearance_m),
+            float(recovery.score),
+            {
+                'not_requested': 0.0,
+                'disabled': 1.0,
+                'recovery_presteer': 2.0,
+                'recovery_arc': 3.0,
+                'recovery_clearance_below_minimum': 4.0,
+                'primary_fallback_presteer': 5.0,
+                'primary_fallback': 6.0,
+                'alternative_clearance_gain_too_small': 7.0,
+            }.get(recovery.reason, -1.0),
         ]
         self.adaptive_speed_debug_pub.publish(msg)
 
@@ -2708,6 +2855,8 @@ class BattleVehicleNode(Node):
         # 【AC-ARPS】reachability 基础指令同样在发布前过滤（与原启发式共用同一安全层）
         if raw_ranges is not None:
             drive_msg = self.apply_predictive_shield(data, raw_ranges, drive_msg)
+
+        drive_msg = self.apply_command_steering_limit(drive_msg)
 
         self.drive_pub.publish(drive_msg)
 
@@ -3237,6 +3386,7 @@ class BattleVehicleNode(Node):
         # 【AC-ARPS 位置三】Follow/chaoche 已作用到基础速度之后、发布之前过滤：
         # 安全时完全透传；不安全时先只减速(保持δ)，减速仍不安全才加小幅转角残差
         drive_msg = self.apply_predictive_shield(data, raw_ranges, drive_msg)
+        drive_msg = self.apply_command_steering_limit(drive_msg)
         self.drive_pub.publish(drive_msg)
 
 def main(args=None):

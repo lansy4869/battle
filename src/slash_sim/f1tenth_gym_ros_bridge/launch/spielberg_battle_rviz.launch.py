@@ -100,6 +100,7 @@ def generate_launch_description():
         #   ↑ 调大：放开规划器速度；↓ 调小：全局压速，比 shield_max_speed 更靠前。
         #   注意：command_speed_limit 是“普通限速”，不算 AC-ARPS 风险介入。
         DeclareLaunchArgument("command_speed_limit", default_value="5.0"),
+        DeclareLaunchArgument("command_steering_limit", default_value="0.0"),
 
         # Minimum-curvature local trajectory planner. This is opt-in so A5 remains frozen.
         DeclareLaunchArgument("raceline_local_planner_enabled", default_value="false"),
@@ -141,10 +142,25 @@ def generate_launch_description():
         # Adaptive speed is opt-in. The original A5/iter012 speed path is unchanged
         # while disabled; 6/7 m/s experiments only raise hard_speed_limit explicitly.
         DeclareLaunchArgument("adaptive_speed_enabled", default_value="false"),
+        DeclareLaunchArgument("adaptive_passthrough_ceiling_enabled", default_value="false"),
         DeclareLaunchArgument(
             "adaptive_speed_debug_topic",
             default_value="/battle_fast2/adaptive_speed_debug",
         ),
+        DeclareLaunchArgument("adaptive_recovery_enabled", default_value="false"),
+        DeclareLaunchArgument("adaptive_recovery_max_speed", default_value="1.20"),
+        DeclareLaunchArgument("adaptive_recovery_min_clearance", default_value="0.05"),
+        DeclareLaunchArgument("adaptive_recovery_max_steering_rate", default_value="1.40"),
+        DeclareLaunchArgument(
+            "adaptive_recovery_steering_ready_tolerance",
+            default_value="0.03",
+        ),
+        DeclareLaunchArgument("adaptive_primary_fallback_enabled", default_value="true"),
+        DeclareLaunchArgument("adaptive_primary_fallback_max_speed", default_value="1.20"),
+        DeclareLaunchArgument("adaptive_primary_fallback_min_clearance", default_value="0.05"),
+        DeclareLaunchArgument("adaptive_primary_fallback_min_front_clearance", default_value="0.45"),
+        DeclareLaunchArgument("adaptive_alternative_clearance_improvement", default_value="0.05"),
+        DeclareLaunchArgument("adaptive_recovery_scan_stride", default_value="1"),
         DeclareLaunchArgument("hard_speed_limit", default_value="5.0"),
         DeclareLaunchArgument("nominal_straight_speed", default_value="5.0"),
         DeclareLaunchArgument("minimum_speed", default_value="2.5"),
@@ -619,6 +635,7 @@ def generate_launch_description():
                 # —— 基础控制器 ——
                 "-p", ["base_speed_scale:=", LaunchConfiguration("base_speed_scale")],
                 "-p", ["command_speed_limit:=", LaunchConfiguration("command_speed_limit")],
+                "-p", ["command_steering_limit:=", LaunchConfiguration("command_steering_limit")],
                 "-p", ["raceline_local_planner_enabled:=", LaunchConfiguration("raceline_local_planner_enabled")],
                 "-p", ["raceline_local_trajectory_csv:=", LaunchConfiguration("raceline_local_trajectory_csv")],
                 "-p", ["raceline_candidate_lookaheads_csv:=", LaunchConfiguration("raceline_candidate_lookaheads_csv")],
@@ -652,7 +669,19 @@ def generate_launch_description():
                 "-p", ["raceline_cost_progress_weight:=", LaunchConfiguration("raceline_cost_progress_weight")],
                 "-p", ["raceline_cost_switch_weight:=", LaunchConfiguration("raceline_cost_switch_weight")],
                 "-p", ["adaptive_speed_enabled:=", LaunchConfiguration("adaptive_speed_enabled")],
+                "-p", ["adaptive_passthrough_ceiling_enabled:=", LaunchConfiguration("adaptive_passthrough_ceiling_enabled")],
                 "-p", ["adaptive_speed_debug_topic:=", LaunchConfiguration("adaptive_speed_debug_topic")],
+                "-p", ["adaptive_recovery_enabled:=", LaunchConfiguration("adaptive_recovery_enabled")],
+                "-p", ["adaptive_recovery_max_speed:=", LaunchConfiguration("adaptive_recovery_max_speed")],
+                "-p", ["adaptive_recovery_min_clearance:=", LaunchConfiguration("adaptive_recovery_min_clearance")],
+                "-p", ["adaptive_recovery_max_steering_rate:=", LaunchConfiguration("adaptive_recovery_max_steering_rate")],
+                "-p", ["adaptive_recovery_steering_ready_tolerance:=", LaunchConfiguration("adaptive_recovery_steering_ready_tolerance")],
+                "-p", ["adaptive_primary_fallback_enabled:=", LaunchConfiguration("adaptive_primary_fallback_enabled")],
+                "-p", ["adaptive_primary_fallback_max_speed:=", LaunchConfiguration("adaptive_primary_fallback_max_speed")],
+                "-p", ["adaptive_primary_fallback_min_clearance:=", LaunchConfiguration("adaptive_primary_fallback_min_clearance")],
+                "-p", ["adaptive_primary_fallback_min_front_clearance:=", LaunchConfiguration("adaptive_primary_fallback_min_front_clearance")],
+                "-p", ["adaptive_alternative_clearance_improvement:=", LaunchConfiguration("adaptive_alternative_clearance_improvement")],
+                "-p", ["adaptive_recovery_scan_stride:=", LaunchConfiguration("adaptive_recovery_scan_stride")],
                 "-p", ["hard_speed_limit:=", LaunchConfiguration("hard_speed_limit")],
                 "-p", ["nominal_straight_speed:=", LaunchConfiguration("nominal_straight_speed")],
                 "-p", ["minimum_speed:=", LaunchConfiguration("minimum_speed")],

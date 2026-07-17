@@ -91,6 +91,8 @@ class F1TenthGymBridge(Node):
         self.declare_parameter("publish_path", not self.benchmark_mode)
         self.declare_parameter("publish_markers", not self.benchmark_mode)
         self.declare_parameter("publish_map", not self.benchmark_mode)
+        self.declare_parameter("path_publish_stride", 1)
+        self.declare_parameter("path_max_poses", 2000)
 
         self.map_base = str(self.get_parameter("map_base").value)
         self.map_ext = str(self.get_parameter("map_ext").value)
@@ -125,6 +127,14 @@ class F1TenthGymBridge(Node):
         self.publish_path = bool(self.get_parameter("publish_path").value)
         self.publish_markers = bool(self.get_parameter("publish_markers").value)
         self.publish_map = bool(self.get_parameter("publish_map").value)
+        self.path_publish_stride = int(
+            self.get_parameter("path_publish_stride").value
+        )
+        self.path_max_poses = int(self.get_parameter("path_max_poses").value)
+        if self.path_publish_stride < 1:
+            raise ValueError("path_publish_stride must be at least 1")
+        if self.path_max_poses < 1:
+            raise ValueError("path_max_poses must be at least 1")
         self.publish_full_scan = bool(self.get_parameter("publish_full_scan").value)
         self.publish_racing_scan = bool(self.get_parameter("publish_racing_scan").value)
         self.racing_half_angle = math.radians(float(self.get_parameter("racing_half_angle_deg").value))
@@ -344,7 +354,11 @@ class F1TenthGymBridge(Node):
         self._publish_scans(stamp)
         if self.publish_markers:
             self._publish_car_marker(stamp)
-        if self.publish_path:
+        if (
+            self.publish_path
+            and not self.episode_stopped
+            and self.sim_step % self.path_publish_stride == 0
+        ):
             self._publish_path(stamp)
         self._publish_experiment_status(stamp, time.monotonic())
 
@@ -499,8 +513,8 @@ class F1TenthGymBridge(Node):
         pose.pose.orientation = yaw_to_quaternion(float(self.obs["poses_theta"][0]))
         self.path_msg.header.stamp = stamp
         self.path_msg.poses.append(pose)
-        if len(self.path_msg.poses) > 2000:
-            self.path_msg.poses = self.path_msg.poses[-2000:]
+        if len(self.path_msg.poses) > self.path_max_poses:
+            self.path_msg.poses = self.path_msg.poses[-self.path_max_poses :]
         self.path_pub.publish(self.path_msg)
 
     def _publish_static_visuals(self):

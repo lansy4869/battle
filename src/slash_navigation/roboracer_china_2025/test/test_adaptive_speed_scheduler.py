@@ -66,6 +66,42 @@ def test_straight_with_free_clearance_reaches_hard_limit():
     assert result.final_speed <= result.hard_speed_limit
 
 
+def test_passthrough_ceiling_is_a_filter_and_does_not_reshape_safe_primary_speed():
+    core = scheduler(passthrough_ceiling_enabled=True)
+    result = core.compute(
+        trajectory=trajectory(),
+        current_speed=0.0,
+        previous_command_speed=0.0,
+        dt=0.02,
+        stability=StabilityMetrics(),
+        passthrough_speed=2.3,
+    )
+
+    assert result.candidate_valid
+    assert result.reason == "primary_passthrough"
+    assert result.raw_target_speed == 2.3
+    assert result.rate_limited_speed == 2.3
+    assert result.final_speed == 2.3
+
+
+def test_passthrough_ceiling_still_applies_a_lower_safety_limit():
+    core = scheduler(
+        passthrough_ceiling_enabled=True,
+        max_deceleration=100.0,
+    )
+    result = core.compute(
+        trajectory=trajectory(curvature=0.5),
+        current_speed=5.0,
+        previous_command_speed=5.0,
+        dt=1.0,
+        stability=StabilityMetrics(),
+        passthrough_speed=5.0,
+    )
+
+    assert result.reason == "curvature"
+    assert result.final_speed < 5.0
+
+
 def test_curvature_increase_monotonically_reduces_speed():
     core = scheduler(max_acceleration=100.0, max_deceleration=100.0)
     speeds = [

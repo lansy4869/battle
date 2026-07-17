@@ -979,6 +979,42 @@ def test_case_outputs_are_atomic_deterministic_and_machine_readable(tmp_path):
     assert "minimum_clearance_m" in verdict_text
 
 
+def test_first_lap_time_is_gateable_and_exported_to_every_verdict_artifact(
+    tmp_path,
+):
+    metrics = compute_case_metrics(
+        metric_samples(
+            lap_count=[0, 1],
+            last_lap_time_s=[0.0, 0.75],
+        )
+    )
+    gates = GateSet.from_mapping(
+        {
+            "first_lap_time_s": {
+                "maximum": 0.80,
+                "required": True,
+            }
+        },
+        method="future_vda_rhp",
+        required_topics=REQUIRED_TOPICS,
+    )
+
+    verdict = evaluate_case(complete_evidence(metrics), gates)
+    paths = write_case_outputs(tmp_path, metrics, verdict)
+
+    assert verdict.passed
+    assert verdict.results[0].name == "first_lap_time_s"
+    assert verdict.results[0].value == pytest.approx(0.75)
+    metrics_payload = json.loads(paths["metrics_json"].read_text())
+    assert metrics_payload["first_lap_time_s"] == pytest.approx(0.75)
+    with paths["metrics_csv"].open(newline="") as stream:
+        rows = list(csv.DictReader(stream))
+    assert float(rows[0]["first_lap_time_s"]) == pytest.approx(0.75)
+    verdict_text = paths["verdict_markdown"].read_text()
+    assert "first_lap_time_s" in verdict_text
+    assert "0.75" in verdict_text
+
+
 def test_case_evidence_and_gate_set_are_immutable():
     evidence = complete_evidence()
     gates = foundation_gates()

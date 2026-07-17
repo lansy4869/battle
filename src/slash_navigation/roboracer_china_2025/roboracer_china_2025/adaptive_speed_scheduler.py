@@ -10,6 +10,7 @@ import numpy as np
 @dataclass
 class AdaptiveSpeedConfig:
     enabled: bool = False
+    passthrough_ceiling_enabled: bool = False
     hard_speed_limit: float = 5.0
     nominal_straight_speed: float = 5.0
     minimum_speed: float = 2.5
@@ -505,6 +506,7 @@ class AdaptiveSpeedScheduler:
         if not candidate_valid:
             raw_target = 0.0
             reason = "invalid_clearance"
+            passthrough_selected = False
         else:
             limits = {
                 "hard_limit": nominal_limit,
@@ -517,10 +519,20 @@ class AdaptiveSpeedScheduler:
             raw_target = float(limits[reason])
             if not emergency:
                 raw_target = max(raw_target, float(config.minimum_speed))
+            bounded_passthrough = float(np.clip(passthrough, 0.0, hard_limit))
+            passthrough_selected = bool(
+                config.passthrough_ceiling_enabled
+                and bounded_passthrough <= raw_target
+            )
+            if passthrough_selected:
+                raw_target = bounded_passthrough
+                reason = "primary_passthrough"
 
         dt = max(float(dt), 1e-4)
         previous = max(float(previous_command_speed), 0.0)
-        if raw_target >= previous:
+        if passthrough_selected:
+            rate_limited = raw_target
+        elif raw_target >= previous:
             recovering = (
                 previous_preview_curvature is not None
                 and preview_curvature < 0.75 * max(float(previous_preview_curvature), 1e-9)
@@ -532,8 +544,13 @@ class AdaptiveSpeedScheduler:
             deceleration = float(config.emergency_deceleration if emergency else config.max_deceleration)
             rate_limited = max(raw_target, previous - deceleration * dt)
         final_speed = float(np.clip(rate_limited, 0.0, hard_limit))
-        if not emergency:
+        if not emergency and not passthrough_selected:
             final_speed = max(final_speed, min(float(config.minimum_speed), hard_limit))
+        if config.passthrough_ceiling_enabled:
+            final_speed = min(
+                final_speed,
+                float(np.clip(passthrough, 0.0, hard_limit)),
+            )
         acceleration_command = (final_speed - previous) / dt
         return AdaptiveSpeedResult(
             selected_candidate_type=str(trajectory.candidate_type),

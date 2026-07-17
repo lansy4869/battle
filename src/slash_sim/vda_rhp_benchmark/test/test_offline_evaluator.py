@@ -1,4 +1,5 @@
 import copy
+import csv
 import hashlib
 import json
 import math
@@ -791,6 +792,55 @@ def test_real_cdr_bag_at_native_unequal_rates_finalizes_typed_evidence(tmp_path)
     assert metrics_document["evidence"]["coverage_contract"][
         "native_source_receipt_max_skew_s"
     ] == 1.0
+
+
+def test_native_first_lap_time_is_extracted_and_exported(tmp_path):
+    records = messages_by_topic()
+    statuses = [
+        message
+        for topic, _, message in records
+        if topic == "/f1tenth_gym/experiment_status"
+    ]
+    for status, lap_count, last_lap_time_s in zip(
+        statuses,
+        (0, 0, 1),
+        (0.0, 0.0, 1.75),
+    ):
+        status.lap_count = lap_count
+        status.last_lap_time_s = last_lap_time_s
+
+    result = finalize_case_evidence(make_request(tmp_path, records=records))
+
+    assert result.native_samples.status[-1].last_lap_time_s == pytest.approx(
+        1.75
+    )
+    assert result.evidence.metrics.first_lap_time_s == pytest.approx(1.75)
+    metrics_document = json.loads(
+        result.artifact_paths["metrics_json"].read_text(encoding="utf-8")
+    )
+    assert metrics_document["first_lap_time_s"] == pytest.approx(1.75)
+    with result.artifact_paths["metrics_csv"].open(newline="") as stream:
+        rows = list(csv.DictReader(stream))
+    assert float(rows[0]["first_lap_time_s"]) == pytest.approx(1.75)
+
+
+def test_native_lap_time_sequence_fails_closed_when_not_latched(tmp_path):
+    records = messages_by_topic()
+    statuses = [
+        message
+        for topic, _, message in records
+        if topic == "/f1tenth_gym/experiment_status"
+    ]
+    for status, lap_count, last_lap_time_s in zip(
+        statuses,
+        (0, 1, 1),
+        (0.0, 0.75, 0.80),
+    ):
+        status.lap_count = lap_count
+        status.last_lap_time_s = last_lap_time_s
+
+    with pytest.raises(EvidenceFinalizationError, match="last_lap_time_s.*latched"):
+        finalize_case_evidence(make_request(tmp_path, records=records))
 
 
 def test_full_method_real_cdr_profiles_stamps_and_all_exact_topics(tmp_path):
