@@ -1,0 +1,49 @@
+schema_version: 1
+observed_utc: "2026-07-15T18:13:30Z"
+foundation_commit: 56203a7dc097c0e294c2539fda78b0d0c767a37b
+evidence:
+  novelty_gate: OPEN
+  full_text_review: COMPLETE
+  reproduction_fidelity: FUNCTIONAL_FULLTEXT_INFORMED
+dependencies:
+  osqp: 0.6.7.post3
+  sqlite3: 3.31.1
+vehicle_contract_artifact_sha256: 8e3e24cb3164ec82ecfc666473eddd4727e048dd5ea960281d7c70f1585399c8
+vehicle_surfaces:
+  - gym_params
+  - planner_config
+  - base_to_laser_tf
+  - scan_origin
+  - clearance_evaluator
+protected_sources:
+  - path: src/slash_navigation/roboracer_china_2025/battle_fast2_node.py
+    sha256: 4ae33af2e175835aba5504677116541c5ae03e4147fea3f71408ec8afef40094
+  - path: src/slash_navigation/roboracer_china_2025/launch/battle_fast2.launch.py
+    sha256: 445167636c3f99e4675d2e39e4bfb818a99704aaf6fd31382dd61b3efb8edb9f
+  - path: src/slash_navigation/roboracer_china_2025/launch/global_mpc_battle_arbiter.launch.py
+    sha256: d75d2e71e79d5eb786653fd0474bc0a6ee1b0a210a58db859cced603fb7d9a3b
+  - path: src/slash_navigation/roboracer_china_2025/roboracer_china_2025/battle_fast2_node.py
+    sha256: c58c062a3a41cc29d2183813bfb190702017738f141b8b3722140475d970a9b8
+  - path: src/slash_navigation/roboracer_china_2025/roboracer_china_2025/adaptive_speed_scheduler.py
+    sha256: 2f97232f388962968f5c0c5eb3f6d126f7088a4f204aa644c990fbc55fb1d8dc
+  - path: src/slash_navigation/roboracer_china_2025/roboracer_china_2025/advisor_candidate_scoring.py
+    sha256: cc5f5b659a3db97df4eeae5f1e173b17e49f2096bfeaca491342d038793d14cd
+  - path: src/slash_navigation/roboracer_china_2025/roboracer_china_2025/drive_arbiter_core.py
+    sha256: c6d2f07df357fa53ee66fd00957901483af3638900220af2e514dcd2b30c055e
+  - path: src/slash_navigation/roboracer_china_2025/roboracer_china_2025/drive_arbiter_node.py
+    sha256: 2e9b6fa04e253ae8c668f1bb6173a3855a4474800a5678782b3d95f803c5bb77
+  - path: src/slash_navigation/roboracer_china_2025/roboracer_china_2025/global_raceline_advisor.py
+    sha256: 6a3ec40798799380b9d8a144c34a2e4963dc904d0670d1b19caf3e2c0cad622c
+  - path: src/slash_navigation/roboracer_china_2025/roboracer_china_2025/global_raceline_advisor_node.py
+    sha256: 8d7d44b4c5ddbe1679c1ec4c1cbab058a92e60967caab35a5b26391b4fd97098
+  - path: src/slash_navigation/roboracer_china_2025/roboracer_china_2025/local_racing_line.py
+    sha256: 59723142a517e3b3aec095248f217eb4cacdfade17e834c5f94e7da169e5226f
+  - path: src/slash_navigation/roboracer_china_2025/roboracer_china_2025/raceline_guided_local_planner.py
+    sha256: 0eb4d38ed94e5588c1e931578795ca1c77b071ca96ccbeb746ae6c2575127c3c
+  - path: src/slash_navigation/roboracer_china_2025/roboracer_china_2025/reachability_core.py
+    sha256: db93dbe9c98aea92a2b3ddef7427834687912dd72b27f05fd6c91a22ab6bd7bd
+tests:
+  passed: 1261
+  failed: 0
+foundation_case_verdict: PASS
+plan02_preflight_verdict: PASS

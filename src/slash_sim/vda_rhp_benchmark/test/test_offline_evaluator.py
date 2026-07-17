@@ -1,3 +1,4 @@
+import copy
 import hashlib
 import json
 import math
@@ -193,6 +194,8 @@ def write_bag(case_directory, records=None, required_topics=None):
 
 def future_messages(method):
     from nav_msgs.msg import Path as PathMessage
+    from geometry_msgs.msg import PoseStamped
+    from vda_rhp_core.ltv_mpc import TRACKER_BACKEND_IDENTITY
     from vda_rhp_msgs.msg import (
         PlannerDebug,
         PlannerProfiling,
@@ -200,35 +203,65 @@ def future_messages(method):
     )
 
     records = messages_by_topic()
-    for timestamp_ns in (1_400_000_000, 2_200_000_000, 2_800_000_000):
+    for index, timestamp_ns in enumerate(
+        (1_400_000_000, 2_200_000_000, 2_800_000_000)
+    ):
+        scan_timestamp_ns = timestamp_ns - 10_000_000
         debug = PlannerDebug()
         stamp(debug.header, timestamp_ns)
         debug.method_variant = method
+        debug.tracker_backend = debug.TRACKER_OSQP_MPC
+        debug.tracker_backend_identity = TRACKER_BACKEND_IDENTITY
         debug.candidate_total = 10
         debug.candidate_feasible = 10
         debug.committed_valid = True
+        debug.commit_reused = index > 0
+        debug.trajectory_switched = index == 0
+        debug.commit_reason = "initial" if index == 0 else "reused"
+        debug.commit_progress = 0.1 * index
+        debug.commit_displacement_m = 0.2 * index
+        debug.commit_discontinuity_m = 0.05 if index == 0 else 0.0
+        debug.minimum_clearance_valid = True
         debug.minimum_clearance_m = 2.0
         debug.tracking_lateral_error_m = 0.01
         debug.tracking_heading_error_rad = 0.01
+        debug.tracking_error_valid = True
+        debug.adaptive_enabled = False
+        debug.mpc_attempted = True
+        debug.mpc_success = True
+        debug.mpc_status = "solved"
+        debug.mpc_workspace_reused = index > 0
         records.append(("/vda_rhp/planner_debug", timestamp_ns, debug))
 
         profiling = PlannerProfiling()
         stamp(profiling.header, timestamp_ns)
+        profiling.frame_sequence = index + 1
         profiling.scan_stamp.sec = timestamp_ns // 1_000_000_000
         profiling.scan_stamp.nanosec = (
             timestamp_ns % 1_000_000_000 - 10_000_000
         )
         profiling.odom_stamp.sec = profiling.scan_stamp.sec
         profiling.odom_stamp.nanosec = profiling.scan_stamp.nanosec
+        profiling.scan_stamp_valid = True
+        profiling.odom_stamp_valid = True
         profiling.scan_age_ms = 10.0
         profiling.odom_age_ms = 10.0
+        profiling.mpc_solve_ms = 5.0
         profiling.total_ms = 10.0
         profiling.deadline_ms = 50.0
         profiling.deadline_missed = False
         records.append(("/vda_rhp/planner_profiling", timestamp_ns, profiling))
 
         committed = PathMessage()
-        stamp(committed.header, timestamp_ns)
+        stamp(committed.header, scan_timestamp_ns)
+        committed.header.frame_id = "base_link"
+        for x_m in (0.0, 0.25, 0.50):
+            pose = PoseStamped()
+            stamp(pose.header, scan_timestamp_ns)
+            pose.header.frame_id = "base_link"
+            pose.pose.position.x = x_m
+            pose.pose.orientation.w = 1.0
+            committed.poses.append(pose)
         records.append(("/vda_rhp/committed_trajectory", timestamp_ns, committed))
         if method == "vda_rhp_full":
             corridor = TemporalCorridor()
@@ -236,6 +269,75 @@ def future_messages(method):
             records.append((
                 "/vda_rhp/temporal_corridor", timestamp_ns, corridor,
             ))
+    return records
+
+
+def append_terminal_partial_planner_frame(records, timestamp_ns=3_010_000_000):
+    """Append Path/command/Debug while deliberately omitting Profiling."""
+
+    from ackermann_msgs.msg import AckermannDriveStamped
+
+    last_debug = next(
+        message
+        for topic, receipt_ns, message in reversed(records)
+        if topic == "/vda_rhp/planner_debug"
+    )
+    terminal_debug = copy.deepcopy(last_debug)
+    stamp(terminal_debug.header, timestamp_ns)
+    terminal_debug.commit_reused = True
+    terminal_debug.trajectory_switched = False
+    terminal_debug.commit_reason = "reused"
+
+    scan_timestamp_ns = timestamp_ns - 10_000_000
+    last_path = next(
+        message
+        for topic, receipt_ns, message in reversed(records)
+        if topic == "/vda_rhp/committed_trajectory"
+    )
+    terminal_path = copy.deepcopy(last_path)
+    stamp(terminal_path.header, scan_timestamp_ns)
+    for pose in terminal_path.poses:
+        stamp(pose.header, scan_timestamp_ns)
+
+    terminal_command = AckermannDriveStamped()
+    stamp(terminal_command.header, scan_timestamp_ns)
+    terminal_command.drive.speed = 0.5
+    terminal_command.drive.steering_angle = 0.01
+
+    records.extend(
+        (
+            (
+                "/vda_rhp/committed_trajectory",
+                timestamp_ns - 5_000_000,
+                terminal_path,
+            ),
+            ("/drive_vda_shadow", timestamp_ns - 2_000_000, terminal_command),
+            ("/vda_rhp/planner_debug", timestamp_ns, terminal_debug),
+        )
+    )
+    return records
+
+
+def append_terminal_path_only_frame(records, timestamp_ns=3_005_000_000):
+    """Append only the first publication of one terminal planner frame."""
+
+    last_path = next(
+        message
+        for topic, receipt_ns, message in reversed(records)
+        if topic == "/vda_rhp/committed_trajectory"
+    )
+    terminal_path = copy.deepcopy(last_path)
+    scan_timestamp_ns = timestamp_ns - 10_000_000
+    stamp(terminal_path.header, scan_timestamp_ns)
+    for pose in terminal_path.poses:
+        stamp(pose.header, scan_timestamp_ns)
+    records.append(
+        (
+            "/vda_rhp/committed_trajectory",
+            timestamp_ns,
+            terminal_path,
+        )
+    )
     return records
 
 
@@ -552,6 +654,21 @@ def make_future_request(tmp_path, records=None):
     manifest_document = yaml.safe_load(manifest_path.read_text(encoding="utf-8"))
     manifest_document["method"] = method
     manifest_document["topics"] = list(required_topics)
+    manifest_document["processes"] = [
+        {
+            "name": "controller",
+            "role": "controller",
+            "argv": [
+                "ros2",
+                "run",
+                "vda_rhp_planner",
+                "vda_rhp_controller",
+                "--ros-args",
+                "-p",
+                "mode:=fixed",
+            ],
+        }
+    ]
     manifest_path.write_text(
         yaml.safe_dump(manifest_document, sort_keys=False), encoding="utf-8"
     )
@@ -568,6 +685,32 @@ def make_future_request(tmp_path, records=None):
             "method": method,
             "required_topics": required_topics,
             "gates": gates,
+            "prepared_input_bindings": tuple(
+                binding(request.case_directory / name)
+                for name in ("manifest.yaml", "params.yaml")
+            ),
+        }
+    )
+
+
+def with_manifest_controller_mode(request, mode):
+    manifest_path = request.case_directory / "manifest.yaml"
+    manifest = yaml.safe_load(manifest_path.read_text(encoding="utf-8"))
+    controller = next(
+        process
+        for process in manifest["processes"]
+        if process["role"] == "controller"
+    )
+    controller["argv"] = [
+        "mode:={}".format(mode) if item.startswith("mode:=") else item
+        for item in controller["argv"]
+    ]
+    manifest_path.write_text(
+        yaml.safe_dump(manifest, sort_keys=False), encoding="utf-8"
+    )
+    return FinalizationRequest(
+        **{
+            **request.__dict__,
             "prepared_input_bindings": tuple(
                 binding(request.case_directory / name)
                 for name in ("manifest.yaml", "params.yaml")
@@ -619,6 +762,7 @@ def test_real_cdr_bag_at_native_unequal_rates_finalizes_typed_evidence(tmp_path)
         "scans": 3,
         "odometry": 3,
         "ground_truth": 3,
+        "committed_trajectories": 0,
         "planner_debug": 0,
         "planner_profiling": 0,
     }
@@ -657,9 +801,25 @@ def test_full_method_real_cdr_profiles_stamps_and_all_exact_topics(tmp_path):
     assert result.verdict.passed
     assert len(result.native_samples.planner_debug) == 3
     assert len(result.native_samples.planner_profiling) == 3
+    assert len(result.native_samples.committed_trajectories) == 3
+    assert all(
+        sample.point_count == 3
+        and sample.arc_length_m == pytest.approx(0.50)
+        for sample in result.native_samples.committed_trajectories
+    )
     assert result.native_samples.planner_profiling[0].scan_age_s == pytest.approx(
         0.01
     )
+    metrics = result.evidence.metrics
+    assert metrics.candidate_feasible_rate == 1.0
+    assert metrics.commit_handoff_discontinuity_p95_m == pytest.approx(0.05)
+    assert metrics.tracking_error_valid_rate == 1.0
+    assert metrics.mpc_success_rate == 1.0
+    assert metrics.mpc_solve_p95_s == pytest.approx(0.005)
+    assert metrics.mpc_solve_p99_s == pytest.approx(0.005)
+    assert metrics.mpc_internal_deadline_miss_rate == 0.0
+    assert metrics.deadline_miss_rate == 0.0
+    assert metrics.adaptive_enabled_rate == 0.0
     metrics_document = json.loads(
         result.artifact_paths["metrics_json"].read_text(encoding="utf-8")
     )
@@ -674,6 +834,257 @@ def test_full_method_real_cdr_profiles_stamps_and_all_exact_topics(tmp_path):
         "/vda_rhp/committed_trajectory": 3,
         "/vda_rhp/temporal_corridor": 3,
     }
+    planner_contract = metrics_document["evidence"][
+        "planner_evidence_contract"
+    ]
+    assert metrics_document["evidence"]["controller_mode"] == "fixed"
+    assert planner_contract["tracker_backend_identities"] == [
+        result.native_samples.planner_debug[0].tracker_backend_identity
+    ]
+    assert planner_contract["mpc_attempted_frame_count"] == 3
+    assert planner_contract["mpc_success_frame_count"] == 3
+    assert planner_contract["valid_commit_frame_count"] == 3
+    assert planner_contract["committed_trajectory_count"] == 3
+    assert planner_contract["minimum_committed_path_arc_length_m"] == 0.35
+    assert metrics_document["evidence"]["coverage_contract"][
+        "sparse_event_evidence_topics"
+    ] == ["/vda_rhp/committed_trajectory"]
+
+
+@pytest.mark.parametrize(
+    "mutation,match",
+    (
+        ("empty", "3..4096 poses"),
+        ("path_frame", "frame_id"),
+        ("pose_frame", "frame_id"),
+        ("pose_stamp", "pose stamp"),
+        ("nonfinite", "finite"),
+        ("quaternion", "unit planar pose"),
+        ("duplicate", "adjacent spacing"),
+        ("short_arc", "arc length"),
+        ("long_segment", "adjacent spacing"),
+        ("decision_stamp", "valid commit decision scan stamp"),
+    ),
+)
+def test_committed_path_geometry_and_stamp_contract_fails_closed(
+    tmp_path, mutation, match
+):
+    records = future_messages("vda_rhp_full")
+    path = next(
+        message
+        for topic, _, message in records
+        if topic == "/vda_rhp/committed_trajectory"
+    )
+    if mutation == "empty":
+        path.poses = []
+    elif mutation == "path_frame":
+        path.header.frame_id = "map"
+    elif mutation == "pose_frame":
+        path.poses[1].header.frame_id = "odom"
+    elif mutation == "pose_stamp":
+        path.poses[1].header.stamp.nanosec += 1
+    elif mutation == "nonfinite":
+        path.poses[1].pose.position.y = float("nan")
+    elif mutation == "quaternion":
+        path.poses[1].pose.orientation.w = 0.5
+    elif mutation == "duplicate":
+        path.poses[1].pose.position.x = path.poses[0].pose.position.x
+    elif mutation == "short_arc":
+        for pose, x_m in zip(path.poses, (0.0, 0.1, 0.2)):
+            pose.pose.position.x = x_m
+    elif mutation == "long_segment":
+        for pose, x_m in zip(path.poses, (0.0, 3.0, 6.0)):
+            pose.pose.position.x = x_m
+    else:
+        changed_stamp_ns = (
+            path.header.stamp.sec * 1_000_000_000
+            + path.header.stamp.nanosec
+            + 1_000_000
+        )
+        stamp(path.header, changed_stamp_ns)
+        for pose in path.poses:
+            stamp(pose.header, changed_stamp_ns)
+
+    with pytest.raises(EvidenceFinalizationError, match=match):
+        finalize_case_evidence(make_future_request(tmp_path, records=records))
+
+
+def test_missing_committed_path_cannot_be_replaced_by_debug_boolean(tmp_path):
+    records = [
+        record
+        for record in future_messages("vda_rhp_full")
+        if not (
+            record[0] == "/vda_rhp/committed_trajectory"
+            and record[1] == 2_800_000_000
+        )
+    ]
+
+    with pytest.raises(
+        EvidenceFinalizationError,
+        match="count disagrees with valid commit decisions",
+    ):
+        finalize_case_evidence(make_future_request(tmp_path, records=records))
+
+
+def test_committed_path_is_sparse_event_evidence_not_a_heartbeat(tmp_path):
+    records = future_messages("vda_rhp_full")
+    for topic, timestamp_ns, message in records:
+        if topic == "/vda_rhp/planner_debug" and timestamp_ns == 2_200_000_000:
+            message.committed_valid = False
+            message.commit_reused = False
+            message.trajectory_switched = False
+    records = [
+        record
+        for record in records
+        if not (
+            record[0] == "/vda_rhp/committed_trajectory"
+            and record[1] == 2_200_000_000
+        )
+    ]
+
+    result = finalize_case_evidence(
+        make_future_request(tmp_path, records=records)
+    )
+
+    # Finalization succeeds; the independent functional coverage gate is
+    # expected to fail for this deliberately tiny 2/3-valid fixture.
+    assert result.verdict.failed_gates == ("committed_coverage",)
+    assert len(result.native_samples.committed_trajectories) == 2
+    assert sum(
+        sample.committed_valid for sample in result.native_samples.planner_debug
+    ) == 2
+
+
+def test_committed_safe_prefix_may_be_shorter_than_vehicle_length(tmp_path):
+    records = future_messages("vda_rhp_full")
+    for topic, _, message in records:
+        if topic != "/vda_rhp/committed_trajectory":
+            continue
+        for pose, x_m in zip(message.poses, (0.0, 0.18, 0.36)):
+            pose.pose.position.x = x_m
+
+    result = finalize_case_evidence(
+        make_future_request(tmp_path, records=records)
+    )
+
+    assert result.verdict.passed
+    assert all(
+        sample.arc_length_m == pytest.approx(0.36)
+        for sample in result.native_samples.committed_trajectories
+    )
+
+
+def test_committed_paths_reject_repeated_admitted_scan_stamp(tmp_path):
+    records = future_messages("vda_rhp_full")
+    paths = [
+        message
+        for topic, _, message in records
+        if topic == "/vda_rhp/committed_trajectory"
+    ]
+    repeated_stamp_ns = (
+        paths[0].header.stamp.sec * 1_000_000_000
+        + paths[0].header.stamp.nanosec
+    )
+    stamp(paths[1].header, repeated_stamp_ns)
+    for pose in paths[1].poses:
+        stamp(pose.header, repeated_stamp_ns)
+    bounded_final_stamp_ns = repeated_stamp_ns + 900_000_000
+    stamp(paths[2].header, bounded_final_stamp_ns)
+    for pose in paths[2].poses:
+        stamp(pose.header, bounded_final_stamp_ns)
+
+    with pytest.raises(EvidenceFinalizationError, match="strictly increasing"):
+        finalize_case_evidence(make_future_request(tmp_path, records=records))
+
+
+@pytest.mark.parametrize(
+    "manifest_mode,evidence_adaptive",
+    (("adaptive", False), ("fixed", True)),
+)
+def test_manifest_controller_mode_must_match_real_debug_decisions(
+    tmp_path, manifest_mode, evidence_adaptive
+):
+    records = future_messages("vda_rhp_full")
+    for topic, _, message in records:
+        if topic == "/vda_rhp/planner_debug":
+            message.adaptive_enabled = evidence_adaptive
+    request = make_future_request(tmp_path, records=records)
+    request = with_manifest_controller_mode(request, manifest_mode)
+
+    with pytest.raises(EvidenceFinalizationError, match="adaptive_enabled"):
+        finalize_case_evidence(request)
+
+
+def test_adaptive_manifest_accepts_adaptive_real_decisions(tmp_path):
+    records = future_messages("vda_rhp_full")
+    for topic, _, message in records:
+        if topic == "/vda_rhp/planner_debug":
+            message.adaptive_enabled = True
+            message.adaptive_evaluated = True
+            message.adaptive_consistency_valid = True
+            message.adaptive_consistency = 0.9
+            message.adaptive_triggered = message.trajectory_switched
+            message.adaptive_consecutive = 3
+            message.adaptive_hold_elapsed_s = 0.5
+            message.adaptive_hold_satisfied = True
+    request = with_manifest_controller_mode(
+        make_future_request(tmp_path, records=records), "adaptive"
+    )
+
+    result = finalize_case_evidence(request)
+
+    assert result.verdict.passed
+    metrics_document = json.loads(
+        result.artifact_paths["metrics_json"].read_text(encoding="utf-8")
+    )
+    assert metrics_document["evidence"]["controller_mode"] == "adaptive"
+
+
+def test_adaptive_mode_binding_ignores_only_explicit_startup_no_result_frame(
+    tmp_path,
+):
+    records = future_messages("vda_rhp_full")
+    debug_messages = [
+        message
+        for topic, _, message in records
+        if topic == "/vda_rhp/planner_debug"
+    ]
+    for message in debug_messages[:2]:
+        message.adaptive_enabled = True
+    startup = debug_messages[2]
+    startup.candidate_total = 0
+    startup.candidate_feasible = 0
+    startup.committed_valid = False
+    startup.commit_reused = False
+    startup.trajectory_switched = False
+    startup.mpc_attempted = False
+    startup.mpc_success = False
+    startup.mpc_workspace_reused = False
+    startup.tracking_error_valid = False
+    startup.minimum_clearance_valid = False
+    startup.minimum_clearance_m = 0.0
+    profiling_messages = [
+        message
+        for topic, _, message in records
+        if topic == "/vda_rhp/planner_profiling"
+    ]
+    profiling_messages[2].mpc_solve_ms = 0.0
+    records = [
+        record
+        for record in records
+        if not (
+            record[0] == "/vda_rhp/committed_trajectory"
+            and record[1] == 2_800_000_000
+        )
+    ]
+    request = with_manifest_controller_mode(
+        make_future_request(tmp_path, records=records), "adaptive"
+    )
+
+    result = finalize_case_evidence(request)
+
+    assert not result.verdict.passed
+    assert result.native_samples.planner_debug[-1].adaptive_enabled is False
 
 
 def test_full_method_reported_age_must_match_real_cdr_stamps(tmp_path):
@@ -685,8 +1096,247 @@ def test_full_method_reported_age_must_match_real_cdr_stamps(tmp_path):
     profiling.scan_age_ms = 25.0
     request = make_future_request(tmp_path, records=records)
 
-    with pytest.raises(EvidenceFinalizationError, match="ages disagree"):
+    with pytest.raises(EvidenceFinalizationError, match="scan age disagrees"):
         finalize_case_evidence(request)
+
+
+def test_planner_debug_and_profiling_counts_must_match_before_mpc_pairing(
+    tmp_path,
+):
+    records = [
+        record
+        for record in future_messages("vda_rhp_full")
+        if not (
+            record[0] == "/vda_rhp/planner_profiling"
+            and record[1] == 2_800_000_000
+        )
+    ]
+
+    with pytest.raises(EvidenceFinalizationError, match="frame counts disagree"):
+        finalize_case_evidence(make_future_request(tmp_path, records=records))
+
+
+def test_exact_terminal_partial_planner_frame_is_excluded_and_audited(
+    tmp_path,
+):
+    records = append_terminal_partial_planner_frame(
+        future_messages("vda_rhp_full")
+    )
+
+    result = finalize_case_evidence(
+        make_future_request(tmp_path, records=records)
+    )
+
+    assert result.verdict.passed
+    assert len(result.native_samples.planner_debug) == 3
+    assert len(result.native_samples.planner_profiling) == 3
+    assert len(result.native_samples.committed_trajectories) == 3
+    # The actual command remains native actuator evidence; only the unpaired
+    # planner transaction records are excluded from paired planner metrics.
+    assert len(result.native_samples.commands) == 5
+    audit = result.native_samples.terminal_partial_planner_frame
+    assert audit.raw_debug_frame_count == 4
+    assert audit.raw_profiling_frame_count == 3
+    assert audit.raw_committed_trajectory_count == 4
+    assert audit.excluded_debug_frame_count == 1
+    assert audit.excluded_committed_trajectory_count == 1
+    assert audit.terminal_debug_after_status_s == pytest.approx(0.01)
+
+    metrics_document = json.loads(
+        result.artifact_paths["metrics_json"].read_text(encoding="utf-8")
+    )
+    evidence = metrics_document["evidence"]
+    assert evidence["topic_sample_counts"]["/vda_rhp/planner_debug"] == 4
+    assert evidence["topic_sample_counts"][
+        "/vda_rhp/planner_profiling"
+    ] == 3
+    assert evidence["native_sample_counts"]["planner_debug"] == 3
+    assert evidence["native_sample_counts"]["planner_profiling"] == 3
+    assert evidence["terminal_partial_planner_frame"] == {
+        "excluded_committed_trajectory_count": 1,
+        "excluded_debug_frame_count": 1,
+        "last_complete_profiling_timestamp_ns": 2_800_000_000,
+        "last_status_timestamp_ns": 3_000_000_000,
+        "raw_committed_trajectory_count": 4,
+        "raw_debug_frame_count": 4,
+        "raw_profiling_frame_count": 3,
+        "terminal_committed_trajectory_after_status_s": pytest.approx(
+            0.005
+        ),
+        "terminal_committed_trajectory_timestamp_ns": 3_005_000_000,
+        "terminal_debug_after_status_s": pytest.approx(0.01),
+        "terminal_debug_timestamp_ns": 3_010_000_000,
+    }
+
+
+def test_exact_terminal_path_only_frame_is_excluded_and_audited(tmp_path):
+    records = append_terminal_path_only_frame(
+        future_messages("vda_rhp_full")
+    )
+
+    result = finalize_case_evidence(
+        make_future_request(tmp_path, records=records)
+    )
+
+    assert result.verdict.passed
+    assert len(result.native_samples.planner_debug) == 3
+    assert len(result.native_samples.planner_profiling) == 3
+    assert len(result.native_samples.committed_trajectories) == 3
+    audit = result.native_samples.terminal_partial_planner_frame
+    assert audit.raw_debug_frame_count == 3
+    assert audit.raw_profiling_frame_count == 3
+    assert audit.raw_committed_trajectory_count == 4
+    assert audit.excluded_debug_frame_count == 0
+    assert audit.excluded_committed_trajectory_count == 1
+    assert audit.terminal_debug_timestamp_ns is None
+    assert audit.terminal_debug_after_status_s is None
+    assert audit.terminal_committed_trajectory_timestamp_ns == 3_005_000_000
+    assert audit.terminal_committed_trajectory_after_status_s == pytest.approx(
+        0.005
+    )
+
+
+def test_terminal_path_only_frame_outside_shutdown_bound_fails_closed(
+    tmp_path,
+):
+    records = append_terminal_path_only_frame(
+        future_messages("vda_rhp_full"),
+        timestamp_ns=3_300_000_000,
+    )
+
+    with pytest.raises(
+        EvidenceFinalizationError,
+        match="count disagrees with valid commit decisions",
+    ):
+        finalize_case_evidence(make_future_request(tmp_path, records=records))
+
+
+def test_terminal_partial_planner_frame_outside_shutdown_bound_fails_closed(
+    tmp_path,
+):
+    records = append_terminal_partial_planner_frame(
+        future_messages("vda_rhp_full"),
+        timestamp_ns=3_300_000_000,
+    )
+
+    with pytest.raises(EvidenceFinalizationError, match="frame counts disagree"):
+        finalize_case_evidence(make_future_request(tmp_path, records=records))
+
+
+def test_terminal_valid_debug_without_terminal_path_fails_closed(tmp_path):
+    records = append_terminal_partial_planner_frame(
+        future_messages("vda_rhp_full")
+    )
+    records = [
+        record
+        for record in records
+        if not (
+            record[0] == "/vda_rhp/committed_trajectory"
+            and record[1] == 3_005_000_000
+        )
+    ]
+
+    with pytest.raises(
+        EvidenceFinalizationError,
+        match="terminal partial planner frame path evidence disagrees",
+    ):
+        finalize_case_evidence(make_future_request(tmp_path, records=records))
+
+
+def test_planner_debug_and_profiling_source_stamps_must_align(tmp_path):
+    records = future_messages("vda_rhp_full")
+    debug = next(
+        message
+        for topic, timestamp_ns, message in records
+        if topic == "/vda_rhp/planner_debug"
+        and timestamp_ns == 2_200_000_000
+    )
+    stamp(debug.header, 2_250_000_000)
+
+    with pytest.raises(EvidenceFinalizationError, match="source stamps disagree"):
+        finalize_case_evidence(make_future_request(tmp_path, records=records))
+
+
+def test_planner_profiling_frame_sequence_must_strictly_increase(tmp_path):
+    records = future_messages("vda_rhp_full")
+    profiling = [
+        message
+        for topic, _, message in records
+        if topic == "/vda_rhp/planner_profiling"
+    ]
+    profiling[1].frame_sequence = profiling[0].frame_sequence
+
+    with pytest.raises(EvidenceFinalizationError, match="strictly increasing"):
+        finalize_case_evidence(make_future_request(tmp_path, records=records))
+
+
+def test_startup_invalid_odom_stamp_is_explicit_and_excluded_from_age_slope(
+    tmp_path,
+):
+    records = future_messages("vda_rhp_full")
+    profiling = next(
+        message for topic, _, message in records
+        if topic == "/vda_rhp/planner_profiling"
+    )
+    profiling.odom_stamp_valid = False
+    profiling.odom_stamp.sec = 0
+    profiling.odom_stamp.nanosec = 0
+    profiling.odom_age_ms = 0.0
+
+    result = finalize_case_evidence(make_future_request(tmp_path, records=records))
+
+    assert result.verdict.passed
+    assert result.native_samples.planner_profiling[0].odom_age_s is None
+    assert result.evidence.metrics.odom_age_p95_s == pytest.approx(0.01)
+    assert result.evidence.metrics.odom_age_slope_s_per_s == pytest.approx(0.0)
+
+
+@pytest.mark.parametrize("corruption", ("stamp", "age"))
+def test_invalid_sensor_stamp_cannot_carry_fabricated_age(tmp_path, corruption):
+    records = future_messages("vda_rhp_full")
+    profiling = next(
+        message for topic, _, message in records
+        if topic == "/vda_rhp/planner_profiling"
+    )
+    profiling.odom_stamp_valid = False
+    profiling.odom_stamp.sec = 0
+    profiling.odom_stamp.nanosec = 1 if corruption == "stamp" else 0
+    profiling.odom_age_ms = 1.0 if corruption == "age" else 0.0
+
+    with pytest.raises(EvidenceFinalizationError, match="zero stamp and zero age"):
+        finalize_case_evidence(make_future_request(tmp_path, records=records))
+
+
+def test_planner_clearance_validity_preserves_valid_zero_and_rejects_fake_invalid(
+    tmp_path,
+):
+    records = future_messages("vda_rhp_full")
+    debug = next(
+        message for topic, _, message in records
+        if topic == "/vda_rhp/planner_debug"
+    )
+    debug.minimum_clearance_valid = True
+    debug.minimum_clearance_m = 0.0
+
+    result = finalize_case_evidence(make_future_request(tmp_path, records=records))
+
+    assert result.native_samples.planner_debug[0].reported_clearance_valid
+    assert result.native_samples.planner_debug[0].reported_clearance_m == 0.0
+    assert result.evidence.metrics.planner_clearance_discrepancy_max_m > 0.0
+
+    records = future_messages("vda_rhp_full")
+    debug = next(
+        message for topic, _, message in records
+        if topic == "/vda_rhp/planner_debug"
+    )
+    debug.minimum_clearance_valid = False
+    debug.minimum_clearance_m = 1.0
+    invalid_root = tmp_path / "invalid_clearance"
+    invalid_root.mkdir()
+    with pytest.raises(EvidenceFinalizationError, match="clearance validity"):
+        finalize_case_evidence(
+            make_future_request(invalid_root, records=records)
+        )
 
 
 def test_cleanup_proof_is_required_before_any_bag_read(tmp_path):
@@ -1113,6 +1763,30 @@ def test_required_topic_source_stamp_gaps_are_independent_of_receipt_gaps(
 
     with pytest.raises(EvidenceFinalizationError, match="source stamp coverage"):
         finalize_case_evidence(request)
+
+
+def test_source_stamp_coverage_allows_continuous_controller_preroll(tmp_path):
+    from ackermann_msgs.msg import AckermannDriveStamped
+
+    records = []
+    for topic, timestamp_ns, message in messages_by_topic():
+        shifted_timestamp_ns = timestamp_ns + 2_000_000_000
+        stamp(message.header, shifted_timestamp_ns)
+        records.append((topic, shifted_timestamp_ns, message))
+    for timestamp_ns in (
+        500_000_000,
+        1_100_000_000,
+        1_700_000_000,
+        2_300_000_000,
+        2_900_000_000,
+    ):
+        command = AckermannDriveStamped()
+        stamp(command.header, timestamp_ns)
+        records.append(("/drive_vda_shadow", timestamp_ns, command))
+
+    result = finalize_case_evidence(make_request(tmp_path, records=records))
+
+    assert result.verdict.passed
 
 
 def test_source_stamps_must_align_with_their_receipt_timestamps(tmp_path):

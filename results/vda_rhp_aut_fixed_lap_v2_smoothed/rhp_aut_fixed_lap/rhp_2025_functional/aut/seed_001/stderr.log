@@ -1,0 +1,125 @@
+[INFO] [1784148843.489826212] [rosbag2_storage]: Opened database '/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/results/vda_rhp_aut_fixed_lap_v2_smoothed/rhp_aut_fixed_lap/rhp_2025_functional/aut/seed_001/bag/recording/recording_0.db3' for READ_WRITE.
+[INFO] [1784148843.506703414] [rosbag2_transport]: Listening for topics...
+[INFO] [1784148843.810199043] [rosbag2_transport]: Subscribed to topic '/f1tenth_gym/experiment_status'
+[INFO] [1784148844.214493292] [rosbag2_transport]: Subscribed to topic '/drive_vda_shadow'
+[INFO] [1784148844.216744897] [rosbag2_transport]: Subscribed to topic '/odom'
+[INFO] [1784148844.218453898] [rosbag2_transport]: Overriding subscription profile for /scan
+[INFO] [1784148844.220920261] [rosbag2_transport]: Subscribed to topic '/scan'
+[INFO] [1784148844.223718599] [rosbag2_transport]: Subscribed to topic '/vda_rhp/committed_trajectory'
+[INFO] [1784148844.225367598] [rosbag2_transport]: Subscribed to topic '/vda_rhp/planner_debug'
+[INFO] [1784148844.226737327] [rosbag2_transport]: Subscribed to topic '/vda_rhp/planner_profiling'
+[INFO] [1784148845.629161539] [f1tenth_gym_bridge]: f1tenth_gym bridge running: map=/home/jetson/simple_f1tenth_drl/maps/aut benchmark=True drive=/drive_sim
+[INFO] [1784148845.635655933] [rosbag2_transport]: Subscribed to topic '/vda_benchmark/ground_truth/odom'
+[INFO] [1784148845.635747039] [rosbag2_transport]: All requested topics are subscribed. Stopping discovery...
+[WARN] [1784148845.973093233] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784148847.183537394] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784148848.433764548] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784148849.568939816] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784148850.716092392] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784148851.863966169] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784148853.013375759] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784148854.198499221] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784148855.467668808] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784148856.520423076] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784148857.708982588] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784148858.888099795] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784148860.073703620] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784148861.253821970] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784148862.444975015] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784148863.667357217] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784148864.847608658] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784148866.062616989] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784148867.253885716] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784148868.435620328] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784148869.628347937] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784148870.809006812] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784148872.038312282] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784148873.303958167] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784148874.518711740] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784148875.846626977] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784148877.168370579] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784148878.436953398] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784148879.625172291] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784148880.801536694] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784148882.019891023] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784148883.215617741] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784148884.407313388] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784148885.601431269] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784148886.820182567] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784148888.011826788] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[INFO] [1784148888.614725627] [rclcpp]: signal_handler(signal_value=2)
+Traceback (most recent call last):
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vda_rhp_benchmark/lib/vda_rhp_benchmark/vda_rhp_run_case", line 33, in <module>
+    sys.exit(load_entry_point('vda-rhp-benchmark', 'console_scripts', 'vda_rhp_run_case')())
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_sim/vda_rhp_benchmark/vda_rhp_benchmark/case_runner.py", line 3478, in main
+    return _relay_main(resolved_argv)
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_sim/vda_rhp_benchmark/vda_rhp_benchmark/case_runner.py", line 3466, in _relay_main
+    rclpy.spin(node)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/__init__.py", line 191, in spin
+    executor.spin_once()
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 711, in spin_once
+    handler, entity, node = self.wait_for_ready_callbacks(timeout_sec=timeout_sec)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 697, in wait_for_ready_callbacks
+    return next(self._cb_iter)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 593, in _wait_for_ready_callbacks
+    _rclpy.rclpy_wait(wait_set, timeout_nsec)
+KeyboardInterrupt
+Traceback (most recent call last):
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vda_rhp_benchmark/lib/vda_rhp_benchmark/vda_rhp_run_case", line 33, in <module>
+    sys.exit(load_entry_point('vda-rhp-benchmark', 'console_scripts', 'vda_rhp_run_case')())
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_sim/vda_rhp_benchmark/vda_rhp_benchmark/case_runner.py", line 3476, in main
+    return _monitor_main(resolved_argv)
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_sim/vda_rhp_benchmark/vda_rhp_benchmark/case_runner.py", line 3415, in _monitor_main
+    rclpy.spin(node)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/__init__.py", line 191, in spin
+    executor.spin_once()
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 711, in spin_once
+    handler, entity, node = self.wait_for_ready_callbacks(timeout_sec=timeout_sec)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 697, in wait_for_ready_callbacks
+    return next(self._cb_iter)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 593, in _wait_for_ready_callbacks
+    _rclpy.rclpy_wait(wait_set, timeout_nsec)
+KeyboardInterrupt
+/home/jetson/f1tenth_gym/gym/f110_gym/envs/base_classes.py:95: UserWarning: Chosen integrator is RK4. This is different from previous versions of the gym.
+  warnings.warn(f"Chosen integrator is RK4. This is different from previous versions of the gym.")
+Traceback (most recent call last):
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vda_rhp_planner/lib/vda_rhp_planner/vda_rhp_controller", line 33, in <module>
+    sys.exit(load_entry_point('vda-rhp-planner', 'console_scripts', 'vda_rhp_controller')())
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_navigation/vda_rhp_planner/vda_rhp_planner/rhp_node.py", line 1493, in main
+    rclpy.spin(node)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/__init__.py", line 191, in spin
+    executor.spin_once()
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 717, in spin_once
+    handler()
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/task.py", line 239, in __call__
+    self._handler.send(None)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 429, in handler
+    await call_coroutine(entity, arg)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 354, in _execute_subscription
+    await await_or_execute(sub.callback, msg)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 118, in await_or_execute
+    return callback(*args)
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_navigation/vda_rhp_planner/vda_rhp_planner/rhp_node.py", line 1097, in _odom_callback
+    if accepted and self._drain_pending_scan():
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_navigation/vda_rhp_planner/vda_rhp_planner/rhp_node.py", line 1196, in _drain_pending_scan
+    self._process_admitted_scan(pending, paired_odom)
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_navigation/vda_rhp_planner/vda_rhp_planner/rhp_node.py", line 1248, in _process_admitted_scan
+    result = self._controller.step(
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_navigation/vda_rhp_core/vda_rhp_core/rhp_controller.py", line 640, in step
+    built = self._pipeline.build(
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_navigation/vda_rhp_core/vda_rhp_core/reference_pipeline.py", line 1434, in build
+    _batch_directional_footprint_clearances(
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_navigation/vda_rhp_core/vda_rhp_core/reference_pipeline.py", line 702, in _batch_directional_footprint_clearances
+    right_clearance = _batch_footprint_polyline_clearance(
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_navigation/vda_rhp_core/vda_rhp_core/reference_pipeline.py", line 529, in _batch_footprint_polyline_clearance
+    _point_segment_distances(
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_navigation/vda_rhp_core/vda_rhp_core/reference_pipeline.py", line 464, in _point_segment_distances
+    fractions = np.clip(fractions, 0.0, 1.0)
+  File "<__array_function__ internals>", line 180, in clip
+  File "/home/jetson/.local/lib/python3.8/site-packages/numpy/core/fromnumeric.py", line 2152, in clip
+    return _wrapfunc(a, 'clip', a_min, a_max, out=out, **kwargs)
+  File "/home/jetson/.local/lib/python3.8/site-packages/numpy/core/fromnumeric.py", line 57, in _wrapfunc
+    return bound(*args, **kwds)
+  File "/home/jetson/.local/lib/python3.8/site-packages/numpy/core/_methods.py", line 159, in _clip
+    return _clip_dep_invoke_with_casting(
+KeyboardInterrupt

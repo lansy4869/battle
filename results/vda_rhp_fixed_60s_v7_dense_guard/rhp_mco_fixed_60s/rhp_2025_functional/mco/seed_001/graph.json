@@ -1,0 +1,307 @@
+{
+  "accepted": true,
+  "expected_control_roles": {
+    "/vda_rhp_controller": "controller",
+    "/vda_rhp_private_drive_relay": "relay"
+  },
+  "inspected_edges": [
+    {
+      "direction": "subscription",
+      "node_name": "/_ros2cli_rosbag2",
+      "role": "infrastructure",
+      "topic": "/drive_vda_shadow"
+    },
+    {
+      "direction": "subscription",
+      "node_name": "/_ros2cli_rosbag2",
+      "role": "infrastructure",
+      "topic": "/f1tenth_gym/experiment_status"
+    },
+    {
+      "direction": "subscription",
+      "node_name": "/_ros2cli_rosbag2",
+      "role": "infrastructure",
+      "topic": "/odom"
+    },
+    {
+      "direction": "subscription",
+      "node_name": "/_ros2cli_rosbag2",
+      "role": "infrastructure",
+      "topic": "/parameter_events"
+    },
+    {
+      "direction": "subscription",
+      "node_name": "/_ros2cli_rosbag2",
+      "role": "infrastructure",
+      "topic": "/scan"
+    },
+    {
+      "direction": "subscription",
+      "node_name": "/_ros2cli_rosbag2",
+      "role": "infrastructure",
+      "topic": "/vda_benchmark/ground_truth/odom"
+    },
+    {
+      "direction": "subscription",
+      "node_name": "/_ros2cli_rosbag2",
+      "role": "infrastructure",
+      "topic": "/vda_rhp/committed_trajectory"
+    },
+    {
+      "direction": "subscription",
+      "node_name": "/_ros2cli_rosbag2",
+      "role": "infrastructure",
+      "topic": "/vda_rhp/planner_debug"
+    },
+    {
+      "direction": "subscription",
+      "node_name": "/_ros2cli_rosbag2",
+      "role": "infrastructure",
+      "topic": "/vda_rhp/planner_profiling"
+    },
+    {
+      "direction": "publisher",
+      "node_name": "/_ros2cli_rosbag2",
+      "role": "infrastructure",
+      "topic": "/parameter_events"
+    },
+    {
+      "direction": "publisher",
+      "node_name": "/_ros2cli_rosbag2",
+      "role": "infrastructure",
+      "topic": "/rosout"
+    },
+    {
+      "direction": "subscription",
+      "node_name": "/f1tenth_gym_bridge",
+      "role": "simulator",
+      "topic": "/drive_sim"
+    },
+    {
+      "direction": "publisher",
+      "node_name": "/f1tenth_gym_bridge",
+      "role": "simulator",
+      "topic": "/f1tenth_gym/experiment_status"
+    },
+    {
+      "direction": "publisher",
+      "node_name": "/f1tenth_gym_bridge",
+      "role": "simulator",
+      "topic": "/odom"
+    },
+    {
+      "direction": "publisher",
+      "node_name": "/f1tenth_gym_bridge",
+      "role": "simulator",
+      "topic": "/parameter_events"
+    },
+    {
+      "direction": "publisher",
+      "node_name": "/f1tenth_gym_bridge",
+      "role": "simulator",
+      "topic": "/rosout"
+    },
+    {
+      "direction": "publisher",
+      "node_name": "/f1tenth_gym_bridge",
+      "role": "simulator",
+      "topic": "/scan"
+    },
+    {
+      "direction": "publisher",
+      "node_name": "/f1tenth_gym_bridge",
+      "role": "simulator",
+      "topic": "/scan_racing"
+    },
+    {
+      "direction": "publisher",
+      "node_name": "/f1tenth_gym_bridge",
+      "role": "simulator",
+      "topic": "/tf"
+    },
+    {
+      "direction": "publisher",
+      "node_name": "/f1tenth_gym_bridge",
+      "role": "simulator",
+      "topic": "/vda_benchmark/ground_truth/odom"
+    },
+    {
+      "direction": "subscription",
+      "node_name": "/vda_rhp_controller",
+      "role": "controller",
+      "topic": "/odom"
+    },
+    {
+      "direction": "subscription",
+      "node_name": "/vda_rhp_controller",
+      "role": "controller",
+      "topic": "/scan"
+    },
+    {
+      "direction": "publisher",
+      "node_name": "/vda_rhp_controller",
+      "role": "controller",
+      "topic": "/drive_vda_shadow"
+    },
+    {
+      "direction": "publisher",
+      "node_name": "/vda_rhp_controller",
+      "role": "controller",
+      "topic": "/parameter_events"
+    },
+    {
+      "direction": "publisher",
+      "node_name": "/vda_rhp_controller",
+      "role": "controller",
+      "topic": "/rosout"
+    },
+    {
+      "direction": "publisher",
+      "node_name": "/vda_rhp_controller",
+      "role": "controller",
+      "topic": "/vda_rhp/committed_trajectory"
+    },
+    {
+      "direction": "publisher",
+      "node_name": "/vda_rhp_controller",
+      "role": "controller",
+      "topic": "/vda_rhp/planner_debug"
+    },
+    {
+      "direction": "publisher",
+      "node_name": "/vda_rhp_controller",
+      "role": "controller",
+      "topic": "/vda_rhp/planner_profiling"
+    },
+    {
+      "direction": "subscription",
+      "node_name": "/vda_rhp_experiment_status_monitor",
+      "role": "evaluator",
+      "topic": "/f1tenth_gym/experiment_status"
+    },
+    {
+      "direction": "publisher",
+      "node_name": "/vda_rhp_experiment_status_monitor",
+      "role": "evaluator",
+      "topic": "/parameter_events"
+    },
+    {
+      "direction": "publisher",
+      "node_name": "/vda_rhp_experiment_status_monitor",
+      "role": "evaluator",
+      "topic": "/rosout"
+    },
+    {
+      "direction": "subscription",
+      "node_name": "/vda_rhp_private_drive_relay",
+      "role": "relay",
+      "topic": "/drive_vda_shadow"
+    },
+    {
+      "direction": "publisher",
+      "node_name": "/vda_rhp_private_drive_relay",
+      "role": "relay",
+      "topic": "/drive_sim"
+    },
+    {
+      "direction": "publisher",
+      "node_name": "/vda_rhp_private_drive_relay",
+      "role": "relay",
+      "topic": "/parameter_events"
+    },
+    {
+      "direction": "publisher",
+      "node_name": "/vda_rhp_private_drive_relay",
+      "role": "relay",
+      "topic": "/rosout"
+    }
+  ],
+  "inspected_nodes": [
+    {
+      "node_name": "/_ros2cli_rosbag2",
+      "publishers": [
+        "/parameter_events",
+        "/rosout"
+      ],
+      "role": "infrastructure",
+      "subscriptions": [
+        "/drive_vda_shadow",
+        "/f1tenth_gym/experiment_status",
+        "/odom",
+        "/parameter_events",
+        "/scan",
+        "/vda_benchmark/ground_truth/odom",
+        "/vda_rhp/committed_trajectory",
+        "/vda_rhp/planner_debug",
+        "/vda_rhp/planner_profiling"
+      ]
+    },
+    {
+      "node_name": "/f1tenth_gym_bridge",
+      "publishers": [
+        "/f1tenth_gym/experiment_status",
+        "/odom",
+        "/parameter_events",
+        "/rosout",
+        "/scan",
+        "/scan_racing",
+        "/tf",
+        "/vda_benchmark/ground_truth/odom"
+      ],
+      "role": "simulator",
+      "subscriptions": [
+        "/drive_sim"
+      ]
+    },
+    {
+      "node_name": "/vda_rhp_controller",
+      "publishers": [
+        "/drive_vda_shadow",
+        "/parameter_events",
+        "/rosout",
+        "/vda_rhp/committed_trajectory",
+        "/vda_rhp/planner_debug",
+        "/vda_rhp/planner_profiling"
+      ],
+      "role": "controller",
+      "subscriptions": [
+        "/odom",
+        "/scan"
+      ]
+    },
+    {
+      "node_name": "/vda_rhp_experiment_status_monitor",
+      "publishers": [
+        "/parameter_events",
+        "/rosout"
+      ],
+      "role": "evaluator",
+      "subscriptions": [
+        "/f1tenth_gym/experiment_status"
+      ]
+    },
+    {
+      "node_name": "/vda_rhp_private_drive_relay",
+      "publishers": [
+        "/drive_sim",
+        "/parameter_events",
+        "/rosout"
+      ],
+      "role": "relay",
+      "subscriptions": [
+        "/drive_vda_shadow"
+      ]
+    }
+  ],
+  "observation_errors": [],
+  "required_role_counts": {
+    "controller": 1,
+    "relay": 1
+  },
+  "trusted_non_control_roles": {
+    "/_ros2cli_rosbag2": "infrastructure",
+    "/f1tenth_gym_bridge": "simulator",
+    "/vda_rhp_experiment_status_monitor": "evaluator"
+  },
+  "violations": []
+}

@@ -1,0 +1,196 @@
+[INFO] [1784184182.180306860] [rosbag2_storage]: Opened database '/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/results/vda_rhp_mco_adaptive_lap_v14_presteer_certified_crawl/rhp_mco_adaptive_lap/rhp_2025_functional/mco/seed_001/bag/recording/recording_0.db3' for READ_WRITE.
+[INFO] [1784184182.198111916] [rosbag2_transport]: Listening for topics...
+[INFO] [1784184182.503310136] [rosbag2_transport]: Subscribed to topic '/f1tenth_gym/experiment_status'
+[INFO] [1784184182.908438206] [rosbag2_transport]: Subscribed to topic '/drive_vda_shadow'
+[INFO] [1784184182.911606536] [rosbag2_transport]: Subscribed to topic '/odom'
+[INFO] [1784184182.911923792] [rosbag2_transport]: Overriding subscription profile for /scan
+[INFO] [1784184182.914616974] [rosbag2_transport]: Subscribed to topic '/scan'
+[INFO] [1784184182.917110697] [rosbag2_transport]: Subscribed to topic '/vda_rhp/committed_trajectory'
+[INFO] [1784184182.918934515] [rosbag2_transport]: Subscribed to topic '/vda_rhp/planner_debug'
+[INFO] [1784184182.920311027] [rosbag2_transport]: Subscribed to topic '/vda_rhp/planner_profiling'
+[INFO] [1784184184.730462354] [rosbag2_transport]: Subscribed to topic '/vda_benchmark/ground_truth/odom'
+[INFO] [1784184184.730581621] [rosbag2_transport]: All requested topics are subscribed. Stopping discovery...
+[INFO] [1784184184.732114425] [f1tenth_gym_bridge]: f1tenth_gym bridge running: map=/home/jetson/simple_f1tenth_drl/maps/mco benchmark=True drive=/drive_sim
+[WARN] [1784184187.503852973] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784184190.186350687] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784184193.042676134] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784184195.903490293] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784184197.472122323] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784184199.036230695] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784184205.014514690] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784184206.590262373] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784184209.460427659] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784184210.489776330] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784184212.349279524] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784184213.911943733] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784184216.261458894] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784184219.135214790] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784184222.932969667] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784184224.759784289] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784184227.480940433] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784184232.161004517] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784184238.026722640] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784184244.659327823] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784184247.385963419] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784184252.631162526] [vda_rhp_controller]: RHP rejected scan/control decision: backup cannot stop inside finite reference
+[WARN] [1784184254.851306410] [vda_rhp_controller]: RHP rejected scan/control decision: backup cannot stop inside finite reference
+[WARN] [1784184256.043452664] [vda_rhp_controller]: RHP rejected scan/control decision: MPC prediction conflicts with current-scan clearance
+[WARN] [1784184257.152392851] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable one-side boundary inference
+[WARN] [1784184258.189656423] [vda_rhp_controller]: RHP rejected scan/control decision: scan initial centre is too far from the vehicle origin
+[WARN] [1784184259.234463211] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable one-side boundary inference
+[WARN] [1784184260.268259758] [vda_rhp_controller]: RHP rejected scan/control decision: scan initial centre is too far from the vehicle origin
+[WARN] [1784184261.311802036] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable one-side boundary inference
+[WARN] [1784184262.348954341] [vda_rhp_controller]: RHP rejected scan/control decision: scan initial centre is too far from the vehicle origin
+[WARN] [1784184263.391265231] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable one-side boundary inference
+[WARN] [1784184264.454872264] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable one-side boundary inference
+[WARN] [1784184265.502888663] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable one-side boundary inference
+[WARN] [1784184266.553727654] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable one-side boundary inference
+[WARN] [1784184267.592630016] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784184268.629676654] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable one-side boundary inference
+[WARN] [1784184269.669158869] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable one-side boundary inference
+[WARN] [1784184270.711968330] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784184271.785547915] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable one-side boundary inference
+[WARN] [1784184272.791099707] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable one-side boundary inference
+[WARN] [1784184273.830891977] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784184274.876604865] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784184275.914355647] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784184276.936223019] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784184278.007367091] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784184279.052663457] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable one-side boundary inference
+[WARN] [1784184280.084395218] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable one-side boundary inference
+[WARN] [1784184281.125420060] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable one-side boundary inference
+[WARN] [1784184282.169542447] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable one-side boundary inference
+[WARN] [1784184283.227701896] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable one-side boundary inference
+[WARN] [1784184284.260460881] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable one-side boundary inference
+[WARN] [1784184285.309461557] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable one-side boundary inference
+[WARN] [1784184286.353227838] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable one-side boundary inference
+[WARN] [1784184287.394920649] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable one-side boundary inference
+[WARN] [1784184288.440300802] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable one-side boundary inference
+[WARN] [1784184289.499822612] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable one-side boundary inference
+[WARN] [1784184290.547577275] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784184291.586393104] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable one-side boundary inference
+[WARN] [1784184292.620977172] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable one-side boundary inference
+[WARN] [1784184293.676499306] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable one-side boundary inference
+[WARN] [1784184294.715852442] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784184295.905465143] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable one-side boundary inference
+[WARN] [1784184296.944387337] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784184297.997054458] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784184299.050344574] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable one-side boundary inference
+[WARN] [1784184300.082701721] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable one-side boundary inference
+[WARN] [1784184301.122965468] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable one-side boundary inference
+[WARN] [1784184302.155814508] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable one-side boundary inference
+[WARN] [1784184303.203559347] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784184304.242006688] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784184305.273192124] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable one-side boundary inference
+[WARN] [1784184306.371740358] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable one-side boundary inference
+[WARN] [1784184307.402724105] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784184308.420793928] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable one-side boundary inference
+[WARN] [1784184309.450182676] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable one-side boundary inference
+[WARN] [1784184310.494061263] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784184311.639556026] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784184312.676579251] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784184313.750545129] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable one-side boundary inference
+[WARN] [1784184314.783664860] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784184315.835493908] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784184316.873258353] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable one-side boundary inference
+[WARN] [1784184317.923231885] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable one-side boundary inference
+[WARN] [1784184318.990664439] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable one-side boundary inference
+[WARN] [1784184320.191831275] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784184320.377555743] [vda_rhp_controller]: RHP rejected scan/control decision: no source-synchronized odometry arrived for pending scan
+[WARN] [1784184321.321777576] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable one-side boundary inference
+[WARN] [1784184322.362057235] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable one-side boundary inference
+[WARN] [1784184323.405746984] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable one-side boundary inference
+[WARN] [1784184324.443413223] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable one-side boundary inference
+[WARN] [1784184325.482987634] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable one-side boundary inference
+[WARN] [1784184326.562395767] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable one-side boundary inference
+[WARN] [1784184327.599040239] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable one-side boundary inference
+[WARN] [1784184328.646187877] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784184329.819576208] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784184330.880691537] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable one-side boundary inference
+[WARN] [1784184331.936619499] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable one-side boundary inference
+[WARN] [1784184332.966505937] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable one-side boundary inference
+[WARN] [1784184334.024083320] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable one-side boundary inference
+[WARN] [1784184335.103498919] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable one-side boundary inference
+[WARN] [1784184336.146241350] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable one-side boundary inference
+[WARN] [1784184337.182560900] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784184338.218518367] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable one-side boundary inference
+[WARN] [1784184339.260193110] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable one-side boundary inference
+[WARN] [1784184340.301564267] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784184341.340872730] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784184342.380571862] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable one-side boundary inference
+[WARN] [1784184343.418137034] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable one-side boundary inference
+[WARN] [1784184344.460957552] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[INFO] [1784184345.396469675] [rclcpp]: signal_handler(signal_value=2)
+Traceback (most recent call last):
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vda_rhp_benchmark/lib/vda_rhp_benchmark/vda_rhp_run_case", line 33, in <module>
+    sys.exit(load_entry_point('vda-rhp-benchmark', 'console_scripts', 'vda_rhp_run_case')())
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_sim/vda_rhp_benchmark/vda_rhp_benchmark/case_runner.py", line 3476, in main
+    return _monitor_main(resolved_argv)
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_sim/vda_rhp_benchmark/vda_rhp_benchmark/case_runner.py", line 3415, in _monitor_main
+    rclpy.spin(node)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/__init__.py", line 191, in spin
+    executor.spin_once()
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 711, in spin_once
+    handler, entity, node = self.wait_for_ready_callbacks(timeout_sec=timeout_sec)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 697, in wait_for_ready_callbacks
+    return next(self._cb_iter)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 593, in _wait_for_ready_callbacks
+    _rclpy.rclpy_wait(wait_set, timeout_nsec)
+KeyboardInterrupt
+/home/jetson/f1tenth_gym/gym/f110_gym/envs/base_classes.py:95: UserWarning: Chosen integrator is RK4. This is different from previous versions of the gym.
+  warnings.warn(f"Chosen integrator is RK4. This is different from previous versions of the gym.")
+Traceback (most recent call last):
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vda_rhp_benchmark/lib/vda_rhp_benchmark/vda_rhp_run_case", line 33, in <module>
+    sys.exit(load_entry_point('vda-rhp-benchmark', 'console_scripts', 'vda_rhp_run_case')())
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_sim/vda_rhp_benchmark/vda_rhp_benchmark/case_runner.py", line 3478, in main
+    return _relay_main(resolved_argv)
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_sim/vda_rhp_benchmark/vda_rhp_benchmark/case_runner.py", line 3466, in _relay_main
+    rclpy.spin(node)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/__init__.py", line 191, in spin
+    executor.spin_once()
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 711, in spin_once
+    handler, entity, node = self.wait_for_ready_callbacks(timeout_sec=timeout_sec)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 697, in wait_for_ready_callbacks
+    return next(self._cb_iter)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 593, in _wait_for_ready_callbacks
+    _rclpy.rclpy_wait(wait_set, timeout_nsec)
+KeyboardInterrupt
+Traceback (most recent call last):
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_navigation/vda_rhp_core/vda_rhp_core/scan_geometry.py", line 770, in extract_current_scan_local_map
+    left_pairs, right_pairs = _pair_observed_boundaries(left, right, config)
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_navigation/vda_rhp_core/vda_rhp_core/scan_geometry.py", line 462, in _pair_observed_boundaries
+    raise ValueError("scan paired boundaries violate track-width gates")
+ValueError: scan paired boundaries violate track-width gates
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vda_rhp_planner/lib/vda_rhp_planner/vda_rhp_controller", line 33, in <module>
+    sys.exit(load_entry_point('vda-rhp-planner', 'console_scripts', 'vda_rhp_controller')())
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_navigation/vda_rhp_planner/vda_rhp_planner/rhp_node.py", line 1675, in main
+    rclpy.spin(node)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/__init__.py", line 191, in spin
+    executor.spin_once()
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 717, in spin_once
+    handler()
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/task.py", line 239, in __call__
+    self._handler.send(None)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 429, in handler
+    await call_coroutine(entity, arg)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 354, in _execute_subscription
+    await await_or_execute(sub.callback, msg)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 118, in await_or_execute
+    return callback(*args)
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_navigation/vda_rhp_planner/vda_rhp_planner/rhp_node.py", line 1275, in _scan_callback
+    self._process_admitted_scan(pending, paired_odom)
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_navigation/vda_rhp_planner/vda_rhp_planner/rhp_node.py", line 1367, in _process_admitted_scan
+    local_map = extract_current_scan_local_map(
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_navigation/vda_rhp_core/vda_rhp_core/scan_geometry.py", line 782, in extract_current_scan_local_map
+    ) = _infer_from_best_boundary(left, right, config)
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_navigation/vda_rhp_core/vda_rhp_core/scan_geometry.py", line 616, in _infer_from_best_boundary
+    left_pairs, right_pairs = _infer_missing_boundary(
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_navigation/vda_rhp_core/vda_rhp_core/scan_geometry.py", line 581, in _infer_missing_boundary
+    normals = _boundary_normals(
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_navigation/vda_rhp_core/vda_rhp_core/scan_geometry.py", line 525, in _boundary_normals
+    end_index = min(last_index, index + half_window_points)
+KeyboardInterrupt

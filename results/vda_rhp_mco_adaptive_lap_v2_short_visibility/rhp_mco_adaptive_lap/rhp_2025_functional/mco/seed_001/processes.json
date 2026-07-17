@@ -1,0 +1,394 @@
+[
+  {
+    "argv": [
+      "ros2",
+      "run",
+      "f1tenth_gym_ros_bridge",
+      "f1tenth_gym_bridge",
+      "--ros-args",
+      "-p",
+      "benchmark_mode:=true",
+      "-p",
+      "vehicle_contract_path:=/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_navigation/vda_rhp_planner/config/vehicle.yaml",
+      "-p",
+      "vehicle_contract_sha256:=ac5b5a12d6452c08e65155e42f9ef03fa6ca3df09493d031d0c3d84e9c7c13c7",
+      "-p",
+      "map_base:=/home/jetson/simple_f1tenth_drl/maps/mco",
+      "-p",
+      "centerline_csv:=/home/jetson/simple_f1tenth_drl/maps/mco_centerline.csv",
+      "-p",
+      "drive_topic:=/drive_sim",
+      "-p",
+      "scan_topic:=/scan",
+      "-p",
+      "odom_topic:=/odom",
+      "-p",
+      "ground_truth_odom_topic:=/vda_benchmark/ground_truth/odom",
+      "-p",
+      "auto_reset_on_collision:=false",
+      "-p",
+      "command_timeout_s:=0.20",
+      "-p",
+      "vehicle_length:=0.50",
+      "-p",
+      "vehicle_width:=0.29",
+      "-p",
+      "vehicle_wheelbase:=0.25",
+      "-p",
+      "vehicle_lf:=0.125",
+      "-p",
+      "vehicle_lr:=0.125",
+      "-p",
+      "laser_x_offset:=0.12",
+      "-p",
+      "publish_path:=false",
+      "-p",
+      "publish_markers:=false",
+      "-p",
+      "publish_map:=false",
+      "-p",
+      "use_sim_time:=false"
+    ],
+    "environment": {
+      "AMENT_PREFIX_PATH": "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/f1tenth_stack:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vesc:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vesc_driver:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vesc_ackermann:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vesc_msgs:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vda_rhp_planner:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vda_rhp_benchmark:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/f1tenth_gym_ros_bridge:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vda_rhp_msgs:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vda_rhp_core:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/twist_to_ackermann:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/teleop_tools:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/joy_teleop:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/teleop_tools_msgs:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/teb_local_planner:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/teb_msgs:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/slash_nav2:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/simple_mpc:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/roboracer_china_2025:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/pointcloud_to_laserscan:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/mouse_teleop:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/fast_lio:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/livox_ros_driver2:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/linefit_ground_segmentation_ros:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/linefit_ground_segmentation:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/key_teleop:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/costmap_converter:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/costmap_converter_msgs:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/ackermann_mux:/home/jetson/slash_ws/install/f1tenth_stack:/home/jetson/slash_ws/install/twist_to_ackermann:/home/jetson/slash_ws/install/teleop_tools:/home/jetson/slash_ws/install/teb_local_planner:/home/jetson/slash_ws/install/slash_nav2:/home/jetson/slash_ws/install/simple_mpc:/home/jetson/slash_ws/install/roboracer_china_2025:/home/jetson/slash_ws/install/fast_lio:/home/jetson/slash_ws/install/linefit_ground_segmentation_ros:/home/jetson/slash_ws/install/vesc:/home/jetson/slash_ws/install/vesc_driver:/home/jetson/slash_ws/install/vesc_ackermann:/home/jetson/slash_ws/install/vesc_msgs:/home/jetson/slash_ws/install/joy_teleop:/home/jetson/slash_ws/install/teleop_tools_msgs:/home/jetson/slash_ws/install/teb_msgs:/home/jetson/slash_ws/install/pointcloud_to_laserscan:/home/jetson/slash_ws/install/mouse_teleop:/home/jetson/slash_ws/install/livox_ros_driver2:/home/jetson/slash_ws/install/linefit_ground_segmentation:/home/jetson/slash_ws/install/key_teleop:/home/jetson/slash_ws/install/costmap_converter:/home/jetson/slash_ws/install/costmap_converter_msgs:/home/jetson/slash_ws/install/ackermann_mux:/opt/ros/foxy",
+      "CMAKE_PREFIX_PATH": "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vesc:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vesc_driver:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vesc_ackermann:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vesc_msgs:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vda_rhp_msgs:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/teleop_tools:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/teleop_tools_msgs:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/teb_local_planner:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/teb_msgs:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/slash_nav2:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/simple_mpc:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/pointcloud_to_laserscan:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/fast_lio:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/livox_ros_driver2:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/linefit_ground_segmentation_ros:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/linefit_ground_segmentation:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/costmap_converter:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/costmap_converter_msgs:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/ackermann_mux:/home/jetson/slash_ws/install/teleop_tools:/home/jetson/slash_ws/install/teb_local_planner:/home/jetson/slash_ws/install/slash_nav2:/home/jetson/slash_ws/install/simple_mpc:/home/jetson/slash_ws/install/fast_lio:/home/jetson/slash_ws/install/linefit_ground_segmentation_ros:/home/jetson/slash_ws/install/vesc:/home/jetson/slash_ws/install/vesc_driver:/home/jetson/slash_ws/install/vesc_ackermann:/home/jetson/slash_ws/install/vesc_msgs:/home/jetson/slash_ws/install/teleop_tools_msgs:/home/jetson/slash_ws/install/teb_msgs:/home/jetson/slash_ws/install/pointcloud_to_laserscan:/home/jetson/slash_ws/install/livox_ros_driver2:/home/jetson/slash_ws/install/linefit_ground_segmentation:/home/jetson/slash_ws/install/costmap_converter:/home/jetson/slash_ws/install/costmap_converter_msgs:/home/jetson/slash_ws/install/ackermann_mux",
+      "COLCON_PREFIX_PATH": "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install:/home/jetson/slash_ws/install",
+      "HOME": "/home/jetson",
+      "LANG": "C.UTF-8",
+      "LC_ALL": "C.UTF-8",
+      "LC_CTYPE": "C.UTF-8",
+      "LD_LIBRARY_PATH": "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vesc_driver/lib:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vesc_ackermann/lib:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vesc_msgs/lib:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vda_rhp_msgs/lib:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/teleop_tools_msgs/lib:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/teb_local_planner/lib:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/teb_msgs/lib:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/pointcloud_to_laserscan/lib:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/fast_lio/lib:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/livox_ros_driver2/lib:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/linefit_ground_segmentation/lib:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/costmap_converter/lib:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/costmap_converter_msgs/lib:/home/jetson/slash_ws/install/teb_local_planner/lib:/home/jetson/slash_ws/install/fast_lio/lib:/usr/local/cuda/lib64:/usr/local/cuda/lib64:/usr/local/cuda/lib64:/usr/local/cuda/lib64:/home/jetson/slash_ws/install/vesc_driver/lib:/home/jetson/slash_ws/install/vesc_ackermann/lib:/home/jetson/slash_ws/install/vesc_msgs/lib:/home/jetson/slash_ws/install/teleop_tools_msgs/lib:/home/jetson/slash_ws/install/teb_msgs/lib:/home/jetson/slash_ws/install/pointcloud_to_laserscan/lib:/home/jetson/slash_ws/install/livox_ros_driver2/lib:/home/jetson/slash_ws/install/linefit_ground_segmentation/lib:/home/jetson/slash_ws/install/costmap_converter/lib:/home/jetson/slash_ws/install/costmap_converter_msgs/lib:/usr/lib/aarch64-linux-gnu/gazebo-11/plugins:/opt/ros/foxy/opt/yaml_cpp_vendor/lib:/opt/ros/foxy/opt/rviz_ogre_vendor/lib:/opt/ros/foxy/lib/aarch64-linux-gnu:/opt/ros/foxy/lib:/usr/local/cuda-11.4/lib64:",
+      "LOGNAME": "jetson",
+      "PATH": "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/costmap_converter/bin:/home/jetson/.local/bin:/home/jetson/.codex/tmp/arg0/codex-arg0JeYpCI:/home/jetson/.local/bin:/home/jetson/.nvm/versions/node/v22.22.2/bin:/usr/local/cuda/bin:/usr/local/cuda/bin:/usr/local/cuda/bin:/usr/local/cuda/bin:/home/jetson/slash_ws/install/costmap_converter/bin:/opt/ros/foxy/bin:/home/jetson/miniforge3/condabin:/usr/local/cuda-11.4/bin:/home/jetson/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin:/home/jetson/.vscode/extensions/openai.chatgpt-26.707.41301-linux-arm64/bin/linux-aarch64",
+      "PYTHONDONTWRITEBYTECODE": "1",
+      "PYTHONPATH": "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_navigation/vda_rhp_core:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_navigation/vda_rhp_planner:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_sim/vda_rhp_benchmark:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_sim/f1tenth_gym_ros_bridge:/home/jetson/f1tenth_gym/gym:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/f1tenth_stack/lib/python3.8/site-packages:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vesc_msgs/lib/python3.8/site-packages:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/build/vda_rhp_planner:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vda_rhp_planner/lib/python3.8/site-packages:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/build/vda_rhp_benchmark:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vda_rhp_benchmark/lib/python3.8/site-packages:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/build/f1tenth_gym_ros_bridge:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/f1tenth_gym_ros_bridge/lib/python3.8/site-packages:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vda_rhp_msgs/lib/python3.8/site-packages:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/build/vda_rhp_core:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vda_rhp_core/lib/python3.8/site-packages:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/twist_to_ackermann/lib/python3.8/site-packages:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/joy_teleop/lib/python3.8/site-packages:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/teleop_tools_msgs/lib/python3.8/site-packages:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/teb_msgs/lib/python3.8/site-packages:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/roboracer_china_2025/lib/python3.8/site-packages:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/mouse_teleop/lib/python3.8/site-packages:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/fast_lio/lib/python3.8/site-packages:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/livox_ros_driver2/lib/python3.8/site-packages:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/key_teleop/lib/python3.8/site-packages:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/costmap_converter_msgs/lib/python3.8/site-packages:/home/jetson/slash_ws/build/f1tenth_stack:/home/jetson/slash_ws/install/f1tenth_stack/lib/python3.8/site-packages:/home/jetson/slash_ws/build/twist_to_ackermann:/home/jetson/slash_ws/install/twist_to_ackermann/lib/python3.8/site-packages:/home/jetson/slash_ws/build/joy_teleop:/home/jetson/slash_ws/build/roboracer_china_2025:/home/jetson/slash_ws/install/roboracer_china_2025/lib/python3.8/site-packages:/home/jetson/slash_ws/build/mouse_teleop:/home/jetson/slash_ws/install/fast_lio/lib/python3.8/site-packages:/home/jetson/slash_ws/build/key_teleop:/home/jetson/slash_ws/build/f1tenth_gym_ros_bridge:/home/jetson/slash_ws/install/vesc_msgs/lib/python3.8/site-packages:/home/jetson/slash_ws/install/joy_teleop/lib/python3.8/site-packages:/home/jetson/slash_ws/install/teleop_tools_msgs/lib/python3.8/site-packages:/home/jetson/slash_ws/install/teb_msgs/lib/python3.8/site-packages:/home/jetson/slash_ws/install/mouse_teleop/lib/python3.8/site-packages:/home/jetson/slash_ws/install/livox_ros_driver2/lib/python3.8/site-packages:/home/jetson/slash_ws/install/key_teleop/lib/python3.8/site-packages:/home/jetson/slash_ws/install/f1tenth_gym_ros_bridge/lib/python3.8/site-packages:/home/jetson/slash_ws/install/costmap_converter_msgs/lib/python3.8/site-packages:/opt/ros/foxy/lib/python3.8/site-packages",
+      "ROS_DISTRO": "foxy",
+      "ROS_DOMAIN_ID": "147",
+      "ROS_LOCALHOST_ONLY": "1",
+      "ROS_PYTHON_VERSION": "3",
+      "ROS_VERSION": "2",
+      "USER": "jetson",
+      "XDG_RUNTIME_DIR": "/run/user/1000"
+    },
+    "isolation": {
+      "new_session": true,
+      "ros_domain_id": 147,
+      "ros_localhost_only": true
+    },
+    "name": "bridge",
+    "owned_process_group": true,
+    "pgid": 3784962,
+    "pid": 3784962,
+    "required": true,
+    "role": "simulator",
+    "started_at_s": 379897.362953899,
+    "state_history": [
+      {
+        "state": "running",
+        "time_s": 379897.362953899
+      },
+      {
+        "state": "ready",
+        "time_s": 379900.961605894
+      },
+      {
+        "state": "killed",
+        "time_s": 380035.555318113
+      },
+      {
+        "returncode": 0,
+        "state": "exited",
+        "time_s": 380035.558588047
+      }
+    ]
+  },
+  {
+    "argv": [
+      "ros2",
+      "run",
+      "vda_rhp_planner",
+      "vda_rhp_controller",
+      "--ros-args",
+      "-p",
+      "output_topic:=/drive_vda_shadow",
+      "-p",
+      "vehicle_contract_path:=/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_navigation/vda_rhp_planner/config/vehicle.yaml",
+      "-p",
+      "mode:=adaptive",
+      "-p",
+      "maximum_speed_mps:=1.0",
+      "-p",
+      "maximum_local_horizon_m:=4.0",
+      "-p",
+      "minimum_segments:=4",
+      "-p",
+      "boundary_position_half_window_points:=2",
+      "-p",
+      "boundary_tangent_half_window_points:=3",
+      "-p",
+      "use_sim_time:=false"
+    ],
+    "environment": {
+      "AMENT_PREFIX_PATH": "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/f1tenth_stack:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vesc:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vesc_driver:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vesc_ackermann:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vesc_msgs:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vda_rhp_planner:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vda_rhp_benchmark:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/f1tenth_gym_ros_bridge:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vda_rhp_msgs:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vda_rhp_core:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/twist_to_ackermann:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/teleop_tools:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/joy_teleop:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/teleop_tools_msgs:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/teb_local_planner:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/teb_msgs:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/slash_nav2:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/simple_mpc:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/roboracer_china_2025:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/pointcloud_to_laserscan:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/mouse_teleop:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/fast_lio:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/livox_ros_driver2:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/linefit_ground_segmentation_ros:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/linefit_ground_segmentation:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/key_teleop:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/costmap_converter:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/costmap_converter_msgs:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/ackermann_mux:/home/jetson/slash_ws/install/f1tenth_stack:/home/jetson/slash_ws/install/twist_to_ackermann:/home/jetson/slash_ws/install/teleop_tools:/home/jetson/slash_ws/install/teb_local_planner:/home/jetson/slash_ws/install/slash_nav2:/home/jetson/slash_ws/install/simple_mpc:/home/jetson/slash_ws/install/roboracer_china_2025:/home/jetson/slash_ws/install/fast_lio:/home/jetson/slash_ws/install/linefit_ground_segmentation_ros:/home/jetson/slash_ws/install/vesc:/home/jetson/slash_ws/install/vesc_driver:/home/jetson/slash_ws/install/vesc_ackermann:/home/jetson/slash_ws/install/vesc_msgs:/home/jetson/slash_ws/install/joy_teleop:/home/jetson/slash_ws/install/teleop_tools_msgs:/home/jetson/slash_ws/install/teb_msgs:/home/jetson/slash_ws/install/pointcloud_to_laserscan:/home/jetson/slash_ws/install/mouse_teleop:/home/jetson/slash_ws/install/livox_ros_driver2:/home/jetson/slash_ws/install/linefit_ground_segmentation:/home/jetson/slash_ws/install/key_teleop:/home/jetson/slash_ws/install/costmap_converter:/home/jetson/slash_ws/install/costmap_converter_msgs:/home/jetson/slash_ws/install/ackermann_mux:/opt/ros/foxy",
+      "CMAKE_PREFIX_PATH": "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vesc:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vesc_driver:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vesc_ackermann:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vesc_msgs:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vda_rhp_msgs:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/teleop_tools:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/teleop_tools_msgs:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/teb_local_planner:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/teb_msgs:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/slash_nav2:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/simple_mpc:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/pointcloud_to_laserscan:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/fast_lio:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/livox_ros_driver2:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/linefit_ground_segmentation_ros:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/linefit_ground_segmentation:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/costmap_converter:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/costmap_converter_msgs:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/ackermann_mux:/home/jetson/slash_ws/install/teleop_tools:/home/jetson/slash_ws/install/teb_local_planner:/home/jetson/slash_ws/install/slash_nav2:/home/jetson/slash_ws/install/simple_mpc:/home/jetson/slash_ws/install/fast_lio:/home/jetson/slash_ws/install/linefit_ground_segmentation_ros:/home/jetson/slash_ws/install/vesc:/home/jetson/slash_ws/install/vesc_driver:/home/jetson/slash_ws/install/vesc_ackermann:/home/jetson/slash_ws/install/vesc_msgs:/home/jetson/slash_ws/install/teleop_tools_msgs:/home/jetson/slash_ws/install/teb_msgs:/home/jetson/slash_ws/install/pointcloud_to_laserscan:/home/jetson/slash_ws/install/livox_ros_driver2:/home/jetson/slash_ws/install/linefit_ground_segmentation:/home/jetson/slash_ws/install/costmap_converter:/home/jetson/slash_ws/install/costmap_converter_msgs:/home/jetson/slash_ws/install/ackermann_mux",
+      "COLCON_PREFIX_PATH": "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install:/home/jetson/slash_ws/install",
+      "HOME": "/home/jetson",
+      "LANG": "C.UTF-8",
+      "LC_ALL": "C.UTF-8",
+      "LC_CTYPE": "C.UTF-8",
+      "LD_LIBRARY_PATH": "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vesc_driver/lib:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vesc_ackermann/lib:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vesc_msgs/lib:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vda_rhp_msgs/lib:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/teleop_tools_msgs/lib:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/teb_local_planner/lib:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/teb_msgs/lib:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/pointcloud_to_laserscan/lib:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/fast_lio/lib:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/livox_ros_driver2/lib:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/linefit_ground_segmentation/lib:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/costmap_converter/lib:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/costmap_converter_msgs/lib:/home/jetson/slash_ws/install/teb_local_planner/lib:/home/jetson/slash_ws/install/fast_lio/lib:/usr/local/cuda/lib64:/usr/local/cuda/lib64:/usr/local/cuda/lib64:/usr/local/cuda/lib64:/home/jetson/slash_ws/install/vesc_driver/lib:/home/jetson/slash_ws/install/vesc_ackermann/lib:/home/jetson/slash_ws/install/vesc_msgs/lib:/home/jetson/slash_ws/install/teleop_tools_msgs/lib:/home/jetson/slash_ws/install/teb_msgs/lib:/home/jetson/slash_ws/install/pointcloud_to_laserscan/lib:/home/jetson/slash_ws/install/livox_ros_driver2/lib:/home/jetson/slash_ws/install/linefit_ground_segmentation/lib:/home/jetson/slash_ws/install/costmap_converter/lib:/home/jetson/slash_ws/install/costmap_converter_msgs/lib:/usr/lib/aarch64-linux-gnu/gazebo-11/plugins:/opt/ros/foxy/opt/yaml_cpp_vendor/lib:/opt/ros/foxy/opt/rviz_ogre_vendor/lib:/opt/ros/foxy/lib/aarch64-linux-gnu:/opt/ros/foxy/lib:/usr/local/cuda-11.4/lib64:",
+      "LOGNAME": "jetson",
+      "MKL_NUM_THREADS": "1",
+      "NUMEXPR_NUM_THREADS": "1",
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1",
+      "PATH": "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/costmap_converter/bin:/home/jetson/.local/bin:/home/jetson/.codex/tmp/arg0/codex-arg0JeYpCI:/home/jetson/.local/bin:/home/jetson/.nvm/versions/node/v22.22.2/bin:/usr/local/cuda/bin:/usr/local/cuda/bin:/usr/local/cuda/bin:/usr/local/cuda/bin:/home/jetson/slash_ws/install/costmap_converter/bin:/opt/ros/foxy/bin:/home/jetson/miniforge3/condabin:/usr/local/cuda-11.4/bin:/home/jetson/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin:/home/jetson/.vscode/extensions/openai.chatgpt-26.707.41301-linux-arm64/bin/linux-aarch64",
+      "PYTHONDONTWRITEBYTECODE": "1",
+      "PYTHONPATH": "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_navigation/vda_rhp_core:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_navigation/vda_rhp_planner:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_sim/vda_rhp_benchmark:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_sim/f1tenth_gym_ros_bridge:/home/jetson/f1tenth_gym/gym:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/f1tenth_stack/lib/python3.8/site-packages:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vesc_msgs/lib/python3.8/site-packages:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/build/vda_rhp_planner:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vda_rhp_planner/lib/python3.8/site-packages:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/build/vda_rhp_benchmark:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vda_rhp_benchmark/lib/python3.8/site-packages:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/build/f1tenth_gym_ros_bridge:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/f1tenth_gym_ros_bridge/lib/python3.8/site-packages:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vda_rhp_msgs/lib/python3.8/site-packages:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/build/vda_rhp_core:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vda_rhp_core/lib/python3.8/site-packages:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/twist_to_ackermann/lib/python3.8/site-packages:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/joy_teleop/lib/python3.8/site-packages:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/teleop_tools_msgs/lib/python3.8/site-packages:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/teb_msgs/lib/python3.8/site-packages:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/roboracer_china_2025/lib/python3.8/site-packages:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/mouse_teleop/lib/python3.8/site-packages:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/fast_lio/lib/python3.8/site-packages:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/livox_ros_driver2/lib/python3.8/site-packages:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/key_teleop/lib/python3.8/site-packages:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/costmap_converter_msgs/lib/python3.8/site-packages:/home/jetson/slash_ws/build/f1tenth_stack:/home/jetson/slash_ws/install/f1tenth_stack/lib/python3.8/site-packages:/home/jetson/slash_ws/build/twist_to_ackermann:/home/jetson/slash_ws/install/twist_to_ackermann/lib/python3.8/site-packages:/home/jetson/slash_ws/build/joy_teleop:/home/jetson/slash_ws/build/roboracer_china_2025:/home/jetson/slash_ws/install/roboracer_china_2025/lib/python3.8/site-packages:/home/jetson/slash_ws/build/mouse_teleop:/home/jetson/slash_ws/install/fast_lio/lib/python3.8/site-packages:/home/jetson/slash_ws/build/key_teleop:/home/jetson/slash_ws/build/f1tenth_gym_ros_bridge:/home/jetson/slash_ws/install/vesc_msgs/lib/python3.8/site-packages:/home/jetson/slash_ws/install/joy_teleop/lib/python3.8/site-packages:/home/jetson/slash_ws/install/teleop_tools_msgs/lib/python3.8/site-packages:/home/jetson/slash_ws/install/teb_msgs/lib/python3.8/site-packages:/home/jetson/slash_ws/install/mouse_teleop/lib/python3.8/site-packages:/home/jetson/slash_ws/install/livox_ros_driver2/lib/python3.8/site-packages:/home/jetson/slash_ws/install/key_teleop/lib/python3.8/site-packages:/home/jetson/slash_ws/install/f1tenth_gym_ros_bridge/lib/python3.8/site-packages:/home/jetson/slash_ws/install/costmap_converter_msgs/lib/python3.8/site-packages:/opt/ros/foxy/lib/python3.8/site-packages",
+      "ROS_DISTRO": "foxy",
+      "ROS_DOMAIN_ID": "147",
+      "ROS_LOCALHOST_ONLY": "1",
+      "ROS_PYTHON_VERSION": "3",
+      "ROS_VERSION": "2",
+      "USER": "jetson",
+      "XDG_RUNTIME_DIR": "/run/user/1000"
+    },
+    "isolation": {
+      "new_session": true,
+      "ros_domain_id": 147,
+      "ros_localhost_only": true
+    },
+    "name": "controller",
+    "owned_process_group": true,
+    "pgid": 3784963,
+    "pid": 3784963,
+    "required": true,
+    "role": "controller",
+    "started_at_s": 379897.37826025,
+    "state_history": [
+      {
+        "state": "running",
+        "time_s": 379897.37826025
+      },
+      {
+        "state": "ready",
+        "time_s": 379900.050128132
+      },
+      {
+        "state": "killed",
+        "time_s": 380035.550342537
+      },
+      {
+        "returncode": 254,
+        "state": "exited",
+        "time_s": 380035.562053634
+      }
+    ]
+  },
+  {
+    "argv": [
+      "ros2",
+      "run",
+      "vda_rhp_benchmark",
+      "vda_rhp_run_case",
+      "--monitor",
+      "--events-path",
+      "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/results/vda_rhp_mco_adaptive_lap_v2_short_visibility/rhp_mco_adaptive_lap/rhp_2025_functional/mco/seed_001/events.jsonl",
+      "--status-topic",
+      "/f1tenth_gym/experiment_status",
+      "--planner-topic",
+      "/drive_vda_shadow",
+      "--ros-args",
+      "-p",
+      "use_sim_time:=false"
+    ],
+    "environment": {
+      "AMENT_PREFIX_PATH": "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/f1tenth_stack:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vesc:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vesc_driver:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vesc_ackermann:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vesc_msgs:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vda_rhp_planner:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vda_rhp_benchmark:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/f1tenth_gym_ros_bridge:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vda_rhp_msgs:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vda_rhp_core:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/twist_to_ackermann:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/teleop_tools:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/joy_teleop:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/teleop_tools_msgs:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/teb_local_planner:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/teb_msgs:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/slash_nav2:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/simple_mpc:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/roboracer_china_2025:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/pointcloud_to_laserscan:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/mouse_teleop:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/fast_lio:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/livox_ros_driver2:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/linefit_ground_segmentation_ros:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/linefit_ground_segmentation:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/key_teleop:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/costmap_converter:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/costmap_converter_msgs:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/ackermann_mux:/home/jetson/slash_ws/install/f1tenth_stack:/home/jetson/slash_ws/install/twist_to_ackermann:/home/jetson/slash_ws/install/teleop_tools:/home/jetson/slash_ws/install/teb_local_planner:/home/jetson/slash_ws/install/slash_nav2:/home/jetson/slash_ws/install/simple_mpc:/home/jetson/slash_ws/install/roboracer_china_2025:/home/jetson/slash_ws/install/fast_lio:/home/jetson/slash_ws/install/linefit_ground_segmentation_ros:/home/jetson/slash_ws/install/vesc:/home/jetson/slash_ws/install/vesc_driver:/home/jetson/slash_ws/install/vesc_ackermann:/home/jetson/slash_ws/install/vesc_msgs:/home/jetson/slash_ws/install/joy_teleop:/home/jetson/slash_ws/install/teleop_tools_msgs:/home/jetson/slash_ws/install/teb_msgs:/home/jetson/slash_ws/install/pointcloud_to_laserscan:/home/jetson/slash_ws/install/mouse_teleop:/home/jetson/slash_ws/install/livox_ros_driver2:/home/jetson/slash_ws/install/linefit_ground_segmentation:/home/jetson/slash_ws/install/key_teleop:/home/jetson/slash_ws/install/costmap_converter:/home/jetson/slash_ws/install/costmap_converter_msgs:/home/jetson/slash_ws/install/ackermann_mux:/opt/ros/foxy",
+      "CMAKE_PREFIX_PATH": "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vesc:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vesc_driver:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vesc_ackermann:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vesc_msgs:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vda_rhp_msgs:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/teleop_tools:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/teleop_tools_msgs:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/teb_local_planner:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/teb_msgs:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/slash_nav2:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/simple_mpc:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/pointcloud_to_laserscan:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/fast_lio:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/livox_ros_driver2:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/linefit_ground_segmentation_ros:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/linefit_ground_segmentation:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/costmap_converter:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/costmap_converter_msgs:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/ackermann_mux:/home/jetson/slash_ws/install/teleop_tools:/home/jetson/slash_ws/install/teb_local_planner:/home/jetson/slash_ws/install/slash_nav2:/home/jetson/slash_ws/install/simple_mpc:/home/jetson/slash_ws/install/fast_lio:/home/jetson/slash_ws/install/linefit_ground_segmentation_ros:/home/jetson/slash_ws/install/vesc:/home/jetson/slash_ws/install/vesc_driver:/home/jetson/slash_ws/install/vesc_ackermann:/home/jetson/slash_ws/install/vesc_msgs:/home/jetson/slash_ws/install/teleop_tools_msgs:/home/jetson/slash_ws/install/teb_msgs:/home/jetson/slash_ws/install/pointcloud_to_laserscan:/home/jetson/slash_ws/install/livox_ros_driver2:/home/jetson/slash_ws/install/linefit_ground_segmentation:/home/jetson/slash_ws/install/costmap_converter:/home/jetson/slash_ws/install/costmap_converter_msgs:/home/jetson/slash_ws/install/ackermann_mux",
+      "COLCON_PREFIX_PATH": "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install:/home/jetson/slash_ws/install",
+      "HOME": "/home/jetson",
+      "LANG": "C.UTF-8",
+      "LC_ALL": "C.UTF-8",
+      "LC_CTYPE": "C.UTF-8",
+      "LD_LIBRARY_PATH": "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vesc_driver/lib:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vesc_ackermann/lib:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vesc_msgs/lib:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vda_rhp_msgs/lib:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/teleop_tools_msgs/lib:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/teb_local_planner/lib:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/teb_msgs/lib:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/pointcloud_to_laserscan/lib:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/fast_lio/lib:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/livox_ros_driver2/lib:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/linefit_ground_segmentation/lib:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/costmap_converter/lib:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/costmap_converter_msgs/lib:/home/jetson/slash_ws/install/teb_local_planner/lib:/home/jetson/slash_ws/install/fast_lio/lib:/usr/local/cuda/lib64:/usr/local/cuda/lib64:/usr/local/cuda/lib64:/usr/local/cuda/lib64:/home/jetson/slash_ws/install/vesc_driver/lib:/home/jetson/slash_ws/install/vesc_ackermann/lib:/home/jetson/slash_ws/install/vesc_msgs/lib:/home/jetson/slash_ws/install/teleop_tools_msgs/lib:/home/jetson/slash_ws/install/teb_msgs/lib:/home/jetson/slash_ws/install/pointcloud_to_laserscan/lib:/home/jetson/slash_ws/install/livox_ros_driver2/lib:/home/jetson/slash_ws/install/linefit_ground_segmentation/lib:/home/jetson/slash_ws/install/costmap_converter/lib:/home/jetson/slash_ws/install/costmap_converter_msgs/lib:/usr/lib/aarch64-linux-gnu/gazebo-11/plugins:/opt/ros/foxy/opt/yaml_cpp_vendor/lib:/opt/ros/foxy/opt/rviz_ogre_vendor/lib:/opt/ros/foxy/lib/aarch64-linux-gnu:/opt/ros/foxy/lib:/usr/local/cuda-11.4/lib64:",
+      "LOGNAME": "jetson",
+      "PATH": "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/costmap_converter/bin:/home/jetson/.local/bin:/home/jetson/.codex/tmp/arg0/codex-arg0JeYpCI:/home/jetson/.local/bin:/home/jetson/.nvm/versions/node/v22.22.2/bin:/usr/local/cuda/bin:/usr/local/cuda/bin:/usr/local/cuda/bin:/usr/local/cuda/bin:/home/jetson/slash_ws/install/costmap_converter/bin:/opt/ros/foxy/bin:/home/jetson/miniforge3/condabin:/usr/local/cuda-11.4/bin:/home/jetson/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin:/home/jetson/.vscode/extensions/openai.chatgpt-26.707.41301-linux-arm64/bin/linux-aarch64",
+      "PYTHONDONTWRITEBYTECODE": "1",
+      "PYTHONPATH": "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_navigation/vda_rhp_core:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_navigation/vda_rhp_planner:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_sim/vda_rhp_benchmark:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_sim/f1tenth_gym_ros_bridge:/home/jetson/f1tenth_gym/gym:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/f1tenth_stack/lib/python3.8/site-packages:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vesc_msgs/lib/python3.8/site-packages:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/build/vda_rhp_planner:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vda_rhp_planner/lib/python3.8/site-packages:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/build/vda_rhp_benchmark:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vda_rhp_benchmark/lib/python3.8/site-packages:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/build/f1tenth_gym_ros_bridge:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/f1tenth_gym_ros_bridge/lib/python3.8/site-packages:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vda_rhp_msgs/lib/python3.8/site-packages:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/build/vda_rhp_core:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vda_rhp_core/lib/python3.8/site-packages:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/twist_to_ackermann/lib/python3.8/site-packages:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/joy_teleop/lib/python3.8/site-packages:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/teleop_tools_msgs/lib/python3.8/site-packages:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/teb_msgs/lib/python3.8/site-packages:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/roboracer_china_2025/lib/python3.8/site-packages:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/mouse_teleop/lib/python3.8/site-packages:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/fast_lio/lib/python3.8/site-packages:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/livox_ros_driver2/lib/python3.8/site-packages:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/key_teleop/lib/python3.8/site-packages:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/costmap_converter_msgs/lib/python3.8/site-packages:/home/jetson/slash_ws/build/f1tenth_stack:/home/jetson/slash_ws/install/f1tenth_stack/lib/python3.8/site-packages:/home/jetson/slash_ws/build/twist_to_ackermann:/home/jetson/slash_ws/install/twist_to_ackermann/lib/python3.8/site-packages:/home/jetson/slash_ws/build/joy_teleop:/home/jetson/slash_ws/build/roboracer_china_2025:/home/jetson/slash_ws/install/roboracer_china_2025/lib/python3.8/site-packages:/home/jetson/slash_ws/build/mouse_teleop:/home/jetson/slash_ws/install/fast_lio/lib/python3.8/site-packages:/home/jetson/slash_ws/build/key_teleop:/home/jetson/slash_ws/build/f1tenth_gym_ros_bridge:/home/jetson/slash_ws/install/vesc_msgs/lib/python3.8/site-packages:/home/jetson/slash_ws/install/joy_teleop/lib/python3.8/site-packages:/home/jetson/slash_ws/install/teleop_tools_msgs/lib/python3.8/site-packages:/home/jetson/slash_ws/install/teb_msgs/lib/python3.8/site-packages:/home/jetson/slash_ws/install/mouse_teleop/lib/python3.8/site-packages:/home/jetson/slash_ws/install/livox_ros_driver2/lib/python3.8/site-packages:/home/jetson/slash_ws/install/key_teleop/lib/python3.8/site-packages:/home/jetson/slash_ws/install/f1tenth_gym_ros_bridge/lib/python3.8/site-packages:/home/jetson/slash_ws/install/costmap_converter_msgs/lib/python3.8/site-packages:/opt/ros/foxy/lib/python3.8/site-packages",
+      "ROS_DISTRO": "foxy",
+      "ROS_DOMAIN_ID": "147",
+      "ROS_LOCALHOST_ONLY": "1",
+      "ROS_PYTHON_VERSION": "3",
+      "ROS_VERSION": "2",
+      "USER": "jetson",
+      "XDG_RUNTIME_DIR": "/run/user/1000"
+    },
+    "isolation": {
+      "new_session": true,
+      "ros_domain_id": 147,
+      "ros_localhost_only": true
+    },
+    "name": "monitor",
+    "owned_process_group": true,
+    "pgid": 3784964,
+    "pid": 3784964,
+    "required": true,
+    "role": "evaluator",
+    "started_at_s": 379897.393577929,
+    "state_history": [
+      {
+        "state": "running",
+        "time_s": 379897.393577929
+      },
+      {
+        "state": "ready",
+        "time_s": 379900.96486466
+      },
+      {
+        "state": "killed",
+        "time_s": 380035.545908831
+      },
+      {
+        "returncode": 254,
+        "state": "exited",
+        "time_s": 380035.565336401
+      }
+    ]
+  },
+  {
+    "argv": [
+      "ros2",
+      "bag",
+      "record",
+      "--qos-profile-overrides-path",
+      "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_sim/vda_rhp_benchmark/config/rosbag_qos.yaml",
+      "-o",
+      "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/results/vda_rhp_mco_adaptive_lap_v2_short_visibility/rhp_mco_adaptive_lap/rhp_2025_functional/mco/seed_001/bag/recording",
+      "/scan",
+      "/odom",
+      "/drive_vda_shadow",
+      "/f1tenth_gym/experiment_status",
+      "/vda_benchmark/ground_truth/odom",
+      "/vda_rhp/planner_debug",
+      "/vda_rhp/planner_profiling",
+      "/vda_rhp/committed_trajectory"
+    ],
+    "environment": {
+      "AMENT_PREFIX_PATH": "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/f1tenth_stack:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vesc:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vesc_driver:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vesc_ackermann:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vesc_msgs:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vda_rhp_planner:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vda_rhp_benchmark:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/f1tenth_gym_ros_bridge:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vda_rhp_msgs:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vda_rhp_core:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/twist_to_ackermann:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/teleop_tools:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/joy_teleop:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/teleop_tools_msgs:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/teb_local_planner:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/teb_msgs:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/slash_nav2:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/simple_mpc:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/roboracer_china_2025:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/pointcloud_to_laserscan:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/mouse_teleop:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/fast_lio:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/livox_ros_driver2:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/linefit_ground_segmentation_ros:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/linefit_ground_segmentation:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/key_teleop:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/costmap_converter:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/costmap_converter_msgs:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/ackermann_mux:/home/jetson/slash_ws/install/f1tenth_stack:/home/jetson/slash_ws/install/twist_to_ackermann:/home/jetson/slash_ws/install/teleop_tools:/home/jetson/slash_ws/install/teb_local_planner:/home/jetson/slash_ws/install/slash_nav2:/home/jetson/slash_ws/install/simple_mpc:/home/jetson/slash_ws/install/roboracer_china_2025:/home/jetson/slash_ws/install/fast_lio:/home/jetson/slash_ws/install/linefit_ground_segmentation_ros:/home/jetson/slash_ws/install/vesc:/home/jetson/slash_ws/install/vesc_driver:/home/jetson/slash_ws/install/vesc_ackermann:/home/jetson/slash_ws/install/vesc_msgs:/home/jetson/slash_ws/install/joy_teleop:/home/jetson/slash_ws/install/teleop_tools_msgs:/home/jetson/slash_ws/install/teb_msgs:/home/jetson/slash_ws/install/pointcloud_to_laserscan:/home/jetson/slash_ws/install/mouse_teleop:/home/jetson/slash_ws/install/livox_ros_driver2:/home/jetson/slash_ws/install/linefit_ground_segmentation:/home/jetson/slash_ws/install/key_teleop:/home/jetson/slash_ws/install/costmap_converter:/home/jetson/slash_ws/install/costmap_converter_msgs:/home/jetson/slash_ws/install/ackermann_mux:/opt/ros/foxy",
+      "CMAKE_PREFIX_PATH": "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vesc:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vesc_driver:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vesc_ackermann:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vesc_msgs:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vda_rhp_msgs:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/teleop_tools:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/teleop_tools_msgs:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/teb_local_planner:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/teb_msgs:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/slash_nav2:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/simple_mpc:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/pointcloud_to_laserscan:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/fast_lio:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/livox_ros_driver2:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/linefit_ground_segmentation_ros:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/linefit_ground_segmentation:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/costmap_converter:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/costmap_converter_msgs:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/ackermann_mux:/home/jetson/slash_ws/install/teleop_tools:/home/jetson/slash_ws/install/teb_local_planner:/home/jetson/slash_ws/install/slash_nav2:/home/jetson/slash_ws/install/simple_mpc:/home/jetson/slash_ws/install/fast_lio:/home/jetson/slash_ws/install/linefit_ground_segmentation_ros:/home/jetson/slash_ws/install/vesc:/home/jetson/slash_ws/install/vesc_driver:/home/jetson/slash_ws/install/vesc_ackermann:/home/jetson/slash_ws/install/vesc_msgs:/home/jetson/slash_ws/install/teleop_tools_msgs:/home/jetson/slash_ws/install/teb_msgs:/home/jetson/slash_ws/install/pointcloud_to_laserscan:/home/jetson/slash_ws/install/livox_ros_driver2:/home/jetson/slash_ws/install/linefit_ground_segmentation:/home/jetson/slash_ws/install/costmap_converter:/home/jetson/slash_ws/install/costmap_converter_msgs:/home/jetson/slash_ws/install/ackermann_mux",
+      "COLCON_PREFIX_PATH": "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install:/home/jetson/slash_ws/install",
+      "HOME": "/home/jetson",
+      "LANG": "C.UTF-8",
+      "LC_ALL": "C.UTF-8",
+      "LC_CTYPE": "C.UTF-8",
+      "LD_LIBRARY_PATH": "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vesc_driver/lib:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vesc_ackermann/lib:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vesc_msgs/lib:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vda_rhp_msgs/lib:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/teleop_tools_msgs/lib:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/teb_local_planner/lib:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/teb_msgs/lib:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/pointcloud_to_laserscan/lib:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/fast_lio/lib:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/livox_ros_driver2/lib:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/linefit_ground_segmentation/lib:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/costmap_converter/lib:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/costmap_converter_msgs/lib:/home/jetson/slash_ws/install/teb_local_planner/lib:/home/jetson/slash_ws/install/fast_lio/lib:/usr/local/cuda/lib64:/usr/local/cuda/lib64:/usr/local/cuda/lib64:/usr/local/cuda/lib64:/home/jetson/slash_ws/install/vesc_driver/lib:/home/jetson/slash_ws/install/vesc_ackermann/lib:/home/jetson/slash_ws/install/vesc_msgs/lib:/home/jetson/slash_ws/install/teleop_tools_msgs/lib:/home/jetson/slash_ws/install/teb_msgs/lib:/home/jetson/slash_ws/install/pointcloud_to_laserscan/lib:/home/jetson/slash_ws/install/livox_ros_driver2/lib:/home/jetson/slash_ws/install/linefit_ground_segmentation/lib:/home/jetson/slash_ws/install/costmap_converter/lib:/home/jetson/slash_ws/install/costmap_converter_msgs/lib:/usr/lib/aarch64-linux-gnu/gazebo-11/plugins:/opt/ros/foxy/opt/yaml_cpp_vendor/lib:/opt/ros/foxy/opt/rviz_ogre_vendor/lib:/opt/ros/foxy/lib/aarch64-linux-gnu:/opt/ros/foxy/lib:/usr/local/cuda-11.4/lib64:",
+      "LOGNAME": "jetson",
+      "PATH": "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/costmap_converter/bin:/home/jetson/.local/bin:/home/jetson/.codex/tmp/arg0/codex-arg0JeYpCI:/home/jetson/.local/bin:/home/jetson/.nvm/versions/node/v22.22.2/bin:/usr/local/cuda/bin:/usr/local/cuda/bin:/usr/local/cuda/bin:/usr/local/cuda/bin:/home/jetson/slash_ws/install/costmap_converter/bin:/opt/ros/foxy/bin:/home/jetson/miniforge3/condabin:/usr/local/cuda-11.4/bin:/home/jetson/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin:/home/jetson/.vscode/extensions/openai.chatgpt-26.707.41301-linux-arm64/bin/linux-aarch64",
+      "PYTHONDONTWRITEBYTECODE": "1",
+      "PYTHONPATH": "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_navigation/vda_rhp_core:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_navigation/vda_rhp_planner:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_sim/vda_rhp_benchmark:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_sim/f1tenth_gym_ros_bridge:/home/jetson/f1tenth_gym/gym:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/f1tenth_stack/lib/python3.8/site-packages:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vesc_msgs/lib/python3.8/site-packages:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/build/vda_rhp_planner:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vda_rhp_planner/lib/python3.8/site-packages:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/build/vda_rhp_benchmark:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vda_rhp_benchmark/lib/python3.8/site-packages:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/build/f1tenth_gym_ros_bridge:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/f1tenth_gym_ros_bridge/lib/python3.8/site-packages:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vda_rhp_msgs/lib/python3.8/site-packages:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/build/vda_rhp_core:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vda_rhp_core/lib/python3.8/site-packages:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/twist_to_ackermann/lib/python3.8/site-packages:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/joy_teleop/lib/python3.8/site-packages:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/teleop_tools_msgs/lib/python3.8/site-packages:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/teb_msgs/lib/python3.8/site-packages:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/roboracer_china_2025/lib/python3.8/site-packages:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/mouse_teleop/lib/python3.8/site-packages:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/fast_lio/lib/python3.8/site-packages:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/livox_ros_driver2/lib/python3.8/site-packages:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/key_teleop/lib/python3.8/site-packages:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/costmap_converter_msgs/lib/python3.8/site-packages:/home/jetson/slash_ws/build/f1tenth_stack:/home/jetson/slash_ws/install/f1tenth_stack/lib/python3.8/site-packages:/home/jetson/slash_ws/build/twist_to_ackermann:/home/jetson/slash_ws/install/twist_to_ackermann/lib/python3.8/site-packages:/home/jetson/slash_ws/build/joy_teleop:/home/jetson/slash_ws/build/roboracer_china_2025:/home/jetson/slash_ws/install/roboracer_china_2025/lib/python3.8/site-packages:/home/jetson/slash_ws/build/mouse_teleop:/home/jetson/slash_ws/install/fast_lio/lib/python3.8/site-packages:/home/jetson/slash_ws/build/key_teleop:/home/jetson/slash_ws/build/f1tenth_gym_ros_bridge:/home/jetson/slash_ws/install/vesc_msgs/lib/python3.8/site-packages:/home/jetson/slash_ws/install/joy_teleop/lib/python3.8/site-packages:/home/jetson/slash_ws/install/teleop_tools_msgs/lib/python3.8/site-packages:/home/jetson/slash_ws/install/teb_msgs/lib/python3.8/site-packages:/home/jetson/slash_ws/install/mouse_teleop/lib/python3.8/site-packages:/home/jetson/slash_ws/install/livox_ros_driver2/lib/python3.8/site-packages:/home/jetson/slash_ws/install/key_teleop/lib/python3.8/site-packages:/home/jetson/slash_ws/install/f1tenth_gym_ros_bridge/lib/python3.8/site-packages:/home/jetson/slash_ws/install/costmap_converter_msgs/lib/python3.8/site-packages:/opt/ros/foxy/lib/python3.8/site-packages",
+      "ROS_DISTRO": "foxy",
+      "ROS_DOMAIN_ID": "147",
+      "ROS_LOCALHOST_ONLY": "1",
+      "ROS_PYTHON_VERSION": "3",
+      "ROS_VERSION": "2",
+      "USER": "jetson",
+      "XDG_RUNTIME_DIR": "/run/user/1000"
+    },
+    "isolation": {
+      "new_session": true,
+      "ros_domain_id": 147,
+      "ros_localhost_only": true
+    },
+    "name": "recorder",
+    "owned_process_group": true,
+    "pgid": 3784965,
+    "pid": 3784965,
+    "required": true,
+    "role": "infrastructure",
+    "started_at_s": 379897.410650659,
+    "state_history": [
+      {
+        "state": "running",
+        "time_s": 379897.410650659
+      },
+      {
+        "state": "ready",
+        "time_s": 379898.124020598
+      },
+      {
+        "returncode": 2,
+        "state": "exited",
+        "time_s": 380033.524366357
+      }
+    ]
+  },
+  {
+    "argv": [
+      "ros2",
+      "run",
+      "vda_rhp_benchmark",
+      "vda_rhp_run_case",
+      "--relay",
+      "--input-topic",
+      "/drive_vda_shadow",
+      "--output-topic",
+      "/drive_sim",
+      "--ros-args",
+      "-p",
+      "use_sim_time:=false"
+    ],
+    "environment": {
+      "AMENT_PREFIX_PATH": "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/f1tenth_stack:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vesc:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vesc_driver:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vesc_ackermann:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vesc_msgs:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vda_rhp_planner:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vda_rhp_benchmark:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/f1tenth_gym_ros_bridge:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vda_rhp_msgs:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vda_rhp_core:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/twist_to_ackermann:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/teleop_tools:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/joy_teleop:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/teleop_tools_msgs:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/teb_local_planner:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/teb_msgs:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/slash_nav2:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/simple_mpc:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/roboracer_china_2025:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/pointcloud_to_laserscan:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/mouse_teleop:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/fast_lio:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/livox_ros_driver2:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/linefit_ground_segmentation_ros:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/linefit_ground_segmentation:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/key_teleop:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/costmap_converter:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/costmap_converter_msgs:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/ackermann_mux:/home/jetson/slash_ws/install/f1tenth_stack:/home/jetson/slash_ws/install/twist_to_ackermann:/home/jetson/slash_ws/install/teleop_tools:/home/jetson/slash_ws/install/teb_local_planner:/home/jetson/slash_ws/install/slash_nav2:/home/jetson/slash_ws/install/simple_mpc:/home/jetson/slash_ws/install/roboracer_china_2025:/home/jetson/slash_ws/install/fast_lio:/home/jetson/slash_ws/install/linefit_ground_segmentation_ros:/home/jetson/slash_ws/install/vesc:/home/jetson/slash_ws/install/vesc_driver:/home/jetson/slash_ws/install/vesc_ackermann:/home/jetson/slash_ws/install/vesc_msgs:/home/jetson/slash_ws/install/joy_teleop:/home/jetson/slash_ws/install/teleop_tools_msgs:/home/jetson/slash_ws/install/teb_msgs:/home/jetson/slash_ws/install/pointcloud_to_laserscan:/home/jetson/slash_ws/install/mouse_teleop:/home/jetson/slash_ws/install/livox_ros_driver2:/home/jetson/slash_ws/install/linefit_ground_segmentation:/home/jetson/slash_ws/install/key_teleop:/home/jetson/slash_ws/install/costmap_converter:/home/jetson/slash_ws/install/costmap_converter_msgs:/home/jetson/slash_ws/install/ackermann_mux:/opt/ros/foxy",
+      "CMAKE_PREFIX_PATH": "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vesc:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vesc_driver:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vesc_ackermann:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vesc_msgs:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vda_rhp_msgs:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/teleop_tools:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/teleop_tools_msgs:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/teb_local_planner:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/teb_msgs:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/slash_nav2:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/simple_mpc:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/pointcloud_to_laserscan:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/fast_lio:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/livox_ros_driver2:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/linefit_ground_segmentation_ros:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/linefit_ground_segmentation:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/costmap_converter:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/costmap_converter_msgs:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/ackermann_mux:/home/jetson/slash_ws/install/teleop_tools:/home/jetson/slash_ws/install/teb_local_planner:/home/jetson/slash_ws/install/slash_nav2:/home/jetson/slash_ws/install/simple_mpc:/home/jetson/slash_ws/install/fast_lio:/home/jetson/slash_ws/install/linefit_ground_segmentation_ros:/home/jetson/slash_ws/install/vesc:/home/jetson/slash_ws/install/vesc_driver:/home/jetson/slash_ws/install/vesc_ackermann:/home/jetson/slash_ws/install/vesc_msgs:/home/jetson/slash_ws/install/teleop_tools_msgs:/home/jetson/slash_ws/install/teb_msgs:/home/jetson/slash_ws/install/pointcloud_to_laserscan:/home/jetson/slash_ws/install/livox_ros_driver2:/home/jetson/slash_ws/install/linefit_ground_segmentation:/home/jetson/slash_ws/install/costmap_converter:/home/jetson/slash_ws/install/costmap_converter_msgs:/home/jetson/slash_ws/install/ackermann_mux",
+      "COLCON_PREFIX_PATH": "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install:/home/jetson/slash_ws/install",
+      "HOME": "/home/jetson",
+      "LANG": "C.UTF-8",
+      "LC_ALL": "C.UTF-8",
+      "LC_CTYPE": "C.UTF-8",
+      "LD_LIBRARY_PATH": "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vesc_driver/lib:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vesc_ackermann/lib:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vesc_msgs/lib:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vda_rhp_msgs/lib:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/teleop_tools_msgs/lib:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/teb_local_planner/lib:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/teb_msgs/lib:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/pointcloud_to_laserscan/lib:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/fast_lio/lib:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/livox_ros_driver2/lib:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/linefit_ground_segmentation/lib:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/costmap_converter/lib:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/costmap_converter_msgs/lib:/home/jetson/slash_ws/install/teb_local_planner/lib:/home/jetson/slash_ws/install/fast_lio/lib:/usr/local/cuda/lib64:/usr/local/cuda/lib64:/usr/local/cuda/lib64:/usr/local/cuda/lib64:/home/jetson/slash_ws/install/vesc_driver/lib:/home/jetson/slash_ws/install/vesc_ackermann/lib:/home/jetson/slash_ws/install/vesc_msgs/lib:/home/jetson/slash_ws/install/teleop_tools_msgs/lib:/home/jetson/slash_ws/install/teb_msgs/lib:/home/jetson/slash_ws/install/pointcloud_to_laserscan/lib:/home/jetson/slash_ws/install/livox_ros_driver2/lib:/home/jetson/slash_ws/install/linefit_ground_segmentation/lib:/home/jetson/slash_ws/install/costmap_converter/lib:/home/jetson/slash_ws/install/costmap_converter_msgs/lib:/usr/lib/aarch64-linux-gnu/gazebo-11/plugins:/opt/ros/foxy/opt/yaml_cpp_vendor/lib:/opt/ros/foxy/opt/rviz_ogre_vendor/lib:/opt/ros/foxy/lib/aarch64-linux-gnu:/opt/ros/foxy/lib:/usr/local/cuda-11.4/lib64:",
+      "LOGNAME": "jetson",
+      "PATH": "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/costmap_converter/bin:/home/jetson/.local/bin:/home/jetson/.codex/tmp/arg0/codex-arg0JeYpCI:/home/jetson/.local/bin:/home/jetson/.nvm/versions/node/v22.22.2/bin:/usr/local/cuda/bin:/usr/local/cuda/bin:/usr/local/cuda/bin:/usr/local/cuda/bin:/home/jetson/slash_ws/install/costmap_converter/bin:/opt/ros/foxy/bin:/home/jetson/miniforge3/condabin:/usr/local/cuda-11.4/bin:/home/jetson/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin:/home/jetson/.vscode/extensions/openai.chatgpt-26.707.41301-linux-arm64/bin/linux-aarch64",
+      "PYTHONDONTWRITEBYTECODE": "1",
+      "PYTHONPATH": "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_navigation/vda_rhp_core:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_navigation/vda_rhp_planner:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_sim/vda_rhp_benchmark:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_sim/f1tenth_gym_ros_bridge:/home/jetson/f1tenth_gym/gym:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/f1tenth_stack/lib/python3.8/site-packages:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vesc_msgs/lib/python3.8/site-packages:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/build/vda_rhp_planner:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vda_rhp_planner/lib/python3.8/site-packages:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/build/vda_rhp_benchmark:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vda_rhp_benchmark/lib/python3.8/site-packages:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/build/f1tenth_gym_ros_bridge:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/f1tenth_gym_ros_bridge/lib/python3.8/site-packages:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vda_rhp_msgs/lib/python3.8/site-packages:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/build/vda_rhp_core:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vda_rhp_core/lib/python3.8/site-packages:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/twist_to_ackermann/lib/python3.8/site-packages:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/joy_teleop/lib/python3.8/site-packages:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/teleop_tools_msgs/lib/python3.8/site-packages:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/teb_msgs/lib/python3.8/site-packages:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/roboracer_china_2025/lib/python3.8/site-packages:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/mouse_teleop/lib/python3.8/site-packages:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/fast_lio/lib/python3.8/site-packages:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/livox_ros_driver2/lib/python3.8/site-packages:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/key_teleop/lib/python3.8/site-packages:/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/costmap_converter_msgs/lib/python3.8/site-packages:/home/jetson/slash_ws/build/f1tenth_stack:/home/jetson/slash_ws/install/f1tenth_stack/lib/python3.8/site-packages:/home/jetson/slash_ws/build/twist_to_ackermann:/home/jetson/slash_ws/install/twist_to_ackermann/lib/python3.8/site-packages:/home/jetson/slash_ws/build/joy_teleop:/home/jetson/slash_ws/build/roboracer_china_2025:/home/jetson/slash_ws/install/roboracer_china_2025/lib/python3.8/site-packages:/home/jetson/slash_ws/build/mouse_teleop:/home/jetson/slash_ws/install/fast_lio/lib/python3.8/site-packages:/home/jetson/slash_ws/build/key_teleop:/home/jetson/slash_ws/build/f1tenth_gym_ros_bridge:/home/jetson/slash_ws/install/vesc_msgs/lib/python3.8/site-packages:/home/jetson/slash_ws/install/joy_teleop/lib/python3.8/site-packages:/home/jetson/slash_ws/install/teleop_tools_msgs/lib/python3.8/site-packages:/home/jetson/slash_ws/install/teb_msgs/lib/python3.8/site-packages:/home/jetson/slash_ws/install/mouse_teleop/lib/python3.8/site-packages:/home/jetson/slash_ws/install/livox_ros_driver2/lib/python3.8/site-packages:/home/jetson/slash_ws/install/key_teleop/lib/python3.8/site-packages:/home/jetson/slash_ws/install/f1tenth_gym_ros_bridge/lib/python3.8/site-packages:/home/jetson/slash_ws/install/costmap_converter_msgs/lib/python3.8/site-packages:/opt/ros/foxy/lib/python3.8/site-packages",
+      "ROS_DISTRO": "foxy",
+      "ROS_DOMAIN_ID": "147",
+      "ROS_LOCALHOST_ONLY": "1",
+      "ROS_PYTHON_VERSION": "3",
+      "ROS_VERSION": "2",
+      "USER": "jetson",
+      "VDA_RHP_EVENTS_PATH": "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/results/vda_rhp_mco_adaptive_lap_v2_short_visibility/rhp_mco_adaptive_lap/rhp_2025_functional/mco/seed_001/events.jsonl",
+      "XDG_RUNTIME_DIR": "/run/user/1000"
+    },
+    "isolation": {
+      "new_session": true,
+      "ros_domain_id": 147,
+      "ros_localhost_only": true
+    },
+    "name": "relay",
+    "owned_process_group": true,
+    "pgid": 3785044,
+    "pid": 3785044,
+    "required": true,
+    "role": "relay",
+    "started_at_s": 379901.505530169,
+    "state_history": [
+      {
+        "state": "running",
+        "time_s": 379901.505530169
+      },
+      {
+        "state": "ready",
+        "time_s": 379902.622197428
+      },
+      {
+        "state": "killed",
+        "time_s": 380035.540872486
+      },
+      {
+        "returncode": 254,
+        "state": "exited",
+        "time_s": 380035.568855493
+      }
+    ]
+  }
+]

@@ -58,7 +58,10 @@ def test_core_modules_compile_with_the_python_3_8_grammar():
 
 def test_core_manifest_is_ros_independent_ament_python():
     root = ElementTree.parse(str(PACKAGE_ROOT / "package.xml")).getroot()
-    build_tools = tuple((element.text or "").strip() for element in root.findall("buildtool_depend"))
+    build_tools = tuple(
+        (element.text or "").strip()
+        for element in root.findall("buildtool_depend")
+    )
     runtime_dependencies = tuple(
         (element.text or "").strip() for element in root.findall("exec_depend")
     )
@@ -70,9 +73,11 @@ def test_core_manifest_is_ros_independent_ament_python():
         "python3-scipy",
         "python3-yaml",
     )
-    assert tuple((element.text or "").strip() for element in root.findall("export/build_type")) == (
-        "ament_python",
+    build_types = tuple(
+        (element.text or "").strip()
+        for element in root.findall("export/build_type")
     )
+    assert build_types == ("ament_python",)
     assert not (set(runtime_dependencies) & FORBIDDEN_IMPORT_ROOTS)
 
 
@@ -87,7 +92,11 @@ def test_core_manifest_declares_all_test_dependencies():
 
 def test_core_setup_registers_no_executable():
     setup_source = (PACKAGE_ROOT / "setup.py").read_text(encoding="utf-8")
-    setup_tree = ast.parse(setup_source, filename=str(PACKAGE_ROOT / "setup.py"), feature_version=8)
+    setup_tree = ast.parse(
+        setup_source,
+        filename=str(PACKAGE_ROOT / "setup.py"),
+        feature_version=8,
+    )
 
     assert any(isinstance(node, ast.Call) for node in ast.walk(setup_tree))
     assert '"PyYAML"' in setup_source

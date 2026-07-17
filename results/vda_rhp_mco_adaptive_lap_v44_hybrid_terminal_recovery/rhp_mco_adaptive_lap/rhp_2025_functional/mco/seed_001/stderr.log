@@ -1,0 +1,202 @@
+[INFO] [1784215239.707356311] [rosbag2_storage]: Opened database '/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/results/vda_rhp_mco_adaptive_lap_v44_hybrid_terminal_recovery/rhp_mco_adaptive_lap/rhp_2025_functional/mco/seed_001/bag/recording/recording_0.db3' for READ_WRITE.
+[INFO] [1784215239.734080503] [rosbag2_transport]: Listening for topics...
+[INFO] [1784215239.939642439] [rosbag2_transport]: Subscribed to topic '/f1tenth_gym/experiment_status'
+[INFO] [1784215240.456456878] [rosbag2_transport]: Subscribed to topic '/drive_vda_shadow'
+[INFO] [1784215240.462634067] [rosbag2_transport]: Subscribed to topic '/odom'
+[INFO] [1784215240.463185759] [rosbag2_transport]: Overriding subscription profile for /scan
+[INFO] [1784215240.469380676] [rosbag2_transport]: Subscribed to topic '/scan'
+[INFO] [1784215240.472412838] [rosbag2_transport]: Subscribed to topic '/vda_rhp/committed_trajectory'
+[INFO] [1784215240.474217933] [rosbag2_transport]: Subscribed to topic '/vda_rhp/planner_debug'
+[INFO] [1784215240.475305092] [rosbag2_transport]: Subscribed to topic '/vda_rhp/planner_profiling'
+[INFO] [1784215242.485270838] [rosbag2_transport]: Subscribed to topic '/vda_benchmark/ground_truth/odom'
+[INFO] [1784215242.485707327] [rosbag2_transport]: All requested topics are subscribed. Stopping discovery...
+[INFO] [1784215242.494985511] [f1tenth_gym_bridge]: f1tenth_gym bridge running: map=/home/jetson/simple_f1tenth_drl/maps/mco benchmark=True drive=/drive_sim
+[WARN] [1784215248.552464744] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784215296.674199472] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784215360.070972419] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: committed reference current-scan conflict: committed reference conflicts with current-scan clearance
+[WARN] [1784215374.361231679] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: committed reference current-scan conflict: committed reference conflicts with current-scan clearance
+[WARN] [1784215376.519748994] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784215377.653026990] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784215388.902119669] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: committed reference current-scan conflict: committed reference conflicts with current-scan clearance
+[WARN] [1784215390.021709530] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: committed reference current-scan conflict: committed reference conflicts with current-scan clearance
+[WARN] [1784215405.049190339] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784215406.441168058] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784215445.670238473] [vda_rhp_controller]: RHP rejected scan/control decision: backup cannot stop inside finite reference
+[WARN] [1784215448.601059068] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance; braking backup unavailable: MPC prediction conflicts with current-scan clearance
+[WARN] [1784215449.708408065] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215450.827278696] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215451.945421538] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215453.073928710] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215454.085875600] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215455.188424057] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215456.285152388] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215457.414878286] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215458.528476950] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215459.652717421] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215460.765111199] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215461.884992763] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215463.006797413] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215464.130633247] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215465.250013881] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215466.365015349] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215467.508955831] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215468.614202848] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215469.726021950] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215470.851143494] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215471.878078377] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215472.950579908] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215474.091968576] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215475.186935797] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215476.305384183] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215477.427744372] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215478.455927011] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215479.535219814] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215480.652455321] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215481.767205015] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215482.896288952] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215484.008588485] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215485.125760002] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215486.254105979] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215487.370965271] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215488.496025389] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215489.627360241] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215490.687795948] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215491.837763893] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215492.934744324] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215494.051326826] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215495.173473456] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215496.295245424] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215497.407632738] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215498.527556350] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215499.648727674] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215500.772710102] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215501.885679360] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215503.014420396] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215504.125354510] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215505.251690571] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215506.374234357] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215507.504887800] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215508.611360577] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215509.726461230] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215510.739647160] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215511.825481628] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215512.950428140] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215514.065665479] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215515.191689237] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215516.305287632] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215517.436301267] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215518.548652792] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215519.669910182] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215520.785668732] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215521.908580405] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215523.031613299] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215524.162211933] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215525.266001522] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215526.395393223] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215527.507720032] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215528.628837921] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215529.745110136] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215530.868084743] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215532.016725304] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215533.104312533] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215534.231704463] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215535.383073861] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215536.471748322] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215537.591585403] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215538.746719405] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215539.832610259] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215540.945160625] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215542.070988762] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215543.184404529] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215544.313680909] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215545.426766241] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215546.553225795] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215547.671849144] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215548.794723407] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215549.914766569] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215551.035900638] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215552.153515815] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215553.304676067] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215554.393526731] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215555.514222113] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215556.631225094] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215557.750886441] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215558.872414232] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215559.982690254] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215561.075173014] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215562.194001361] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215563.310481401] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215564.433095790] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215565.550869880] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215566.665986217] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215567.827067268] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215568.912081462] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215570.037205135] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215571.149891539] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215572.275621695] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784215573.391404557] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[INFO] [1784215574.223514007] [rclcpp]: signal_handler(signal_value=2)
+Traceback (most recent call last):
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vda_rhp_benchmark/lib/vda_rhp_benchmark/vda_rhp_run_case", line 33, in <module>
+    sys.exit(load_entry_point('vda-rhp-benchmark', 'console_scripts', 'vda_rhp_run_case')())
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_sim/vda_rhp_benchmark/vda_rhp_benchmark/case_runner.py", line 3480, in main
+    return _monitor_main(resolved_argv)
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_sim/vda_rhp_benchmark/vda_rhp_benchmark/case_runner.py", line 3419, in _monitor_main
+    rclpy.spin(node)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/__init__.py", line 191, in spin
+    executor.spin_once()
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 711, in spin_once
+    handler, entity, node = self.wait_for_ready_callbacks(timeout_sec=timeout_sec)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 697, in wait_for_ready_callbacks
+    return next(self._cb_iter)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 593, in _wait_for_ready_callbacks
+    _rclpy.rclpy_wait(wait_set, timeout_nsec)
+KeyboardInterrupt
+Traceback (most recent call last):
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vda_rhp_benchmark/lib/vda_rhp_benchmark/vda_rhp_run_case", line 33, in <module>
+    sys.exit(load_entry_point('vda-rhp-benchmark', 'console_scripts', 'vda_rhp_run_case')())
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_sim/vda_rhp_benchmark/vda_rhp_benchmark/case_runner.py", line 3482, in main
+    return _relay_main(resolved_argv)
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_sim/vda_rhp_benchmark/vda_rhp_benchmark/case_runner.py", line 3470, in _relay_main
+    rclpy.spin(node)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/__init__.py", line 191, in spin
+    executor.spin_once()
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 711, in spin_once
+    handler, entity, node = self.wait_for_ready_callbacks(timeout_sec=timeout_sec)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 697, in wait_for_ready_callbacks
+    return next(self._cb_iter)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 593, in _wait_for_ready_callbacks
+    _rclpy.rclpy_wait(wait_set, timeout_nsec)
+KeyboardInterrupt
+Traceback (most recent call last):
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vda_rhp_planner/lib/vda_rhp_planner/vda_rhp_controller", line 33, in <module>
+    sys.exit(load_entry_point('vda-rhp-planner', 'console_scripts', 'vda_rhp_controller')())
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_navigation/vda_rhp_planner/vda_rhp_planner/rhp_node.py", line 1767, in main
+    rclpy.spin(node)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/__init__.py", line 191, in spin
+    executor.spin_once()
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 717, in spin_once
+    handler()
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/task.py", line 239, in __call__
+    self._handler.send(None)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 429, in handler
+    await call_coroutine(entity, arg)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 354, in _execute_subscription
+    await await_or_execute(sub.callback, msg)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 118, in await_or_execute
+    return callback(*args)
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_navigation/vda_rhp_planner/vda_rhp_planner/rhp_node.py", line 1351, in _scan_callback
+    self._process_admitted_scan(pending, paired_odom)
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_navigation/vda_rhp_planner/vda_rhp_planner/rhp_node.py", line 1456, in _process_admitted_scan
+    result = self._controller.step(
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_navigation/vda_rhp_core/vda_rhp_core/rhp_controller.py", line 1387, in step
+    built = self._pipeline.build(
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_navigation/vda_rhp_core/vda_rhp_core/reference_pipeline.py", line 2749, in build
+    _batch_directional_footprint_clearances(
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_navigation/vda_rhp_core/vda_rhp_core/reference_pipeline.py", line 1583, in _batch_directional_footprint_clearances
+    _batch_directional_point_clearances(
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_navigation/vda_rhp_core/vda_rhp_core/reference_pipeline.py", line 1506, in _batch_directional_point_clearances
+    signed_normal_m <= signed_guard_m,
+KeyboardInterrupt
+/home/jetson/f1tenth_gym/gym/f110_gym/envs/base_classes.py:95: UserWarning: Chosen integrator is RK4. This is different from previous versions of the gym.
+  warnings.warn(f"Chosen integrator is RK4. This is different from previous versions of the gym.")

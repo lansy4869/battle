@@ -418,6 +418,12 @@ def full_scan_view(contract, ranges):
     values = np.asarray(ranges, dtype=np.float64)
     if values.ndim != 1 or values.size != contract.beam_count:
         raise ValueError("range count must equal scan contract beam_count")
+    if not np.all(np.isfinite(values)):
+        raise ValueError("simulator scan ranges must be finite")
+    # F110 adds Gaussian noise after ray tracing has saturated at max_range.
+    # Keep the published LaserScan internally consistent with its immutable
+    # sensor contract instead of leaking finite values outside [min, max].
+    values = np.clip(values, 0.0, float(contract.max_range_m))
     return ScanView(
         ranges=tuple(float(value) for value in values),
         angle_min_rad=contract.angle_min_rad,

@@ -65,16 +65,53 @@ FOUNDATION_GATE_SIGNATURE = (
     ("minimum_clearance_m", 0.43, None, True, True, True),
 )
 FUTURE_GATE_SIGNATURE = (
-    ("candidate_feasible_rate", 0.80, None, True, True, True),
+    (
+        "adaptive_consistency_valid_rate",
+        0.80,
+        None,
+        False,
+        True,
+        True,
+    ),
+    ("adaptive_evaluation_rate", 0.80, None, False, True, True),
+    ("adaptive_switch_rate", 0.001, None, False, True, True),
+    ("adaptive_trigger_rate", 0.001, None, False, True, True),
+    (
+        "adaptive_trigger_to_switch_success_rate",
+        1.0,
+        None,
+        False,
+        True,
+        True,
+    ),
+    ("candidate_feasible_rate", 0.90, None, True, True, True),
+    (
+        "commit_handoff_discontinuity_p95_m",
+        None,
+        0.10,
+        True,
+        True,
+        True,
+    ),
     ("committed_coverage", 0.95, None, True, True, True),
     ("deadline_miss_rate", None, 0.01, True, True, False),
     ("emergency_brake_rate", None, 0.02, True, True, True),
     ("fallback_rate", None, 0.05, True, True, True),
     ("lateral_error_rms_m", None, 0.08, True, True, True),
     ("minimum_clearance_m", 0.43, None, True, True, True),
+    (
+        "mpc_internal_deadline_miss_rate",
+        None,
+        0.01,
+        True,
+        True,
+        False,
+    ),
+    ("mpc_solve_p95_s", None, 0.125, True, True, False),
+    ("mpc_success_rate", 0.95, None, True, True, True),
     ("odom_age_slope_s_per_s", -0.01, 0.01, True, True, True),
-    ("planner_latency_p99_s", None, 0.05, True, True, False),
     ("scan_age_slope_s_per_s", -0.01, 0.01, True, True, True),
+    ("tracking_error_valid_rate", 0.95, None, True, True, True),
 )
 
 
@@ -417,7 +454,7 @@ def test_gate_set_rejects_self_authorized_metric_drift(
     elif profile_name == "foundation":
         metrics["minimum_clearance_m"]["minimum_inclusive"] = False
     else:
-        metrics["planner_latency_p99_s"]["maximum_inclusive"] = True
+        metrics["mpc_solve_p95_s"]["maximum_inclusive"] = True
     path = tmp_path / "gates.yaml"
     path.write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8")
 

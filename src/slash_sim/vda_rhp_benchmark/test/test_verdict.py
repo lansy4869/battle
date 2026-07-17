@@ -237,6 +237,50 @@ def foundation_gates():
     )
 
 
+def adaptive_evidence_gates():
+    return GateSet.from_mapping(
+        {
+            "adaptive_evaluation_rate": {
+                "minimum": 0.80,
+                "required": False,
+            },
+            "adaptive_consistency_valid_rate": {
+                "minimum": 0.80,
+                "required": False,
+            },
+            "adaptive_trigger_rate": {
+                "minimum": 0.001,
+                "required": False,
+            },
+            "adaptive_trigger_to_switch_success_rate": {
+                "minimum": 1.0,
+                "required": False,
+            },
+            "adaptive_switch_rate": {
+                "minimum": 0.001,
+                "required": False,
+            },
+        },
+        method="future_vda_rhp",
+        required_topics=REQUIRED_TOPICS,
+    )
+
+
+def adaptive_samples(**changes):
+    samples = metric_samples(
+        adaptive_enabled=[True, True],
+        adaptive_evaluated=[True, True],
+        adaptive_consistency_valid=[True, True],
+        adaptive_consistency=[1.0, 1.0],
+        adaptive_triggered=[False, False],
+        adaptive_consecutive=[0, 0],
+        adaptive_hold_elapsed_s=[0.0, 0.0],
+        adaptive_hold_satisfied=[False, False],
+    )
+    samples.update(changes)
+    return samples
+
+
 def complete_evidence(metrics=None):
     return CaseEvidence(
         bag=valid_bag(),
@@ -362,6 +406,76 @@ def test_complete_typed_evidence_passes_all_explicit_thresholds():
     assert verdict.passed
     assert verdict.failed_gates == ()
     assert all(result.passed for result in verdict.results)
+
+
+def test_optional_adaptive_gates_pass_fixed_mode_unavailable_evidence():
+    metrics = compute_case_metrics(metric_samples())
+
+    verdict = evaluate_case(
+        complete_evidence(metrics), adaptive_evidence_gates()
+    )
+
+    assert verdict.passed
+    assert verdict.failed_gates == ()
+    assert all(result.passed for result in verdict.results)
+    assert all(result.value is None for result in verdict.results)
+    assert all(
+        result.reason == "optional unavailable" for result in verdict.results
+    )
+
+
+def test_optional_adaptive_gates_reject_enabled_mode_without_evaluations():
+    metrics = compute_case_metrics(
+        adaptive_samples(
+            adaptive_evaluated=[False, False],
+            adaptive_consistency_valid=[False, False],
+        )
+    )
+
+    verdict = evaluate_case(
+        complete_evidence(metrics), adaptive_evidence_gates()
+    )
+
+    assert not verdict.passed
+    assert "adaptive_evaluation_rate" in verdict.failed_gates
+    assert "adaptive_switch_rate" in verdict.failed_gates
+
+
+def test_optional_adaptive_gates_reject_evaluations_without_triggers():
+    metrics = compute_case_metrics(adaptive_samples())
+
+    verdict = evaluate_case(
+        complete_evidence(metrics), adaptive_evidence_gates()
+    )
+
+    assert not verdict.passed
+    assert "adaptive_trigger_rate" in verdict.failed_gates
+    assert "adaptive_switch_rate" in verdict.failed_gates
+
+
+@pytest.mark.parametrize(
+    "metric_name,value",
+    (
+        ("adaptive_evaluation_rate", 0.79),
+        ("adaptive_consistency_valid_rate", 0.79),
+        ("adaptive_trigger_rate", 0.0),
+        ("adaptive_trigger_to_switch_success_rate", 0.999),
+        ("adaptive_switch_rate", 0.0),
+    ),
+)
+def test_optional_adaptive_gates_enforce_every_available_metric(
+    metric_name, value
+):
+    metrics = replace(
+        compute_case_metrics(metric_samples()), **{metric_name: value}
+    )
+
+    verdict = evaluate_case(
+        complete_evidence(metrics), adaptive_evidence_gates()
+    )
+
+    assert not verdict.passed
+    assert verdict.failed_gates == (metric_name,)
 
 
 def test_typed_verdict_allows_a_manifest_configured_zero_relay_graph():

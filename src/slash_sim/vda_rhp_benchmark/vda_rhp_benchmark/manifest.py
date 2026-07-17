@@ -7,6 +7,7 @@ import re
 from types import MappingProxyType
 from typing import Any, Dict, Mapping, Optional, Sequence, Tuple
 
+from vda_rhp_core.adaptive_handoff import PAPER_FIXED_PROGRESS_THRESHOLD
 from vda_rhp_core.vehicle_contract import RESOLVED_VEHICLE_PARAMETERS
 
 
@@ -21,10 +22,12 @@ APPROVED_RUN_PAYLOADS = frozenset(
         ("f1tenth_gym_ros_bridge", "f1tenth_gym_bridge"),
         ("vda_rhp_benchmark", "vda_rhp_zero_command"),
         ("vda_rhp_benchmark", "vda_rhp_run_case"),
+        ("vda_rhp_planner", "vda_rhp_controller"),
     }
 )
 CONTROLLER_METHOD_IDENTITIES = {
     ("vda_rhp_benchmark", "vda_rhp_zero_command"): "zero_command",
+    ("vda_rhp_planner", "vda_rhp_controller"): "rhp_2025_functional",
 }
 RESOLVED_VEHICLE_CONTRACT = RESOLVED_VEHICLE_PARAMETERS
 VEHICLE_CONTRACT_BINDING_FIELDS = frozenset(
@@ -86,7 +89,15 @@ _INHERITED_ENVIRONMENT_PREFIXES = (
     "RCL_",
     "LC_",
 )
-_PROCESS_ENVIRONMENT_KEYS = frozenset(
+_NUMERICAL_THREAD_ENVIRONMENT_KEYS = frozenset(
+    {
+        "MKL_NUM_THREADS",
+        "NUMEXPR_NUM_THREADS",
+        "OMP_NUM_THREADS",
+        "OPENBLAS_NUM_THREADS",
+    }
+)
+_PROCESS_ENVIRONMENT_KEYS = _NUMERICAL_THREAD_ENVIRONMENT_KEYS | frozenset(
     {
         "BRIDGE_MODE",
         "PROCESS_TAG",
@@ -123,17 +134,12 @@ def resolve_package_resource_uri(value: str) -> str:
     resource = Path(match.group("resource"))
     source_location = _SOURCE_PACKAGE_LOCATIONS.get(package)
     if source_location is not None:
-        source_roots = [
-            ancestor.parent
-            for ancestor in Path(__file__).absolute().parents
-            if ancestor.name == "src"
-        ]
-        if source_roots:
-            source_candidate = source_roots[0] / source_location / resource
+        for workspace_root in Path(__file__).absolute().parents:
+            source_candidate = workspace_root / source_location / resource
             try:
                 resolved = source_candidate.resolve(strict=True)
             except OSError:
-                pass
+                continue
             else:
                 if resolved.is_file() and not resolved.is_symlink():
                     return str(resolved)
@@ -261,6 +267,10 @@ def _validate_process_environment(environment: Mapping[str, str]) -> None:
     for key, value in environment.items():
         if _sensitive_environment_key(key) or key not in _PROCESS_ENVIRONMENT_KEYS:
             raise ValueError("process environment key is sensitive or unapproved")
+        if key in _NUMERICAL_THREAD_ENVIRONMENT_KEYS and value != "1":
+            raise ValueError(
+                "numerical thread environment values must be exactly 1"
+            )
         if contains_credential_url(value):
             raise ValueError("process environment contains a credential-bearing URL")
 
@@ -458,6 +468,7 @@ def _validate_node_parameters(
             "ground_truth_odom_topic",
             "auto_reset_on_collision",
             "command_timeout_s",
+            "timestep",
             "publish_path",
             "publish_markers",
             "publish_map",
@@ -478,6 +489,17 @@ def _validate_node_parameters(
                 raise ValueError("command_timeout_s parameter must be numeric")
             if not math.isfinite(timeout) or timeout <= 0.0:
                 raise ValueError("command_timeout_s parameter must be positive")
+        if "timestep" in parameters:
+            try:
+                timestep = float(parameters["timestep"])
+            except ValueError:
+                raise ValueError("timestep parameter must be numeric")
+            if not math.isfinite(timestep) or not math.isclose(
+                timestep, 0.02, rel_tol=0.0, abs_tol=1.0e-12
+            ):
+                raise ValueError(
+                    "timestep parameter must equal the formal 0.02 s"
+                )
         for name in (
             "drive_topic",
             "scan_topic",
@@ -509,6 +531,130 @@ def _validate_node_parameters(
                 raise ValueError("publish_rate_hz parameter must be numeric")
             if not math.isfinite(rate) or rate <= 0.0:
                 raise ValueError("publish_rate_hz parameter must be positive")
+    elif payload == ("vda_rhp_planner", "vda_rhp_controller"):
+        allowed = common | {
+            "output_topic",
+            "vehicle_contract_path",
+            "mode",
+            "maximum_local_horizon_m",
+            "minimum_segments",
+            "minimum_remaining_distance_m",
+            "boundary_position_half_window_points",
+            "boundary_tangent_half_window_points",
+            "maximum_speed_mps",
+            "adaptive_minimum_fresh_clearance_m",
+            "adaptive_minimum_committed_progress",
+        }
+        unknown = set(parameters) - allowed
+        if unknown:
+            raise ValueError("unapproved ROS parameter: {}".format(sorted(unknown)))
+        if parameters.get("output_topic", PLANNER_DRIVE_TOPIC) != PLANNER_DRIVE_TOPIC:
+            raise ValueError("RHP output_topic must remain /drive_vda_shadow")
+        contract_path = parameters.get("vehicle_contract_path")
+        if not contract_path or not Path(contract_path).is_absolute():
+            raise ValueError("RHP vehicle_contract_path must be absolute")
+        if parameters.get("mode", "fixed") not in ("fixed", "adaptive"):
+            raise ValueError("RHP mode must be fixed or adaptive")
+        if "maximum_local_horizon_m" in parameters:
+            try:
+                maximum_local_horizon = float(
+                    parameters["maximum_local_horizon_m"]
+                )
+            except ValueError:
+                raise ValueError(
+                    "RHP maximum_local_horizon_m must be numeric"
+                )
+            if (
+                not math.isfinite(maximum_local_horizon)
+                or maximum_local_horizon <= 0.0
+            ):
+                raise ValueError(
+                    "RHP maximum_local_horizon_m must be positive"
+                )
+        if "minimum_remaining_distance_m" in parameters:
+            try:
+                minimum_remaining_distance = float(
+                    parameters["minimum_remaining_distance_m"]
+                )
+            except ValueError:
+                raise ValueError(
+                    "RHP minimum_remaining_distance_m must be numeric"
+                )
+            if (
+                not math.isfinite(minimum_remaining_distance)
+                or minimum_remaining_distance < 0.15
+            ):
+                raise ValueError(
+                    "RHP minimum_remaining_distance_m is below the "
+                    "tracker safety floor"
+                )
+        for parameter_name in (
+            "minimum_segments",
+            "boundary_position_half_window_points",
+            "boundary_tangent_half_window_points",
+        ):
+            if parameter_name not in parameters:
+                continue
+            try:
+                half_window = int(parameters[parameter_name])
+            except (TypeError, ValueError) as error:
+                raise ValueError(
+                    "RHP {} must be an integer".format(parameter_name)
+                ) from error
+            if (
+                str(half_window) != parameters[parameter_name]
+                or half_window <= 0
+            ):
+                raise ValueError(
+                    "RHP {} must be positive".format(parameter_name)
+                )
+        if "maximum_speed_mps" in parameters:
+            try:
+                maximum_speed = float(parameters["maximum_speed_mps"])
+            except ValueError:
+                raise ValueError("RHP maximum_speed_mps must be numeric")
+            if (
+                not math.isfinite(maximum_speed)
+                or maximum_speed <= 0.0
+                or maximum_speed > 5.0
+            ):
+                raise ValueError("RHP maximum_speed_mps is outside the safety limit")
+        if "adaptive_minimum_fresh_clearance_m" in parameters:
+            try:
+                minimum_fresh_clearance = float(
+                    parameters["adaptive_minimum_fresh_clearance_m"]
+                )
+            except ValueError:
+                raise ValueError(
+                    "RHP adaptive_minimum_fresh_clearance_m must be numeric"
+                )
+            if (
+                not math.isfinite(minimum_fresh_clearance)
+                or minimum_fresh_clearance < 0.43
+            ):
+                raise ValueError(
+                    "RHP adaptive minimum fresh clearance is below the "
+                    "physical contract"
+                )
+        if "adaptive_minimum_committed_progress" in parameters:
+            try:
+                minimum_committed_progress = float(
+                    parameters["adaptive_minimum_committed_progress"]
+                )
+            except ValueError:
+                raise ValueError(
+                    "RHP adaptive_minimum_committed_progress must be numeric"
+                )
+            if (
+                not math.isfinite(minimum_committed_progress)
+                or minimum_committed_progress < 0.0
+                or minimum_committed_progress
+                >= PAPER_FIXED_PROGRESS_THRESHOLD
+            ):
+                raise ValueError(
+                    "RHP adaptive minimum committed progress must remain "
+                    "inside the pre-handoff interval"
+                )
     else:
         unknown = set(parameters) - common
         if unknown:
@@ -641,6 +787,10 @@ def validate_process_role_payload(role: str, argv: Sequence[str]) -> None:
             raise ValueError("relay role requires internal relay payload")
         if role != "controller":
             raise ValueError("zero-command payload requires controller role")
+        return
+    if command == ("run", "vda_rhp_planner", "vda_rhp_controller"):
+        if role != "controller":
+            raise ValueError("RHP controller payload requires controller role")
         return
     if command == ("run", "vda_rhp_benchmark", "vda_rhp_run_case"):
         relay_mode = "--relay" in argv
@@ -1001,6 +1151,20 @@ class CaseManifest:
                 if output_topic != planner_topic:
                     raise ValueError(
                         "controller output_topic must equal planner_drive_topic"
+                    )
+            elif payload == ("vda_rhp_planner", "vda_rhp_controller"):
+                output_topic = parameters.get(
+                    "output_topic", "/drive_vda_shadow"
+                )
+                if output_topic != planner_topic:
+                    raise ValueError(
+                        "RHP output_topic must equal planner_drive_topic"
+                    )
+                if parameters.get("vehicle_contract_path") != data.get(
+                    "vehicle_contract_path"
+                ):
+                    raise ValueError(
+                        "RHP vehicle_contract_path disagrees with manifest"
                     )
             elif payload == (
                 "f1tenth_gym_ros_bridge",

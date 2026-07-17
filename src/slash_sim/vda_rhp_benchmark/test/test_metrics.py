@@ -34,6 +34,11 @@ def complete_samples():
         "candidate_total": [4, 2, 3, 3],
         "candidate_feasible": [3, 2, 1, 3],
         "committed_valid": [True, True, True, False],
+        "commit_reused": [False, False, True, False],
+        "trajectory_switched": [True, True, False, False],
+        "commit_progress": [0.10, 0.20, 0.50, 0.60],
+        "commit_displacement_m": [0.0, 0.5, 1.0, 2.0],
+        "commit_discontinuity_m": [0.02, 0.08, 0.0, 0.0],
         "fallback": [False, False, True, False],
         "emergency_brake": [False, False, False, True],
         "independent_map_clearance_m": clearance_measurements(
@@ -47,6 +52,20 @@ def complete_samples():
         "curvature_rate_1pm2": [0.0, -5.0, 2.0, 1.0],
         "lateral_error_m": [-0.1, 0.1, -0.1, 0.1],
         "heading_error_rad": [0.0, 0.2, -0.2, 0.0],
+        "tracking_error_valid": [True, True, True, True],
+        "adaptive_enabled": [True, True, True, True],
+        "adaptive_evaluated": [True, True, True, False],
+        "adaptive_consistency_valid": [True, True, False, False],
+        "adaptive_consistency": [0.2, 0.4, 0.0, 0.0],
+        "adaptive_triggered": [False, True, False, False],
+        "adaptive_consecutive": [1, 3, 0, 0],
+        "adaptive_hold_elapsed_s": [0.1, 0.6, 0.7, 0.0],
+        "adaptive_hold_satisfied": [False, True, True, False],
+        "mpc_attempted": [False, True, True, True],
+        "mpc_success": [False, True, False, True],
+        "mpc_solve_s": [0.0, 0.01, 0.20, 0.03],
+        "mpc_deadline_missed": [False, False, True, False],
+        "mpc_workspace_reused": [False, False, True, True],
         "planner_elapsed_s": [0.01, 0.02, 0.03, 0.08],
         "planner_deadline_s": [0.05, 0.05, 0.05, 0.05],
         "scan_stamp_s": [9.90, 10.88, 11.86, 12.84],
@@ -70,6 +89,12 @@ def test_compute_case_metrics_covers_all_available_design_metrics():
     assert metrics.maximum_absolute_steering_rad == 0.4
     assert metrics.candidate_feasible_rate == 0.75
     assert metrics.committed_coverage == 0.75
+    assert metrics.commit_reuse_rate == 0.25
+    assert metrics.commit_switch_rate == 0.50
+    assert metrics.commit_progress_p50 == pytest.approx(0.35)
+    assert metrics.commit_displacement_p95_m == pytest.approx(1.85)
+    assert metrics.commit_handoff_discontinuity_p95_m == pytest.approx(0.077)
+    assert metrics.maximum_commit_handoff_discontinuity_m == 0.08
     assert metrics.fallback_rate == 0.25
     assert metrics.emergency_brake_rate == 0.25
     assert metrics.minimum_clearance_m == 0.4
@@ -78,6 +103,21 @@ def test_compute_case_metrics_covers_all_available_design_metrics():
     assert metrics.maximum_absolute_curvature_rate_1pm2 == 5.0
     assert metrics.lateral_error_rms_m == pytest.approx(0.1)
     assert metrics.heading_error_rms_rad == pytest.approx(math.sqrt(0.02))
+    assert metrics.tracking_error_valid_rate == 1.0
+    assert metrics.adaptive_enabled_rate == 1.0
+    assert metrics.adaptive_evaluation_rate == 0.75
+    assert metrics.adaptive_consistency_valid_rate == pytest.approx(2.0 / 3.0)
+    assert metrics.adaptive_consistency_p50 == pytest.approx(0.3)
+    assert metrics.adaptive_consistency_p95 == pytest.approx(0.39)
+    assert metrics.adaptive_trigger_rate == pytest.approx(1.0 / 3.0)
+    assert metrics.adaptive_trigger_to_switch_success_rate == 1.0
+    assert metrics.adaptive_switch_rate == 0.25
+    assert metrics.mpc_attempt_rate == 0.75
+    assert metrics.mpc_success_rate == pytest.approx(2.0 / 3.0)
+    assert metrics.mpc_solve_p95_s == pytest.approx(0.183)
+    assert metrics.mpc_solve_p99_s == pytest.approx(0.1966)
+    assert metrics.mpc_internal_deadline_miss_rate == pytest.approx(1.0 / 3.0)
+    assert metrics.mpc_workspace_reuse_rate == pytest.approx(2.0 / 3.0)
     assert metrics.planner_latency_p50_s == pytest.approx(0.025)
     assert metrics.planner_latency_p95_s == pytest.approx(0.0725)
     assert metrics.planner_latency_p99_s == pytest.approx(0.0785)
@@ -216,6 +256,68 @@ def test_candidate_counts_validate_pairs_bounds_and_zero_denominator():
     samples["candidate_total"] = [0, 0, 0, 0]
     samples["candidate_feasible"] = [0, 0, 0, 0]
     assert compute_case_metrics(samples).candidate_feasible_rate is None
+
+
+def test_tracking_rms_uses_only_explicitly_valid_frames():
+    samples = complete_samples()
+    samples["lateral_error_m"] = [0.1, 99.0, -0.1, 99.0]
+    samples["heading_error_rad"] = [0.2, 99.0, -0.2, 99.0]
+    samples["tracking_error_valid"] = [True, False, True, False]
+
+    metrics = compute_case_metrics(samples)
+
+    assert metrics.tracking_error_valid_rate == 0.5
+    assert metrics.lateral_error_rms_m == pytest.approx(0.1)
+    assert metrics.heading_error_rms_rad == pytest.approx(0.2)
+
+    samples["tracking_error_valid"] = [False] * 4
+    metrics = compute_case_metrics(samples)
+    assert metrics.lateral_error_rms_m is None
+    assert metrics.heading_error_rms_rad is None
+
+
+def test_future_audit_series_fail_closed_on_missing_or_incoherent_fields():
+    samples = complete_samples()
+    samples.pop("mpc_solve_s")
+    with pytest.raises(ValueError, match="MPC audit.*complete group"):
+        compute_case_metrics(samples)
+
+    samples = complete_samples()
+    samples["mpc_attempted"][0] = False
+    samples["mpc_success"][0] = True
+    with pytest.raises(ValueError, match="outcome.*attempted"):
+        compute_case_metrics(samples)
+
+    samples = complete_samples()
+    samples["adaptive_enabled"][1] = False
+    with pytest.raises(ValueError, match="evaluation requires adaptive mode"):
+        compute_case_metrics(samples)
+
+
+def test_fixed_handoff_retains_ab_metrics_without_fake_adaptive_scores():
+    samples = complete_samples()
+    for name in (
+        "adaptive_enabled",
+        "adaptive_evaluated",
+        "adaptive_consistency_valid",
+        "adaptive_triggered",
+        "adaptive_hold_satisfied",
+    ):
+        samples[name] = [False] * 4
+    for name in (
+        "adaptive_consistency",
+        "adaptive_consecutive",
+        "adaptive_hold_elapsed_s",
+    ):
+        samples[name] = [0] * 4
+
+    metrics = compute_case_metrics(samples)
+
+    assert metrics.adaptive_enabled_rate == 0.0
+    assert metrics.adaptive_evaluation_rate is None
+    assert metrics.adaptive_consistency_p95 is None
+    assert metrics.adaptive_trigger_rate is None
+    assert metrics.commit_handoff_discontinuity_p95_m == pytest.approx(0.077)
 
 
 def test_clearance_uses_independent_minimum_and_not_planner_self_report():

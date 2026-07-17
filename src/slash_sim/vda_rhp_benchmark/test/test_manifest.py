@@ -51,6 +51,120 @@ def test_manifest_uses_the_canonical_core_vehicle_contract():
     )
 
 
+@pytest.mark.parametrize("mode", ["fixed", "adaptive"])
+def test_rhp_controller_payload_is_bounded_to_shadow_authority(mode):
+    spec = ProcessSpec.from_dict(
+        {
+            "name": "controller",
+            "role": "controller",
+            "argv": [
+                "ros2",
+                "run",
+                "vda_rhp_planner",
+                "vda_rhp_controller",
+                "--ros-args",
+                "-p",
+                "output_topic:=/drive_vda_shadow",
+                "-p",
+                "vehicle_contract_path:=/tmp/vehicle.yaml",
+                "-p",
+                "mode:={}".format(mode),
+                "-p",
+                "maximum_speed_mps:=1.0",
+                "-p",
+                "minimum_segments:=3",
+                "-p",
+                "minimum_remaining_distance_m:=0.35",
+                "-p",
+                "boundary_position_half_window_points:=2",
+                "-p",
+                "adaptive_minimum_committed_progress:=0.30",
+            ],
+            "startup_timeout_s": 10.0,
+            "shutdown_timeout_s": 5.0,
+            "required": True,
+        }
+    )
+
+    assert spec.role == "controller"
+    assert ros_parameters(spec.argv)["output_topic"] == "/drive_vda_shadow"
+    assert (
+        ros_parameters(spec.argv)["boundary_position_half_window_points"]
+        == "2"
+    )
+    assert ros_parameters(spec.argv)["minimum_segments"] == "3"
+    assert (
+        ros_parameters(spec.argv)["adaptive_minimum_committed_progress"]
+        == "0.30"
+    )
+    assert (
+        ros_parameters(spec.argv)["minimum_remaining_distance_m"]
+        == "0.35"
+    )
+
+
+@pytest.mark.parametrize(
+    "parameter,error",
+    [
+        ("output_topic:=/drive_sim", "output_topic"),
+        ("vehicle_contract_path:=relative.yaml", "absolute"),
+        ("mode:=unknown", "mode"),
+        ("maximum_speed_mps:=5.1", "safety limit"),
+        ("minimum_segments:=0", "minimum_segments.*positive"),
+        ("minimum_segments:=4.0", "minimum_segments.*integer"),
+        (
+            "minimum_remaining_distance_m:=0.14",
+            "minimum_remaining_distance_m.*safety floor",
+        ),
+        (
+            "boundary_position_half_window_points:=0",
+            "boundary_position_half_window_points.*positive",
+        ),
+        (
+            "boundary_position_half_window_points:=2.0",
+            "boundary_position_half_window_points.*integer",
+        ),
+        (
+            "adaptive_minimum_committed_progress:=0.325",
+            "committed progress.*pre-handoff",
+        ),
+        (
+            "adaptive_minimum_committed_progress:=-0.1",
+            "committed progress.*pre-handoff",
+        ),
+    ],
+)
+def test_rhp_controller_payload_rejects_unsafe_overrides(parameter, error):
+    parameters = [
+        "output_topic:=/drive_vda_shadow",
+        "vehicle_contract_path:=/tmp/vehicle.yaml",
+        "mode:=fixed",
+        "maximum_speed_mps:=1.0",
+    ]
+    name = parameter.split(":=", 1)[0]
+    parameters = [
+        parameter if item.startswith(name + ":=") else item
+        for item in parameters
+    ]
+    if not any(item.startswith(name + ":=") for item in parameters):
+        parameters.append(parameter)
+    argv = ["ros2", "run", "vda_rhp_planner", "vda_rhp_controller", "--ros-args"]
+    for item in parameters:
+        argv.extend(["-p", item])
+
+    with pytest.raises(ValueError, match=error):
+        ProcessSpec.from_dict(
+            {
+                "name": "controller",
+                "role": "controller",
+                "argv": argv,
+                "startup_timeout_s": 10.0,
+                "shutdown_timeout_s": 5.0,
+                "required": True,
+            }
+        )
+
+
 def valid_manifest():
     return {
         "case_id": "spielberg_shadow",
@@ -417,6 +531,8 @@ def test_relay_cannot_override_runner_owned_case_event_channel():
         "benchmark_mode:=maybe",
         "auto_reset_on_collision:=true",
         "command_timeout_s:=-1",
+        "timestep:=0.01",
+        "timestep:=nan",
         "drive_topic:=/drive",
         "map_base:=relative/map",
     ],
@@ -605,6 +721,26 @@ def test_manifest_process_environment_cannot_override_execution_or_isolation(key
     data = valid_manifest()
     data["processes"][0]["environment"][key] = "unsafe"
     with pytest.raises(ValueError, match="environment.*key"):
+        CaseManifest.from_dict(data)
+
+
+@pytest.mark.parametrize(
+    "key",
+    (
+        "OPENBLAS_NUM_THREADS",
+        "OMP_NUM_THREADS",
+        "MKL_NUM_THREADS",
+        "NUMEXPR_NUM_THREADS",
+    ),
+)
+def test_numerical_thread_environment_requires_single_thread(key):
+    data = valid_manifest()
+    data["processes"][0]["environment"][key] = "1"
+    manifest = CaseManifest.from_dict(data)
+    assert manifest.processes[0].environment[key] == "1"
+
+    data["processes"][0]["environment"][key] = "2"
+    with pytest.raises(ValueError, match="thread environment.*exactly 1"):
         CaseManifest.from_dict(data)
 
 

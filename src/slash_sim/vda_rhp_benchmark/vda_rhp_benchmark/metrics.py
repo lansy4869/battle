@@ -8,13 +8,26 @@ import math
 _BOOLEAN_FIELDS = {
     "command_finite",
     "committed_valid",
+    "commit_reused",
+    "trajectory_switched",
     "fallback",
     "emergency_brake",
+    "tracking_error_valid",
+    "adaptive_enabled",
+    "adaptive_evaluated",
+    "adaptive_consistency_valid",
+    "adaptive_triggered",
+    "adaptive_hold_satisfied",
+    "mpc_attempted",
+    "mpc_success",
+    "mpc_deadline_missed",
+    "mpc_workspace_reused",
 }
 _CUMULATIVE_COUNT_FIELDS = {"collision_count", "reset_count", "lap_count"}
 _INTEGER_FIELDS = _CUMULATIVE_COUNT_FIELDS | {
     "candidate_total",
     "candidate_feasible",
+    "adaptive_consecutive",
 }
 _OPTIONAL_FIELDS = (
     "collision_count",
@@ -25,6 +38,11 @@ _OPTIONAL_FIELDS = (
     "candidate_total",
     "candidate_feasible",
     "committed_valid",
+    "commit_reused",
+    "trajectory_switched",
+    "commit_progress",
+    "commit_displacement_m",
+    "commit_discontinuity_m",
     "fallback",
     "emergency_brake",
     "independent_map_clearance_m",
@@ -34,6 +52,20 @@ _OPTIONAL_FIELDS = (
     "curvature_rate_1pm2",
     "lateral_error_m",
     "heading_error_rad",
+    "tracking_error_valid",
+    "adaptive_enabled",
+    "adaptive_evaluated",
+    "adaptive_consistency_valid",
+    "adaptive_consistency",
+    "adaptive_triggered",
+    "adaptive_consecutive",
+    "adaptive_hold_elapsed_s",
+    "adaptive_hold_satisfied",
+    "mpc_attempted",
+    "mpc_success",
+    "mpc_solve_s",
+    "mpc_deadline_missed",
+    "mpc_workspace_reused",
     "planner_elapsed_s",
     "planner_deadline_s",
     "scan_stamp_s",
@@ -233,6 +265,11 @@ class MetricSamples:
     candidate_total: tuple = None
     candidate_feasible: tuple = None
     committed_valid: tuple = None
+    commit_reused: tuple = None
+    trajectory_switched: tuple = None
+    commit_progress: tuple = None
+    commit_displacement_m: tuple = None
+    commit_discontinuity_m: tuple = None
     fallback: tuple = None
     emergency_brake: tuple = None
     independent_map_clearance_m: tuple = None
@@ -242,6 +279,20 @@ class MetricSamples:
     curvature_rate_1pm2: tuple = None
     lateral_error_m: tuple = None
     heading_error_rad: tuple = None
+    tracking_error_valid: tuple = None
+    adaptive_enabled: tuple = None
+    adaptive_evaluated: tuple = None
+    adaptive_consistency_valid: tuple = None
+    adaptive_consistency: tuple = None
+    adaptive_triggered: tuple = None
+    adaptive_consecutive: tuple = None
+    adaptive_hold_elapsed_s: tuple = None
+    adaptive_hold_satisfied: tuple = None
+    mpc_attempted: tuple = None
+    mpc_success: tuple = None
+    mpc_solve_s: tuple = None
+    mpc_deadline_missed: tuple = None
+    mpc_workspace_reused: tuple = None
     planner_elapsed_s: tuple = None
     planner_deadline_s: tuple = None
     scan_stamp_s: tuple = None
@@ -332,6 +383,72 @@ class MetricSamples:
             if (normalized[first] is None) != (normalized[second] is None):
                 raise ValueError("{} series must be supplied as a pair".format(label))
 
+        grouped_fields = (
+            (
+                "commit lifecycle",
+                (
+                    "committed_valid",
+                    "commit_reused",
+                    "trajectory_switched",
+                    "commit_progress",
+                    "commit_displacement_m",
+                    "commit_discontinuity_m",
+                ),
+            ),
+            (
+                "adaptive handoff",
+                (
+                    "adaptive_enabled",
+                    "adaptive_evaluated",
+                    "adaptive_consistency_valid",
+                    "adaptive_consistency",
+                    "adaptive_triggered",
+                    "adaptive_consecutive",
+                    "adaptive_hold_elapsed_s",
+                    "adaptive_hold_satisfied",
+                ),
+            ),
+            (
+                "MPC audit",
+                (
+                    "mpc_attempted",
+                    "mpc_success",
+                    "mpc_solve_s",
+                    "mpc_deadline_missed",
+                    "mpc_workspace_reused",
+                ),
+            ),
+        )
+        for label, names in grouped_fields:
+            present = tuple(normalized[name] is not None for name in names)
+            if label == "commit lifecycle" and present == (
+                True, False, False, False, False, False
+            ):
+                # Plan-01 callers may still request committed coverage alone;
+                # lifecycle metrics are available only from the exhaustive
+                # online evidence contract.
+                continue
+            if any(present) and not all(present):
+                raise ValueError(
+                    "{} series must be supplied as a complete group".format(label)
+                )
+
+        tracking_fields = (
+            "lateral_error_m",
+            "heading_error_rad",
+            "tracking_error_valid",
+        )
+        tracking_present = tuple(
+            normalized[name] is not None for name in tracking_fields
+        )
+        if any(tracking_present) and not (
+            tracking_present == (True, True, True)
+            or tracking_present == (True, True, False)
+        ):
+            raise ValueError(
+                "tracking error series must include lateral and heading values"
+            )
+
         if normalized["candidate_total"] is not None and any(
             feasible > total
             for total, feasible in zip(
@@ -340,11 +457,57 @@ class MetricSamples:
         ):
             raise ValueError("candidate_feasible cannot exceed candidate_total")
 
+        if normalized["commit_progress"] is not None:
+            if any(value < 0.0 or value > 1.0 for value in normalized["commit_progress"]):
+                raise ValueError("commit_progress must contain values in [0, 1]")
+            for index in range(sample_count):
+                committed = normalized["committed_valid"][index]
+                reused = normalized["commit_reused"][index]
+                switched = normalized["trajectory_switched"][index]
+                if reused and switched:
+                    raise ValueError("a commit cannot be reused and switched together")
+                if (reused or switched) and not committed:
+                    raise ValueError(
+                        "commit reuse/switch requires a valid committed trajectory"
+                    )
+
+        if normalized["adaptive_enabled"] is not None:
+            for index in range(sample_count):
+                enabled = normalized["adaptive_enabled"][index]
+                evaluated = normalized["adaptive_evaluated"][index]
+                consistency_valid = normalized["adaptive_consistency_valid"][index]
+                triggered = normalized["adaptive_triggered"][index]
+                if evaluated and not enabled:
+                    raise ValueError("adaptive evaluation requires adaptive mode")
+                if consistency_valid and not evaluated:
+                    raise ValueError(
+                        "adaptive consistency validity requires an evaluation"
+                    )
+                if triggered and not (enabled and evaluated and consistency_valid):
+                    raise ValueError(
+                        "adaptive trigger requires valid consistency evidence"
+                    )
+
+        if normalized["mpc_attempted"] is not None:
+            for index in range(sample_count):
+                attempted = normalized["mpc_attempted"][index]
+                if (
+                    normalized["mpc_success"][index]
+                    or normalized["mpc_deadline_missed"][index]
+                    or normalized["mpc_workspace_reused"][index]
+                ) and not attempted:
+                    raise ValueError("MPC outcome flags require an attempted solve")
+
         for name in (
             "planner_reported_clearance_m",
             "planner_elapsed_s",
             "planner_deadline_s",
             "speed_mps",
+            "commit_displacement_m",
+            "commit_discontinuity_m",
+            "adaptive_consistency",
+            "adaptive_hold_elapsed_s",
+            "mpc_solve_s",
         ):
             series = normalized[name]
             if series is not None and any(value < 0.0 for value in series):
@@ -382,6 +545,12 @@ class CaseMetrics:
     maximum_absolute_steering_rad: float = None
     candidate_feasible_rate: float = None
     committed_coverage: float = None
+    commit_reuse_rate: float = None
+    commit_switch_rate: float = None
+    commit_progress_p50: float = None
+    commit_displacement_p95_m: float = None
+    commit_handoff_discontinuity_p95_m: float = None
+    maximum_commit_handoff_discontinuity_m: float = None
     fallback_rate: float = None
     emergency_brake_rate: float = None
     minimum_clearance_measurement: ClearanceMeasurement = None
@@ -392,6 +561,21 @@ class CaseMetrics:
     maximum_absolute_curvature_rate_1pm2: float = None
     lateral_error_rms_m: float = None
     heading_error_rms_rad: float = None
+    tracking_error_valid_rate: float = None
+    adaptive_enabled_rate: float = None
+    adaptive_evaluation_rate: float = None
+    adaptive_consistency_valid_rate: float = None
+    adaptive_consistency_p50: float = None
+    adaptive_consistency_p95: float = None
+    adaptive_trigger_rate: float = None
+    adaptive_trigger_to_switch_success_rate: float = None
+    adaptive_switch_rate: float = None
+    mpc_attempt_rate: float = None
+    mpc_success_rate: float = None
+    mpc_solve_p95_s: float = None
+    mpc_solve_p99_s: float = None
+    mpc_internal_deadline_miss_rate: float = None
+    mpc_workspace_reuse_rate: float = None
     planner_latency_p50_s: float = None
     planner_latency_p95_s: float = None
     planner_latency_p99_s: float = None
@@ -431,6 +615,17 @@ def _rate(values):
     return sum(1 for value in values if value) / float(len(values))
 
 
+def _selected_rate(values, indices):
+    selected = tuple(values[index] for index in indices)
+    return _rate(selected) if selected else None
+
+
+def _selected_values(values, indices):
+    if values is None:
+        return None
+    return tuple(values[index] for index in indices)
+
+
 def _maximum_absolute(values):
     if values is None:
         return None
@@ -438,13 +633,13 @@ def _maximum_absolute(values):
 
 
 def _rms(values):
-    if values is None:
+    if not values:
         return None
     return math.sqrt(sum(value * value for value in values) / float(len(values)))
 
 
 def _percentile(values, percentile):
-    if values is None:
+    if not values:
         return None
     ordered = sorted(values)
     if len(ordered) == 1:
@@ -565,6 +760,90 @@ def compute_case_metrics(samples):
     wall_delta = normalized.wall_elapsed_s[-1] - normalized.wall_elapsed_s[0]
     real_time_factor = sim_delta / wall_delta
 
+    tracking_valid = None
+    tracking_indices = ()
+    if normalized.lateral_error_m is not None:
+        tracking_valid = (
+            normalized.tracking_error_valid
+            if normalized.tracking_error_valid is not None
+            else (True,) * len(normalized.lateral_error_m)
+        )
+        tracking_indices = tuple(
+            index for index, valid in enumerate(tracking_valid) if valid
+        )
+
+    switched_indices = (
+        tuple(
+            index
+            for index, switched in enumerate(normalized.trajectory_switched)
+            if switched
+        )
+        if normalized.trajectory_switched is not None
+        else ()
+    )
+    switched_discontinuities = _selected_values(
+        normalized.commit_discontinuity_m, switched_indices
+    )
+
+    adaptive_enabled_indices = (
+        tuple(
+            index
+            for index, enabled in enumerate(normalized.adaptive_enabled)
+            if enabled
+        )
+        if normalized.adaptive_enabled is not None
+        else ()
+    )
+    adaptive_evaluated_indices = (
+        tuple(
+            index
+            for index in adaptive_enabled_indices
+            if normalized.adaptive_evaluated[index]
+        )
+        if normalized.adaptive_evaluated is not None
+        else ()
+    )
+    adaptive_valid_indices = (
+        tuple(
+            index
+            for index in adaptive_evaluated_indices
+            if normalized.adaptive_consistency_valid[index]
+        )
+        if normalized.adaptive_consistency_valid is not None
+        else ()
+    )
+    adaptive_trigger_indices = (
+        tuple(
+            index
+            for index in adaptive_evaluated_indices
+            if normalized.adaptive_triggered[index]
+        )
+        if normalized.adaptive_triggered is not None
+        else ()
+    )
+    adaptive_switch_indices = (
+        tuple(
+            index
+            for index in adaptive_trigger_indices
+            if normalized.trajectory_switched[index]
+        )
+        if normalized.trajectory_switched is not None
+        else ()
+    )
+
+    mpc_attempt_indices = (
+        tuple(
+            index
+            for index, attempted in enumerate(normalized.mpc_attempted)
+            if attempted
+        )
+        if normalized.mpc_attempted is not None
+        else ()
+    )
+    mpc_solve_times = _selected_values(
+        normalized.mpc_solve_s, mpc_attempt_indices
+    )
+
     return CaseMetrics(
         sample_count=len(normalized.sim_time_s),
         collision_count=(
@@ -594,6 +873,18 @@ def compute_case_metrics(samples):
             else None
         ),
         committed_coverage=_rate(normalized.committed_valid),
+        commit_reuse_rate=_rate(normalized.commit_reused),
+        commit_switch_rate=_rate(normalized.trajectory_switched),
+        commit_progress_p50=_percentile(normalized.commit_progress, 0.50),
+        commit_displacement_p95_m=_percentile(
+            normalized.commit_displacement_m, 0.95
+        ),
+        commit_handoff_discontinuity_p95_m=_percentile(
+            switched_discontinuities, 0.95
+        ),
+        maximum_commit_handoff_discontinuity_m=(
+            max(switched_discontinuities) if switched_discontinuities else None
+        ),
         fallback_rate=_rate(normalized.fallback),
         emergency_brake_rate=_rate(normalized.emergency_brake),
         minimum_clearance_measurement=minimum_clearance_measurement,
@@ -604,8 +895,63 @@ def compute_case_metrics(samples):
         maximum_absolute_curvature_rate_1pm2=_maximum_absolute(
             normalized.curvature_rate_1pm2
         ),
-        lateral_error_rms_m=_rms(normalized.lateral_error_m),
-        heading_error_rms_rad=_rms(normalized.heading_error_rad),
+        lateral_error_rms_m=_rms(
+            _selected_values(normalized.lateral_error_m, tracking_indices)
+        ),
+        heading_error_rms_rad=_rms(
+            _selected_values(normalized.heading_error_rad, tracking_indices)
+        ),
+        tracking_error_valid_rate=_rate(tracking_valid),
+        adaptive_enabled_rate=_rate(normalized.adaptive_enabled),
+        adaptive_evaluation_rate=(
+            len(adaptive_evaluated_indices) / float(len(adaptive_enabled_indices))
+            if adaptive_enabled_indices
+            else None
+        ),
+        adaptive_consistency_valid_rate=(
+            len(adaptive_valid_indices) / float(len(adaptive_evaluated_indices))
+            if adaptive_evaluated_indices
+            else None
+        ),
+        adaptive_consistency_p50=_percentile(
+            _selected_values(
+                normalized.adaptive_consistency, adaptive_valid_indices
+            ),
+            0.50,
+        ),
+        adaptive_consistency_p95=_percentile(
+            _selected_values(
+                normalized.adaptive_consistency, adaptive_valid_indices
+            ),
+            0.95,
+        ),
+        adaptive_trigger_rate=(
+            len(adaptive_trigger_indices) / float(len(adaptive_evaluated_indices))
+            if adaptive_evaluated_indices
+            else None
+        ),
+        adaptive_trigger_to_switch_success_rate=(
+            len(adaptive_switch_indices) / float(len(adaptive_trigger_indices))
+            if adaptive_trigger_indices
+            else None
+        ),
+        adaptive_switch_rate=(
+            len(adaptive_switch_indices) / float(len(adaptive_enabled_indices))
+            if adaptive_enabled_indices
+            else None
+        ),
+        mpc_attempt_rate=_rate(normalized.mpc_attempted),
+        mpc_success_rate=_selected_rate(
+            normalized.mpc_success, mpc_attempt_indices
+        ) if normalized.mpc_success is not None else None,
+        mpc_solve_p95_s=_percentile(mpc_solve_times, 0.95),
+        mpc_solve_p99_s=_percentile(mpc_solve_times, 0.99),
+        mpc_internal_deadline_miss_rate=_selected_rate(
+            normalized.mpc_deadline_missed, mpc_attempt_indices
+        ) if normalized.mpc_deadline_missed is not None else None,
+        mpc_workspace_reuse_rate=_selected_rate(
+            normalized.mpc_workspace_reused, mpc_attempt_indices
+        ) if normalized.mpc_workspace_reused is not None else None,
         planner_latency_p50_s=planner_p50,
         planner_latency_p95_s=planner_p95,
         planner_latency_p99_s=planner_p99,

@@ -1,0 +1,333 @@
+{
+  "candidate_feasible_rate": null,
+  "clearance_geometry": {
+    "laser_x_offset_m": 0.12,
+    "vehicle_length_m": 0.5,
+    "vehicle_width_m": 0.29
+  },
+  "collision_count": 0,
+  "command_finite_violations": 0,
+  "committed_coverage": null,
+  "deadline_miss_rate": null,
+  "emergency_brake_rate": null,
+  "evidence": {
+    "bag": {
+      "duration_ns": 7515331094,
+      "end_time_ns": 1784139175468237644,
+      "files": [
+        {
+          "path": "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/results/vda_rhp_foundation_20260716_v6/foundation_smoke/zero_command/spielberg/seed_001/bag/recording/metadata.yaml",
+          "sha256": "2dacb571d95d1f450a220964e2c3078c164c8cb7e7a0d683db2c3c30679c9dd3",
+          "size_bytes": 2482
+        },
+        {
+          "path": "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/results/vda_rhp_foundation_20260716_v6/foundation_smoke/zero_command/spielberg/seed_001/bag/recording/recording_0.db3",
+          "sha256": "fbdc6e573cf8c0bdeae28099da3c8c9a66dbd46368010cb200475c874148d3ed",
+          "size_bytes": 3379200
+        }
+      ],
+      "message_count": 2186,
+      "path": "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/results/vda_rhp_foundation_20260716_v6/foundation_smoke/zero_command/spielberg/seed_001/bag/recording",
+      "start_time_ns": 1784139167952906550
+    },
+    "case_input_bindings": {
+      "events.jsonl": {
+        "path": "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/results/vda_rhp_foundation_20260716_v6/foundation_smoke/zero_command/spielberg/seed_001/events.jsonl",
+        "scope": "pre_terminal_prefix",
+        "sha256": "d2304cf3c1429ff427062c2280fc55e6c9185f9a7bc830b77a6778181fe3add7",
+        "size_bytes": 34059
+      },
+      "manifest.yaml": {
+        "path": "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/results/vda_rhp_foundation_20260716_v6/foundation_smoke/zero_command/spielberg/seed_001/manifest.yaml",
+        "scope": "complete_file",
+        "sha256": "40c9f85ae4967cb350847f0af949096ab074a46df39e488c2b712ee9659a4aa6",
+        "size_bytes": 2722
+      },
+      "params.yaml": {
+        "path": "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/results/vda_rhp_foundation_20260716_v6/foundation_smoke/zero_command/spielberg/seed_001/params.yaml",
+        "scope": "complete_file",
+        "sha256": "b3efe8db0cab91f04979e3d723b75803da02c43bc11aa573f62480b99274e998",
+        "size_bytes": 64832
+      },
+      "processes.json": {
+        "path": "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/results/vda_rhp_foundation_20260716_v6/foundation_smoke/zero_command/spielberg/seed_001/processes.json",
+        "scope": "complete_file",
+        "sha256": "cc0328b7a95130a4bcbaf52bd4a985ea56b704022b5779cbfbe3f4a162649ff9",
+        "size_bytes": 54541
+      }
+    },
+    "cleanup_proof": {
+      "absent_pgids": [
+        3687255,
+        3687256,
+        3687257,
+        3687258
+      ],
+      "cleanup_complete": true,
+      "cleanup_evidence_failures": [],
+      "expected_pgids": [
+        3687255,
+        3687256,
+        3687257,
+        3687258
+      ],
+      "recorder_pgid": 3687258,
+      "recorder_sigint_sent": true
+    },
+    "coverage_contract": {
+      "graph_event_boundary_tolerance_s": 0.1,
+      "graph_heartbeat_max_gap_s": 0.5,
+      "manifest_duration_s": 5.0,
+      "minimum_samples_per_required_topic": 2,
+      "native_source_receipt_max_skew_s": 1.0,
+      "native_source_topic_max_gap_s": 1.0,
+      "native_topic_max_gap_s": 1.0,
+      "run_duration_coverage_tolerance_s": 1.0
+    },
+    "gates": {
+      "method": "zero_command",
+      "metric_gates": [
+        {
+          "maximum": null,
+          "maximum_inclusive": true,
+          "minimum": 0.43,
+          "minimum_inclusive": true,
+          "name": "minimum_clearance_m",
+          "required": true
+        }
+      ],
+      "required_topics": {
+        "/drive_vda_shadow": "ackermann_msgs/msg/AckermannDriveStamped",
+        "/f1tenth_gym/experiment_status": "vda_rhp_msgs/msg/ExperimentStatus",
+        "/odom": "nav_msgs/msg/Odometry",
+        "/scan": "sensor_msgs/msg/LaserScan",
+        "/vda_benchmark/ground_truth/odom": "nav_msgs/msg/Odometry"
+      }
+    },
+    "graph_identity_contract": {
+      "expected_control_roles": {
+        "/vda_rhp_zero_command": "controller"
+      },
+      "relay_enabled": false,
+      "trusted_non_control_roles": {
+        "/_ros2cli_rosbag2": "infrastructure",
+        "/f1tenth_gym_bridge": "simulator",
+        "/vda_rhp_experiment_status_monitor": "evaluator"
+      }
+    },
+    "input_bindings": {
+      "map_image": {
+        "path": "/home/jetson/sim_ws/src/f1tenth_gym_ros/maps/Spielberg_map.png",
+        "sha256": "3378ea1da231e00b4c41015311f7f3a63fb62420d8c54aaa23b6d1ca7c947e56"
+      },
+      "map_yaml": {
+        "path": "/home/jetson/sim_ws/src/f1tenth_gym_ros/maps/Spielberg_map.yaml",
+        "sha256": "86c0eb7546bb035ee6e0173eddc8a2953f8c079944acd28374856f8cc245f6f1"
+      },
+      "prepared_case_inputs": {
+        "manifest.yaml": {
+          "path": "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/results/vda_rhp_foundation_20260716_v6/foundation_smoke/zero_command/spielberg/seed_001/manifest.yaml",
+          "sha256": "40c9f85ae4967cb350847f0af949096ab074a46df39e488c2b712ee9659a4aa6"
+        },
+        "params.yaml": {
+          "path": "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/results/vda_rhp_foundation_20260716_v6/foundation_smoke/zero_command/spielberg/seed_001/params.yaml",
+          "sha256": "b3efe8db0cab91f04979e3d723b75803da02c43bc11aa573f62480b99274e998"
+        }
+      },
+      "runtime": {
+        "bag_topics.yaml": {
+          "path": "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_sim/vda_rhp_benchmark/config/bag_topics.yaml",
+          "sha256": "732ee6da6238663b11526f40c8a0691bc1852781a76308349811b5a9200dc748"
+        },
+        "gates.yaml": {
+          "path": "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_sim/vda_rhp_benchmark/config/gates.yaml",
+          "sha256": "a582f5f8c0a4c5719bf30b72822e4b1bb07576d3313c7eaa4880cff2685b998c"
+        },
+        "rosbag_qos.yaml": {
+          "path": "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_sim/vda_rhp_benchmark/config/rosbag_qos.yaml",
+          "sha256": "4d2b343bacbe9ac2622809c1ec8bfacafa9cf836199439eeff5ee14802352543"
+        }
+      },
+      "vehicle_contract": {
+        "path": "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_navigation/vda_rhp_planner/config/vehicle.yaml",
+        "sha256": "ac5b5a12d6452c08e65155e42f9ef03fa6ca3df09493d031d0c3d84e9c7c13c7"
+      }
+    },
+    "method": "zero_command",
+    "native_sample_counts": {
+      "commands": 151,
+      "ground_truth": 509,
+      "odometry": 509,
+      "planner_debug": 0,
+      "planner_profiling": 0,
+      "scans": 509,
+      "status": 508
+    },
+    "outcome": {
+      "reason": "duration_reached",
+      "status": "completed"
+    },
+    "relay_enabled": false,
+    "required_topics": {
+      "/drive_vda_shadow": "ackermann_msgs/msg/AckermannDriveStamped",
+      "/f1tenth_gym/experiment_status": "vda_rhp_msgs/msg/ExperimentStatus",
+      "/odom": "nav_msgs/msg/Odometry",
+      "/scan": "sensor_msgs/msg/LaserScan",
+      "/vda_benchmark/ground_truth/odom": "nav_msgs/msg/Odometry"
+    },
+    "schema_version": 1,
+    "selected_graph": {
+      "event_index": 36,
+      "sha256": "4ab99bf1b45ea2dd536fabc3fa7418fc60c8f5200eb0153eca9e2a3a967fef42",
+      "time_s": 367917.633138036
+    },
+    "topic_sample_counts": {
+      "/drive_vda_shadow": 151,
+      "/f1tenth_gym/experiment_status": 508,
+      "/odom": 509,
+      "/scan": 509,
+      "/vda_benchmark/ground_truth/odom": 509
+    },
+    "vehicle_contract": {
+      "binding": {
+        "path": "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_navigation/vda_rhp_planner/config/vehicle.yaml",
+        "sha256": "ac5b5a12d6452c08e65155e42f9ef03fa6ca3df09493d031d0c3d84e9c7c13c7"
+      },
+      "contract": {
+        "dynamics": {
+          "conservative_brake_deceleration_mps2": 5.0,
+          "hardware_speed_limit_mps": 5.0,
+          "maximum_acceleration_mps2": 3.0,
+          "maximum_lateral_acceleration_mps2": 6.0
+        },
+        "f110_dynamics": {
+          "C_Sf": 4.718,
+          "C_Sr": 5.4562,
+          "I": 0.04712,
+          "a_max": 9.51,
+          "h": 0.074,
+          "m": 3.74,
+          "mu": 1.0489,
+          "s_max": 0.4189,
+          "s_min": -0.4189,
+          "sv_max": 3.2,
+          "sv_min": -3.2,
+          "v_max": 20.0,
+          "v_min": -5.0,
+          "v_switch": 7.319
+        },
+        "geometry": {
+          "laser_x_offset_m": 0.12,
+          "lf_m": 0.125,
+          "lidar_dist_m": 0.12,
+          "lr_m": 0.125,
+          "vehicle_length_m": 0.5,
+          "vehicle_width_m": 0.29,
+          "wheelbase_m": 0.25
+        },
+        "metadata": {
+          "source": "existing_f1tenth_and_validated_mincurv_configuration",
+          "validation_status": "SIMULATION_ONLY_PROVISIONAL_FOR_HARDWARE"
+        },
+        "safety": {
+          "collision_check_ds_m": 0.1,
+          "minimum_footprint_clearance_m": 0.43
+        },
+        "steering": {
+          "maximum_angle_rad": 0.42,
+          "maximum_curvature_rate_inv_m2": 3.0,
+          "maximum_rate_radps": 1.4
+        }
+      },
+      "runtime_surfaces": {
+        "base_to_laser_x_m": 0.12,
+        "bridge_legacy_geometry": {
+          "laser_x_offset": 0.12,
+          "vehicle_length": 0.5,
+          "vehicle_lf": 0.125,
+          "vehicle_lr": 0.125,
+          "vehicle_wheelbase": 0.25,
+          "vehicle_width": 0.29
+        },
+        "derived_limits": {
+          "conservative_brake_deceleration_mps2": 5.0,
+          "hardware_speed_limit_mps": 5.0,
+          "maximum_acceleration_mps2": 3.0,
+          "maximum_curvature_inv_m": 1.7862901851383803,
+          "maximum_steering_rate_radps": 1.4
+        },
+        "evaluator_geometry": {
+          "laser_x_offset_m": 0.12,
+          "vehicle_length_m": 0.5,
+          "vehicle_width_m": 0.29
+        },
+        "gym_params": {
+          "C_Sf": 4.718,
+          "C_Sr": 5.4562,
+          "I": 0.04712,
+          "a_max": 9.51,
+          "h": 0.074,
+          "length": 0.5,
+          "lf": 0.125,
+          "lr": 0.125,
+          "m": 3.74,
+          "mu": 1.0489,
+          "s_max": 0.4189,
+          "s_min": -0.4189,
+          "sv_max": 3.2,
+          "sv_min": -3.2,
+          "v_max": 20.0,
+          "v_min": -5.0,
+          "v_switch": 7.319,
+          "width": 0.29
+        },
+        "planner_geometry": {
+          "authorized_values": {
+            "laser_x_offset_m": 0.12,
+            "length_m": 0.5,
+            "lf_m": 0.125,
+            "lr_m": 0.125,
+            "wheelbase_m": 0.25,
+            "width_m": 0.29
+          },
+          "status": "not_applicable"
+        },
+        "scan_origin_x_m": 0.12
+      },
+      "schema_version": 2
+    }
+  },
+  "fallback_rate": null,
+  "heading_error_rms_rad": null,
+  "lap_count": 0,
+  "lateral_error_rms_m": null,
+  "maximum_absolute_curvature_1pm": null,
+  "maximum_absolute_curvature_rate_1pm2": null,
+  "maximum_absolute_steering_rad": 0.0,
+  "maximum_command_speed_mps": 0.0,
+  "minimum_clearance_m": 0.9118988123260168,
+  "minimum_clearance_measurement": {
+    "clearance_m": 0.9118988123260168,
+    "geometry": {
+      "laser_x_offset_m": 0.12,
+      "vehicle_length_m": 0.5,
+      "vehicle_width_m": 0.29
+    }
+  },
+  "odom_age_p95_s": null,
+  "odom_age_slope_s_per_s": null,
+  "planner_clearance_discrepancy_max_m": null,
+  "planner_latency_p50_s": null,
+  "planner_latency_p95_s": null,
+  "planner_latency_p99_s": null,
+  "progress_delta": 0.0,
+  "progress_final": 0.0,
+  "real_time_factor": 0.9924484676279492,
+  "reset_count": 0,
+  "sample_count": 508,
+  "scan_age_p95_s": null,
+  "scan_age_slope_s_per_s": null,
+  "speed_p50_mps": 0.0,
+  "speed_p90_mps": 0.0,
+  "speed_p99_mps": 0.0
+}

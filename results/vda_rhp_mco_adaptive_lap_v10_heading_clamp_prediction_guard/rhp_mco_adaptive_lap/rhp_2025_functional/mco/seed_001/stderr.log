@@ -1,0 +1,260 @@
+[INFO] [1784156740.348278234] [rosbag2_storage]: Opened database '/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/results/vda_rhp_mco_adaptive_lap_v10_heading_clamp_prediction_guard/rhp_mco_adaptive_lap/rhp_2025_functional/mco/seed_001/bag/recording/recording_0.db3' for READ_WRITE.
+[INFO] [1784156740.371753489] [rosbag2_transport]: Listening for topics...
+[INFO] [1784156740.675864166] [rosbag2_transport]: Subscribed to topic '/f1tenth_gym/experiment_status'
+[INFO] [1784156741.281693307] [rosbag2_transport]: Subscribed to topic '/drive_vda_shadow'
+[INFO] [1784156741.284710016] [rosbag2_transport]: Subscribed to topic '/odom'
+[INFO] [1784156741.285114281] [rosbag2_transport]: Overriding subscription profile for /scan
+[INFO] [1784156741.287419486] [rosbag2_transport]: Subscribed to topic '/scan'
+[INFO] [1784156741.289787668] [rosbag2_transport]: Subscribed to topic '/vda_rhp/committed_trajectory'
+[INFO] [1784156741.291354008] [rosbag2_transport]: Subscribed to topic '/vda_rhp/planner_debug'
+[INFO] [1784156741.292617108] [rosbag2_transport]: Subscribed to topic '/vda_rhp/planner_profiling'
+[INFO] [1784156742.988526913] [f1tenth_gym_bridge]: f1tenth_gym bridge running: map=/home/jetson/simple_f1tenth_drl/maps/mco benchmark=True drive=/drive_sim
+[INFO] [1784156743.002244442] [rosbag2_transport]: Subscribed to topic '/vda_benchmark/ground_truth/odom'
+[INFO] [1784156743.002361117] [rosbag2_transport]: All requested topics are subscribed. Stopping discovery...
+[WARN] [1784156744.070811784] [vda_rhp_controller]: RHP rejected scan/control decision: complete RHP control chain missed its deadline
+[WARN] [1784156745.909639605] [vda_rhp_controller]: RHP rejected scan/control decision: complete RHP control chain missed its deadline
+[WARN] [1784156773.717516087] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784156785.458427284] [vda_rhp_controller]: RHP rejected scan/control decision: complete RHP control chain missed its deadline
+[WARN] [1784156796.013451698] [vda_rhp_controller]: RHP rejected scan/control decision: complete RHP control chain missed its deadline
+[WARN] [1784156805.505967313] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784156813.751341240] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784156814.814228106] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156815.879361616] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156816.903686865] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156817.939013999] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156818.995827706] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156820.020605737] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156821.069572898] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156822.123456812] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156823.160364211] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156824.191655962] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156825.228248732] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156826.271179823] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156827.307706417] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156828.349478668] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156829.396368828] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156830.437324678] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156831.478398836] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156832.511540524] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156833.556950591] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156834.619492602] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156835.628768372] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156836.681059398] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156837.718434436] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156838.894098912] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156839.920361858] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156840.975292853] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156842.011149428] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156843.038354414] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156844.090330783] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156845.129084547] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156846.167851144] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156847.207816170] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156848.238530008] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156849.323758408] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156850.329573662] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156851.369157946] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156852.395480071] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156853.445647032] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156854.491603112] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156855.529846665] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156856.565932761] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156857.599880218] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156858.750248517] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156859.873917294] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156860.907435719] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156861.948787252] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156862.982307951] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156864.021299528] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156865.068062484] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156866.121571835] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156867.152664609] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156868.193021437] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156869.240566622] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156870.287634869] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156871.317355167] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156872.355764690] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156873.397309805] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156874.428595325] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156875.476982263] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156876.511706200] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156877.559730154] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156878.586349715] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156879.628689445] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156880.680904891] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156881.726237651] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156882.760020739] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156883.789646677] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156884.827286592] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156885.867738731] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156886.926949414] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156888.042331145] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156889.130581791] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156890.170260220] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156891.200535011] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156892.251925294] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156893.341420836] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156894.469205193] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156895.510589521] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156896.561853821] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156897.627750649] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156898.631460868] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156899.809687026] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156900.912225465] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156901.944665337] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156902.982005290] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156904.018998261] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156905.057952364] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156906.099420831] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156907.151019034] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156908.192282729] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156909.230157260] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156910.318355953] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156911.439388137] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156912.479197050] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156913.519090446] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156914.572480088] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156915.598416493] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156916.641200037] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156917.678896905] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156918.735497056] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156919.767596550] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156920.806239586] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156921.837763387] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156922.880156687] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156923.918071933] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156924.959569758] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156926.006382489] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156927.048934324] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156928.087664312] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156929.120280303] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156930.195549531] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156931.242463325] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156932.281391656] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156933.319489857] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156934.368366514] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156935.399254598] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156936.462425121] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156937.492759082] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156938.530349627] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156939.569496816] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156940.613366418] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156941.650831010] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156942.689475726] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156943.732202264] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156944.773273821] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156945.820648340] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156946.851527376] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156947.908294944] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156948.941729848] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156950.030420487] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156951.069911724] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156952.112525625] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156953.150957447] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156954.186699960] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156955.242853183] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156956.282131906] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156957.319336183] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156958.364881164] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156959.405861561] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156960.443048751] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156961.478325851] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156962.519344810] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156963.563286974] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156964.608112519] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156965.639274038] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156966.689014545] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156967.719847162] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156968.759996794] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156969.804398269] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156970.842363404] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156971.878780920] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156972.924408793] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156973.991944657] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156975.009736564] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156976.048317332] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156977.090542409] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156978.138662503] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156979.169574009] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156980.211090752] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156981.255097025] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156982.297052979] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156983.329109666] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156984.368557724] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156985.410052806] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156986.450927234] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156987.490927787] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156988.529302095] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156989.569002866] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156990.617832136] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156991.648245430] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156992.688741742] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156993.740230082] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156994.778551657] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156995.801623506] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156996.879365860] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156997.906917941] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[WARN] [1784156998.953786211] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance
+[INFO] [1784156999.716069472] [rclcpp]: signal_handler(signal_value=2)
+Traceback (most recent call last):
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vda_rhp_benchmark/lib/vda_rhp_benchmark/vda_rhp_run_case", line 33, in <module>
+    sys.exit(load_entry_point('vda-rhp-benchmark', 'console_scripts', 'vda_rhp_run_case')())
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_sim/vda_rhp_benchmark/vda_rhp_benchmark/case_runner.py", line 3476, in main
+    return _monitor_main(resolved_argv)
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_sim/vda_rhp_benchmark/vda_rhp_benchmark/case_runner.py", line 3415, in _monitor_main
+    rclpy.spin(node)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/__init__.py", line 191, in spin
+    executor.spin_once()
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 711, in spin_once
+    handler, entity, node = self.wait_for_ready_callbacks(timeout_sec=timeout_sec)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 697, in wait_for_ready_callbacks
+    return next(self._cb_iter)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 593, in _wait_for_ready_callbacks
+    _rclpy.rclpy_wait(wait_set, timeout_nsec)
+KeyboardInterrupt
+/home/jetson/f1tenth_gym/gym/f110_gym/envs/base_classes.py:95: UserWarning: Chosen integrator is RK4. This is different from previous versions of the gym.
+  warnings.warn(f"Chosen integrator is RK4. This is different from previous versions of the gym.")
+Traceback (most recent call last):
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vda_rhp_benchmark/lib/vda_rhp_benchmark/vda_rhp_run_case", line 33, in <module>
+    sys.exit(load_entry_point('vda-rhp-benchmark', 'console_scripts', 'vda_rhp_run_case')())
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_sim/vda_rhp_benchmark/vda_rhp_benchmark/case_runner.py", line 3478, in main
+    return _relay_main(resolved_argv)
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_sim/vda_rhp_benchmark/vda_rhp_benchmark/case_runner.py", line 3466, in _relay_main
+    rclpy.spin(node)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/__init__.py", line 191, in spin
+    executor.spin_once()
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 711, in spin_once
+    handler, entity, node = self.wait_for_ready_callbacks(timeout_sec=timeout_sec)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 697, in wait_for_ready_callbacks
+    return next(self._cb_iter)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 593, in _wait_for_ready_callbacks
+    _rclpy.rclpy_wait(wait_set, timeout_nsec)
+KeyboardInterrupt
+Traceback (most recent call last):
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vda_rhp_planner/lib/vda_rhp_planner/vda_rhp_controller", line 33, in <module>
+    sys.exit(load_entry_point('vda-rhp-planner', 'console_scripts', 'vda_rhp_controller')())
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_navigation/vda_rhp_planner/vda_rhp_planner/rhp_node.py", line 1496, in main
+    rclpy.spin(node)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/__init__.py", line 191, in spin
+    executor.spin_once()
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 717, in spin_once
+    handler()
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/task.py", line 239, in __call__
+    self._handler.send(None)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 429, in handler
+    await call_coroutine(entity, arg)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 354, in _execute_subscription
+    await await_or_execute(sub.callback, msg)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 118, in await_or_execute
+    return callback(*args)
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_navigation/vda_rhp_planner/vda_rhp_planner/rhp_node.py", line 1149, in _scan_callback
+    self._process_admitted_scan(pending, paired_odom)
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_navigation/vda_rhp_planner/vda_rhp_planner/rhp_node.py", line 1251, in _process_admitted_scan
+    result = self._controller.step(
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_navigation/vda_rhp_core/vda_rhp_core/rhp_controller.py", line 783, in step
+    validate_predicted_poses_against_current_scan(
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_navigation/vda_rhp_core/vda_rhp_core/reference_pipeline.py", line 1500, in validate_predicted_poses_against_current_scan
+    _densified_observed_boundary_points(
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_navigation/vda_rhp_core/vda_rhp_core/reference_pipeline.py", line 321, in _densified_observed_boundary_points
+    point = Point2D(
+KeyboardInterrupt

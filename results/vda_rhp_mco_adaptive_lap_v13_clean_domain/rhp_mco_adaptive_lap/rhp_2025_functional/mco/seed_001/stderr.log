@@ -1,0 +1,247 @@
+[INFO] [1784182065.654337394] [rosbag2_storage]: Opened database '/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/results/vda_rhp_mco_adaptive_lap_v13_clean_domain/rhp_mco_adaptive_lap/rhp_2025_functional/mco/seed_001/bag/recording/recording_0.db3' for READ_WRITE.
+[INFO] [1784182065.673475275] [rosbag2_transport]: Listening for topics...
+[INFO] [1784182066.178040367] [rosbag2_transport]: Subscribed to topic '/f1tenth_gym/experiment_status'
+[INFO] [1784182066.583101887] [rosbag2_transport]: Subscribed to topic '/drive_vda_shadow'
+[INFO] [1784182066.586136933] [rosbag2_transport]: Subscribed to topic '/odom'
+[INFO] [1784182066.586607632] [rosbag2_transport]: Overriding subscription profile for /scan
+[INFO] [1784182066.589540372] [rosbag2_transport]: Subscribed to topic '/scan'
+[INFO] [1784182066.592522488] [rosbag2_transport]: Subscribed to topic '/vda_rhp/committed_trajectory'
+[INFO] [1784182066.595343161] [rosbag2_transport]: Subscribed to topic '/vda_rhp/planner_debug'
+[INFO] [1784182066.597861875] [rosbag2_transport]: Subscribed to topic '/vda_rhp/planner_profiling'
+[INFO] [1784182068.206853937] [rosbag2_transport]: Subscribed to topic '/vda_benchmark/ground_truth/odom'
+[INFO] [1784182068.206982868] [rosbag2_transport]: All requested topics are subscribed. Stopping discovery...
+[INFO] [1784182068.255702710] [f1tenth_gym_bridge]: f1tenth_gym bridge running: map=/home/jetson/simple_f1tenth_drl/maps/mco benchmark=True drive=/drive_sim
+[WARN] [1784182069.210777921] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182071.071507811] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182072.094539050] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182073.310840435] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182074.325299764] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182077.071759233] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182080.087789387] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182082.877958403] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182085.878731307] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182088.746765857] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182090.037131600] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182092.012258997] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182093.206450589] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182094.273569814] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182096.577367625] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182098.035137828] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182100.251901057] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182102.521848518] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182103.592599953] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182105.953569508] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182111.070862101] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182112.116902054] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182113.191152256] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182114.230926304] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182115.336011008] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182116.390073736] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182117.877658317] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182119.286270583] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182120.475798317] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182121.804496231] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182122.992150738] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182125.223016906] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182128.207701608] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182129.415367038] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182134.134363690] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182135.172404382] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182136.759713397] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182137.961031031] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182140.607637514] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182141.833948139] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182142.884685634] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182144.209496318] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182147.607018768] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182149.827501616] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182152.121056000] [vda_rhp_controller]: RHP rejected scan/control decision: backup cannot stop inside finite reference
+[WARN] [1784182154.085116241] [vda_rhp_controller]: RHP rejected scan/control decision: backup cannot stop inside finite reference
+[WARN] [1784182155.698171859] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182156.822823533] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182159.206082475] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182162.796755698] [vda_rhp_controller]: RHP rejected scan/control decision: backup cannot stop inside finite reference
+[WARN] [1784182164.365424341] [vda_rhp_controller]: RHP rejected scan/control decision: backup cannot stop inside finite reference
+[WARN] [1784182166.911973629] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182170.256491679] [vda_rhp_controller]: RHP rejected scan/control decision: backup cannot stop inside finite reference
+[WARN] [1784182172.297684665] [vda_rhp_controller]: RHP rejected scan/control decision: backup cannot stop inside finite reference
+[WARN] [1784182175.418024242] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182178.293484615] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182181.297400614] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182182.479036570] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182184.550773423] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182187.012628147] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182190.697635460] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182193.700102684] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182195.595281295] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182199.669448341] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182201.372401216] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182202.958483946] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182204.651260202] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182207.411584409] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182212.136709111] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182213.558431225] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182215.652622728] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182217.314614273] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182219.973795124] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182223.131216459] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182226.014479295] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182232.534889119] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182234.969773445] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: committed reference current-scan conflict: committed reference conflicts with current-scan clearance
+[WARN] [1784182237.170975948] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182238.832664632] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182241.808729315] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182243.813433484] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182245.522714989] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182251.240541700] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182252.421053196] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182259.505291765] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182262.520372825] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182263.745508657] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182266.989192611] [vda_rhp_controller]: RHP rejected scan/control decision: backup cannot stop inside finite reference
+[WARN] [1784182268.726647515] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182270.697739133] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182272.169019871] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182275.419223222] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182278.944941711] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182281.832669023] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182284.578757058] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182287.440308399] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182290.717144602] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182292.942981758] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182294.131248929] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182297.272186248] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182298.725203265] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182300.726950172] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182303.649302268] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182305.225712408] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182306.811174477] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182307.894771502] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182308.954209297] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182310.454702385] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182312.187871399] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182313.388601399] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182315.017146547] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182316.021311648] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182318.548048969] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182320.241362133] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182322.628757879] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182324.372621173] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182325.638047102] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182326.764980628] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182328.858783021] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182330.435814108] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182331.633634176] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182335.237352050] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182341.209064343] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182342.590891333] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182343.714143462] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182346.465609980] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182347.653503665] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182353.168740727] [vda_rhp_controller]: RHP rejected scan/control decision: backup cannot stop inside finite reference
+[WARN] [1784182354.876244659] [vda_rhp_controller]: RHP rejected scan/control decision: backup cannot stop inside finite reference
+[WARN] [1784182357.934509302] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784182358.968611655] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance; braking backup unavailable: MPC prediction conflicts with current-scan clearance
+[WARN] [1784182360.106992392] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance; braking backup unavailable: MPC prediction conflicts with current-scan clearance
+[WARN] [1784182361.195336849] [vda_rhp_controller]: RHP rejected scan/control decision: MPC prediction conflicts with current-scan clearance
+[WARN] [1784182362.220005679] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: committed reference current-scan conflict: committed reference conflicts with current-scan clearance
+[WARN] [1784182363.230315399] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance; braking backup unavailable: MPC prediction conflicts with current-scan clearance
+[WARN] [1784182364.325313482] [vda_rhp_controller]: RHP rejected scan/control decision: MPC prediction conflicts with current-scan clearance
+[WARN] [1784182365.360329630] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance; braking backup unavailable: MPC prediction conflicts with current-scan clearance
+[WARN] [1784182366.374009537] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance; braking backup unavailable: MPC prediction conflicts with current-scan clearance
+[WARN] [1784182367.455035777] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance; braking backup unavailable: MPC prediction conflicts with current-scan clearance
+[WARN] [1784182368.512805566] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance; braking backup unavailable: MPC prediction conflicts with current-scan clearance
+[WARN] [1784182369.570808383] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance; braking backup unavailable: MPC prediction conflicts with current-scan clearance
+[WARN] [1784182370.637679064] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: committed reference current-scan conflict: committed reference conflicts with current-scan clearance
+[WARN] [1784182371.791298284] [vda_rhp_controller]: RHP rejected scan/control decision: MPC prediction conflicts with current-scan clearance
+[WARN] [1784182372.942364958] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance; braking backup unavailable: MPC prediction conflicts with current-scan clearance
+[WARN] [1784182373.999103282] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance; braking backup unavailable: MPC prediction conflicts with current-scan clearance
+[WARN] [1784182375.029615451] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance; braking backup unavailable: MPC prediction conflicts with current-scan clearance
+[WARN] [1784182376.066214104] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance; braking backup unavailable: MPC prediction conflicts with current-scan clearance
+[WARN] [1784182377.088329900] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance; braking backup unavailable: MPC prediction conflicts with current-scan clearance
+[WARN] [1784182378.131625993] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance; braking backup unavailable: MPC prediction conflicts with current-scan clearance
+[WARN] [1784182379.248783137] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance; braking backup unavailable: MPC prediction conflicts with current-scan clearance
+[WARN] [1784182380.284570846] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: committed reference current-scan conflict: committed reference conflicts with current-scan clearance
+[WARN] [1784182381.372958889] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance; braking backup unavailable: MPC prediction conflicts with current-scan clearance
+[WARN] [1784182382.487437110] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: committed reference current-scan conflict: committed reference conflicts with current-scan clearance
+[WARN] [1784182383.510781494] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784182384.609125070] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance; braking backup unavailable: MPC prediction conflicts with current-scan clearance
+[WARN] [1784182385.719037792] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784182386.900455506] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance; braking backup unavailable: MPC prediction conflicts with current-scan clearance
+[WARN] [1784182388.038713464] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance; braking backup unavailable: MPC prediction conflicts with current-scan clearance
+[WARN] [1784182389.093385902] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance; braking backup unavailable: MPC prediction conflicts with current-scan clearance
+[WARN] [1784182390.252075076] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance; braking backup unavailable: MPC prediction conflicts with current-scan clearance
+[WARN] [1784182391.435164113] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance; braking backup unavailable: MPC prediction conflicts with current-scan clearance
+[WARN] [1784182392.479242488] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: committed reference current-scan conflict: committed reference conflicts with current-scan clearance
+[WARN] [1784182393.534117990] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance; braking backup unavailable: MPC prediction conflicts with current-scan clearance
+[WARN] [1784182394.603938049] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: committed reference current-scan conflict: committed reference conflicts with current-scan clearance
+[WARN] [1784182395.625701849] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance; braking backup unavailable: MPC prediction conflicts with current-scan clearance
+[WARN] [1784182396.658241912] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance; braking backup unavailable: MPC prediction conflicts with current-scan clearance
+[WARN] [1784182397.674188219] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance; braking backup unavailable: MPC prediction conflicts with current-scan clearance
+[WARN] [1784182398.846818639] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance; braking backup unavailable: MPC prediction conflicts with current-scan clearance
+[WARN] [1784182399.968871330] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: MPC prediction current-scan conflict: MPC prediction conflicts with current-scan clearance; braking backup unavailable: MPC prediction conflicts with current-scan clearance
+[INFO] [1784182400.239760433] [rclcpp]: signal_handler(signal_value=2)
+Traceback (most recent call last):
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vda_rhp_benchmark/lib/vda_rhp_benchmark/vda_rhp_run_case", line 33, in <module>
+    sys.exit(load_entry_point('vda-rhp-benchmark', 'console_scripts', 'vda_rhp_run_case')())
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_sim/vda_rhp_benchmark/vda_rhp_benchmark/case_runner.py", line 3478, in main
+    return _relay_main(resolved_argv)
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_sim/vda_rhp_benchmark/vda_rhp_benchmark/case_runner.py", line 3466, in _relay_main
+    rclpy.spin(node)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/__init__.py", line 191, in spin
+    executor.spin_once()
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 711, in spin_once
+    handler, entity, node = self.wait_for_ready_callbacks(timeout_sec=timeout_sec)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 697, in wait_for_ready_callbacks
+    return next(self._cb_iter)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 593, in _wait_for_ready_callbacks
+    _rclpy.rclpy_wait(wait_set, timeout_nsec)
+KeyboardInterrupt
+Traceback (most recent call last):
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vda_rhp_benchmark/lib/vda_rhp_benchmark/vda_rhp_run_case", line 33, in <module>
+    sys.exit(load_entry_point('vda-rhp-benchmark', 'console_scripts', 'vda_rhp_run_case')())
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_sim/vda_rhp_benchmark/vda_rhp_benchmark/case_runner.py", line 3476, in main
+    return _monitor_main(resolved_argv)
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_sim/vda_rhp_benchmark/vda_rhp_benchmark/case_runner.py", line 3415, in _monitor_main
+    rclpy.spin(node)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/__init__.py", line 191, in spin
+    executor.spin_once()
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 717, in spin_once
+    handler()
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/task.py", line 239, in __call__
+    self._handler.send(None)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 429, in handler
+    await call_coroutine(entity, arg)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 343, in _execute_timer
+    await await_or_execute(tmr.callback)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 118, in await_or_execute
+    return callback(*args)
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_sim/vda_rhp_benchmark/vda_rhp_benchmark/case_runner.py", line 3369, in _sample_graph
+    verdict = inspect_controller_graph(
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_sim/vda_rhp_benchmark/vda_rhp_benchmark/graph_guard.py", line 1040, in inspect_controller_graph
+    publishers = _topic_names_from_node_query(
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_sim/vda_rhp_benchmark/vda_rhp_benchmark/graph_guard.py", line 741, in _topic_names_from_node_query
+    topic = _topics(
+KeyboardInterrupt
+Traceback (most recent call last):
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vda_rhp_planner/lib/vda_rhp_planner/vda_rhp_controller", line 33, in <module>
+    sys.exit(load_entry_point('vda-rhp-planner', 'console_scripts', 'vda_rhp_controller')())
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_navigation/vda_rhp_planner/vda_rhp_planner/rhp_node.py", line 1576, in main
+    rclpy.spin(node)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/__init__.py", line 191, in spin
+    executor.spin_once()
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 717, in spin_once
+    handler()
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/task.py", line 239, in __call__
+    self._handler.send(None)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 422, in handler
+    arg = take_from_wait_list(entity)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 347, in _take_subscription
+    msg_info = _rclpy.rclpy_take(capsule, sub.msg_type, sub.raw)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/geometry_msgs/msg/_twist_with_covariance.py", line 82, in __init__
+    self.twist = kwargs.get('twist', Twist())
+  File "/opt/ros/foxy/lib/python3.8/site-packages/geometry_msgs/msg/_twist.py", line 74, in __init__
+    def __init__(self, **kwargs):
+KeyboardInterrupt
+/home/jetson/f1tenth_gym/gym/f110_gym/envs/base_classes.py:95: UserWarning: Chosen integrator is RK4. This is different from previous versions of the gym.
+  warnings.warn(f"Chosen integrator is RK4. This is different from previous versions of the gym.")

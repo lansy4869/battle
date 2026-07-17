@@ -5,13 +5,26 @@ from typing import Optional, Tuple
 
 
 def _require_finite(description, values):
-    try:
-        finite = all(
-            isinstance(value, Integral) or math.isfinite(value) for value in values
-        )
-    except (OverflowError, TypeError, ValueError):
-        finite = False
-    if not finite:
+    # Runtime scan geometry constructs thousands of already-normalized Python
+    # floats per admitted frame.  Asking the ``numbers.Integral`` ABC about
+    # every float is semantically redundant and measurably consumes the
+    # 125 ms control budget.  Keep the former arbitrary-size integer behavior
+    # while making the built-in float/int path direct.
+    for value in values:
+        value_type = type(value)
+        if value_type is int or value_type is bool:
+            continue
+        try:
+            if math.isfinite(value):
+                continue
+        except OverflowError:
+            # ``math.isfinite`` converts to float.  A custom Integral can be
+            # finite even when that conversion overflows, matching the old
+            # Integral-first contract.
+            if isinstance(value, Integral):
+                continue
+        except (TypeError, ValueError):
+            pass
         raise ValueError("{} must be finite".format(description))
 
 

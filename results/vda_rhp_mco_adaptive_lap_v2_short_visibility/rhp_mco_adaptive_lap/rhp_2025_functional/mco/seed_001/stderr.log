@@ -1,0 +1,152 @@
+[INFO] [1784151150.869800430] [rosbag2_storage]: Opened database '/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/results/vda_rhp_mco_adaptive_lap_v2_short_visibility/rhp_mco_adaptive_lap/rhp_2025_functional/mco/seed_001/bag/recording/recording_0.db3' for READ_WRITE.
+[INFO] [1784151150.889258464] [rosbag2_transport]: Listening for topics...
+[INFO] [1784151151.194127119] [rosbag2_transport]: Subscribed to topic '/f1tenth_gym/experiment_status'
+[INFO] [1784151151.598142344] [rosbag2_transport]: Subscribed to topic '/drive_vda_shadow'
+[INFO] [1784151151.599967060] [rosbag2_transport]: Subscribed to topic '/odom'
+[INFO] [1784151151.600223226] [rosbag2_transport]: Overriding subscription profile for /scan
+[INFO] [1784151151.601652828] [rosbag2_transport]: Subscribed to topic '/scan'
+[INFO] [1784151151.603390246] [rosbag2_transport]: Subscribed to topic '/vda_rhp/committed_trajectory'
+[INFO] [1784151151.604868617] [rosbag2_transport]: Subscribed to topic '/vda_rhp/planner_debug'
+[INFO] [1784151151.605972996] [rosbag2_transport]: Subscribed to topic '/vda_rhp/planner_profiling'
+[INFO] [1784151153.716788703] [rosbag2_transport]: Subscribed to topic '/vda_benchmark/ground_truth/odom'
+[INFO] [1784151153.716916962] [rosbag2_transport]: All requested topics are subscribed. Stopping discovery...
+[INFO] [1784151153.719432862] [f1tenth_gym_bridge]: f1tenth_gym bridge running: map=/home/jetson/simple_f1tenth_drl/maps/mco benchmark=True drive=/drive_sim
+[WARN] [1784151156.740878054] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784151220.384940804] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: reference is too short for prediction horizon
+[WARN] [1784151222.074295675] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: reference is too short for prediction horizon
+[WARN] [1784151223.239181171] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: reference is too short for prediction horizon
+[WARN] [1784151224.275572963] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784151225.315218816] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784151226.762833811] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: reference is too short for prediction horizon
+[WARN] [1784151227.826567890] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784151228.860252800] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784151229.892407498] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784151230.949137952] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784151231.984374036] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784151233.013125675] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784151234.054100808] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784151235.103549616] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784151236.143240110] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784151237.183930755] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784151238.224441717] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784151239.263885036] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784151240.313812959] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784151241.353568798] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784151242.393552066] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784151243.453188670] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784151244.495871939] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784151245.534025339] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784151246.562788210] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784151247.625062412] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784151248.652629639] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784151249.692048285] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784151250.732861460] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784151251.774229497] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784151252.812145867] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784151253.897704755] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784151255.025041317] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784151256.073649591] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784151257.128115605] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784151258.154149738] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784151259.184528519] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784151260.222046895] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784151261.262677857] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784151262.314310907] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784151263.343082257] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784151264.382728492] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784151265.423079095] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784151266.463974128] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784151267.502963515] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784151268.571131489] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784151269.638562229] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784151270.766945118] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784151271.803946393] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784151272.856800368] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784151273.884042272] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784151274.922810405] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784151275.975222833] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784151277.002886475] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784151278.033519149] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784151279.087184983] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784151280.126840336] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784151281.165186571] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[INFO] [1784151281.292918913] [rclcpp]: signal_handler(signal_value=2)
+Traceback (most recent call last):
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vda_rhp_benchmark/lib/vda_rhp_benchmark/vda_rhp_run_case", line 33, in <module>
+    sys.exit(load_entry_point('vda-rhp-benchmark', 'console_scripts', 'vda_rhp_run_case')())
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_sim/vda_rhp_benchmark/vda_rhp_benchmark/case_runner.py", line 3478, in main
+    return _relay_main(resolved_argv)
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_sim/vda_rhp_benchmark/vda_rhp_benchmark/case_runner.py", line 3466, in _relay_main
+    rclpy.spin(node)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/__init__.py", line 191, in spin
+    executor.spin_once()
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 711, in spin_once
+    handler, entity, node = self.wait_for_ready_callbacks(timeout_sec=timeout_sec)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 697, in wait_for_ready_callbacks
+    return next(self._cb_iter)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 593, in _wait_for_ready_callbacks
+    _rclpy.rclpy_wait(wait_set, timeout_nsec)
+KeyboardInterrupt
+Traceback (most recent call last):
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vda_rhp_benchmark/lib/vda_rhp_benchmark/vda_rhp_run_case", line 33, in <module>
+    sys.exit(load_entry_point('vda-rhp-benchmark', 'console_scripts', 'vda_rhp_run_case')())
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_sim/vda_rhp_benchmark/vda_rhp_benchmark/case_runner.py", line 3476, in main
+    return _monitor_main(resolved_argv)
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_sim/vda_rhp_benchmark/vda_rhp_benchmark/case_runner.py", line 3415, in _monitor_main
+    rclpy.spin(node)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/__init__.py", line 191, in spin
+    executor.spin_once()
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 711, in spin_once
+    handler, entity, node = self.wait_for_ready_callbacks(timeout_sec=timeout_sec)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 697, in wait_for_ready_callbacks
+    return next(self._cb_iter)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 593, in _wait_for_ready_callbacks
+    _rclpy.rclpy_wait(wait_set, timeout_nsec)
+KeyboardInterrupt
+/home/jetson/f1tenth_gym/gym/f110_gym/envs/base_classes.py:95: UserWarning: Chosen integrator is RK4. This is different from previous versions of the gym.
+  warnings.warn(f"Chosen integrator is RK4. This is different from previous versions of the gym.")
+Traceback (most recent call last):
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_navigation/vda_rhp_planner/vda_rhp_planner/rhp_node.py", line 1254, in _process_admitted_scan
+    command, trajectory = validate_controller_result(
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_navigation/vda_rhp_planner/vda_rhp_planner/rhp_node.py", line 750, in validate_controller_result
+    raise ValueError("RHP controller failed: {}".format(result.reason))
+ValueError: RHP controller failed: no usable committed reference
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vda_rhp_planner/lib/vda_rhp_planner/vda_rhp_controller", line 33, in <module>
+    sys.exit(load_entry_point('vda-rhp-planner', 'console_scripts', 'vda_rhp_controller')())
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_navigation/vda_rhp_planner/vda_rhp_planner/rhp_node.py", line 1493, in main
+    rclpy.spin(node)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/__init__.py", line 191, in spin
+    executor.spin_once()
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 717, in spin_once
+    handler()
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/task.py", line 239, in __call__
+    self._handler.send(None)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 429, in handler
+    await call_coroutine(entity, arg)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 354, in _execute_subscription
+    await await_or_execute(sub.callback, msg)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 118, in await_or_execute
+    return callback(*args)
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_navigation/vda_rhp_planner/vda_rhp_planner/rhp_node.py", line 1146, in _scan_callback
+    self._process_admitted_scan(pending, paired_odom)
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_navigation/vda_rhp_planner/vda_rhp_planner/rhp_node.py", line 1312, in _process_admitted_scan
+    self.get_logger().warning(
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/impl/rcutils_logger.py", line 339, in warning
+    return self.log(message, LoggingSeverity.WARN, **kwargs)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/impl/rcutils_logger.py", line 290, in log
+    caller_id = CallerId()
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/impl/rcutils_logger.py", line 58, in __new__
+    frame = _find_caller(inspect.currentframe())
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/impl/rcutils_logger.py", line 46, in _find_caller
+    file_path = os.path.realpath(inspect.getframeinfo(frame).filename)
+  File "/usr/lib/python3.8/posixpath.py", line 391, in realpath
+    path, ok = _joinrealpath(filename[:0], filename, {})
+  File "/usr/lib/python3.8/posixpath.py", line 425, in _joinrealpath
+    if not islink(newpath):
+  File "/usr/lib/python3.8/posixpath.py", line 167, in islink
+    st = os.lstat(path)
+KeyboardInterrupt

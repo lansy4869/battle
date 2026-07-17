@@ -3562,6 +3562,35 @@ def test_collision_during_final_duration_sleep_is_observed_before_success(tmp_pa
     assert result.reason == "collision_observed"
 
 
+def test_clock_crossing_duration_boundary_before_sleep_is_clamped(tmp_path):
+    class AdvancingReadClock(FakeClock):
+        def now(self):
+            observed = self.value
+            self.value += 0.06
+            return observed
+
+    clock = AdvancingReadClock()
+    delivered_sleeps = []
+
+    def reject_negative_sleep(duration):
+        assert duration >= 0.0
+        delivered_sleeps.append(duration)
+        clock.sleep(duration)
+
+    runner, _, _, _ = make_runner(
+        tmp_path,
+        clock=clock,
+        sleeper=reject_negative_sleep,
+        manifest=valid_manifest(duration_s=0.1),
+        sample_period_s=0.1,
+    )
+
+    result = runner.run()
+
+    assert result.status == "completed"
+    assert 0.0 in delivered_sleeps
+
+
 def test_required_exit_during_final_duration_sleep_fails_before_success(tmp_path):
     clock = FakeClock()
     factory = FakeProcessFactory()

@@ -15,6 +15,8 @@ VEHICLE_CONFIG = PACKAGE_ROOT / "config" / "vehicle.yaml"
 
 EXPECTED_DEPENDENCIES = {
     "ackermann_msgs",
+    "ament_index_python",
+    "geometry_msgs",
     "nav_msgs",
     "rclpy",
     "sensor_msgs",
@@ -25,9 +27,12 @@ EXPECTED_DEPENDENCIES = {
 EXPECTED_VEHICLE_CONFIG = {
     "geometry": {
         "wheelbase_m": 0.25,
+        "lf_m": 0.125,
+        "lr_m": 0.125,
         "vehicle_length_m": 0.50,
         "vehicle_width_m": 0.29,
         "laser_x_offset_m": 0.12,
+        "lidar_dist_m": 0.12,
     },
     "safety": {
         "minimum_footprint_clearance_m": 0.43,
@@ -43,6 +48,22 @@ EXPECTED_VEHICLE_CONFIG = {
         "conservative_brake_deceleration_mps2": 5.0,
         "maximum_lateral_acceleration_mps2": 6.0,
         "hardware_speed_limit_mps": 5.0,
+    },
+    "f110_dynamics": {
+        "mu": 1.0489,
+        "C_Sf": 4.718,
+        "C_Sr": 5.4562,
+        "h": 0.074,
+        "m": 3.74,
+        "I": 0.04712,
+        "s_min": -0.4189,
+        "s_max": 0.4189,
+        "sv_min": -3.2,
+        "sv_max": 3.2,
+        "v_switch": 7.319,
+        "a_max": 9.51,
+        "v_min": -5.0,
+        "v_max": 20.0,
     },
     "metadata": {
         "source": "existing_f1tenth_and_validated_mincurv_configuration",
@@ -93,21 +114,36 @@ def test_planner_manifest_declares_all_test_dependencies():
     assert test_dependencies == ("python3-pytest", "python3-yaml")
 
 
-def test_phase_one_adapter_installs_vehicle_config_without_executables(monkeypatch):
+def test_stage_adapters_install_configs_and_private_entrypoints(monkeypatch):
     setup_arguments = _load_setup_arguments(monkeypatch)
     entry_points = setup_arguments.get("entry_points", {})
 
     assert setup_arguments.get("scripts", []) == []
-    assert entry_points.get("console_scripts", []) == []
+    assert entry_points.get("console_scripts", []) == [
+        "vda_rhp_stage1 = vda_rhp_planner.stage1_node:main",
+        "vda_rhp_stage2 = vda_rhp_planner.stage2_node:main",
+        "vda_rhp_controller = vda_rhp_planner.rhp_node:main",
+    ]
     assert entry_points.get("gui_scripts", []) == []
 
-    vehicle_config_installations = tuple(
+    config_installations = tuple(
         (Path(destination).as_posix(), Path(filename).as_posix())
         for destination, filenames in setup_arguments["data_files"]
         for filename in filenames
-        if Path(filename).as_posix() == "config/vehicle.yaml"
+        if Path(filename).as_posix()
+        in {
+            "config/stage1.yaml",
+            "config/stage2.yaml",
+            "config/rhp_fixed.yaml",
+            "config/rhp_adaptive.yaml",
+            "config/vehicle.yaml",
+        }
     )
-    assert vehicle_config_installations == (
+    assert config_installations == (
+        ("share/vda_rhp_planner/config", "config/stage1.yaml"),
+        ("share/vda_rhp_planner/config", "config/stage2.yaml"),
+        ("share/vda_rhp_planner/config", "config/rhp_fixed.yaml"),
+        ("share/vda_rhp_planner/config", "config/rhp_adaptive.yaml"),
         ("share/vda_rhp_planner/config", "config/vehicle.yaml"),
     )
 
@@ -122,11 +158,23 @@ def test_vehicle_contract_has_exact_positive_simulation_provisional_values():
         "SIMULATION_ONLY_PROVISIONAL_FOR_HARDWARE"
     )
 
-    for group_name in ("geometry", "safety", "steering", "dynamics"):
+    for group_name in (
+        "geometry",
+        "safety",
+        "steering",
+        "dynamics",
+        "f110_dynamics",
+    ):
         for key, value in config[group_name].items():
             assert isinstance(value, (int, float)), key
             assert math.isfinite(value), key
-            assert value > 0.0, key
+
+    assert config["geometry"]["wheelbase_m"] == (
+        config["geometry"]["lf_m"] + config["geometry"]["lr_m"]
+    )
+    assert config["geometry"]["laser_x_offset_m"] == (
+        config["geometry"]["lidar_dist_m"]
+    )
 
 
 def test_maximum_curvature_is_derived_from_steering_angle_and_wheelbase():

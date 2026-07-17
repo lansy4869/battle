@@ -1,0 +1,174 @@
+[INFO] [1784150212.453840856] [rosbag2_storage]: Opened database '/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/results/vda_rhp_mco_adaptive_lap_v1_dense_guard/rhp_mco_adaptive_lap/rhp_2025_functional/mco/seed_001/bag/recording/recording_0.db3' for READ_WRITE.
+[INFO] [1784150212.472503100] [rosbag2_transport]: Listening for topics...
+[INFO] [1784150212.779588679] [rosbag2_transport]: Subscribed to topic '/f1tenth_gym/experiment_status'
+[INFO] [1784150213.183983589] [rosbag2_transport]: Subscribed to topic '/drive_vda_shadow'
+[INFO] [1784150213.186399136] [rosbag2_transport]: Subscribed to topic '/odom'
+[INFO] [1784150213.186741352] [rosbag2_transport]: Overriding subscription profile for /scan
+[INFO] [1784150213.188709464] [rosbag2_transport]: Subscribed to topic '/scan'
+[INFO] [1784150213.190398689] [rosbag2_transport]: Subscribed to topic '/vda_rhp/committed_trajectory'
+[INFO] [1784150213.191644127] [rosbag2_transport]: Subscribed to topic '/vda_rhp/planner_debug'
+[INFO] [1784150213.192768506] [rosbag2_transport]: Subscribed to topic '/vda_rhp/planner_profiling'
+[INFO] [1784150214.902268070] [rosbag2_transport]: Subscribed to topic '/vda_benchmark/ground_truth/odom'
+[INFO] [1784150214.902379849] [rosbag2_transport]: All requested topics are subscribed. Stopping discovery...
+[INFO] [1784150214.970431129] [f1tenth_gym_bridge]: f1tenth_gym bridge running: map=/home/jetson/simple_f1tenth_drl/maps/mco benchmark=True drive=/drive_sim
+[WARN] [1784150218.631576594] [vda_rhp_controller]: RHP rejected scan/control decision: complete RHP control chain missed its deadline
+[WARN] [1784150234.171258191] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: committed reference current-scan conflict: committed reference conflicts with current-scan clearance
+[WARN] [1784150264.723945111] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: committed reference current-scan conflict: committed reference conflicts with current-scan clearance
+[WARN] [1784150266.894513893] [vda_rhp_controller]: RHP rejected scan/control decision: complete RHP control chain missed its deadline
+[WARN] [1784150272.007673575] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: committed reference current-scan conflict: committed reference conflicts with current-scan clearance
+[WARN] [1784150284.584874439] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150285.626118300] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150286.675367505] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150287.715381639] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150288.756299633] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150289.814975977] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150290.854677430] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150291.894302944] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150292.934832159] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150293.975096376] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150295.015163115] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150296.055844013] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150297.094571007] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150298.136780132] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150299.176890935] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150300.257137459] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150301.265970128] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150302.306077057] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150303.355512467] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150304.394810671] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150305.434954912] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150306.475173969] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150307.516541502] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150308.556303076] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150309.594975022] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150310.634994457] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150311.675730613] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150312.715128048] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150313.756396952] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150314.794548051] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150315.836806898] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150316.918014205] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150317.967311269] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150319.004994579] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150320.044922936] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150321.085469227] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150322.126083519] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150323.166478989] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150324.244661035] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150325.246782012] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150326.286576186] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150327.336493805] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150328.380572402] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150329.417003837] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150330.456060328] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150331.495868580] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150332.543467420] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150333.585601488] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150334.624903967] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150335.667914695] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150336.706622150] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150337.746123608] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150338.785987411] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150339.827879998] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150340.865047830] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150341.904696938] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150342.944628165] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150343.985664985] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150345.025312556] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150346.065634062] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150347.105284960] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150348.145080309] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150349.186431214] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150350.225585843] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150351.267029038] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150352.306570715] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150353.346472688] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150354.386722733] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150355.424886487] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150356.464516645] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150357.504770209] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150358.544629363] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150359.586140620] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150360.624636572] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150361.665398210] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150362.705487608] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150363.745157315] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150364.785751492] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150365.824351957] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150366.865292093] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150367.908374937] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150368.944887478] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150369.985408627] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150371.037555337] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150372.079594409] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150373.121755181] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150374.169393716] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150375.204860341] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150376.245109737] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150377.286399734] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150378.325048322] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150379.366011814] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150380.405669130] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150381.444929701] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150382.485702115] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150383.538714184] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150384.579743115] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150385.636571436] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150386.690175166] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150387.738518705] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150388.786512090] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150389.826305918] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150390.867133306] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150391.906347119] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150392.962892134] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150394.004581173] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[WARN] [1784150395.046152738] [vda_rhp_controller]: RHP rejected scan/control decision: scan centre line has too few local-map segments
+[INFO] [1784150395.198757572] [rclcpp]: signal_handler(signal_value=2)
+Traceback (most recent call last):
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vda_rhp_planner/lib/vda_rhp_planner/vda_rhp_controller", line 33, in <module>
+    sys.exit(load_entry_point('vda-rhp-planner', 'console_scripts', 'vda_rhp_controller')())
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_navigation/vda_rhp_planner/vda_rhp_planner/rhp_node.py", line 1493, in main
+    rclpy.spin(node)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/__init__.py", line 191, in spin
+    executor.spin_once()
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 711, in spin_once
+    handler, entity, node = self.wait_for_ready_callbacks(timeout_sec=timeout_sec)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 697, in wait_for_ready_callbacks
+    return next(self._cb_iter)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 593, in _wait_for_ready_callbacks
+    _rclpy.rclpy_wait(wait_set, timeout_nsec)
+KeyboardInterrupt
+Traceback (most recent call last):
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vda_rhp_benchmark/lib/vda_rhp_benchmark/vda_rhp_run_case", line 33, in <module>
+    sys.exit(load_entry_point('vda-rhp-benchmark', 'console_scripts', 'vda_rhp_run_case')())
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_sim/vda_rhp_benchmark/vda_rhp_benchmark/case_runner.py", line 3476, in main
+    return _monitor_main(resolved_argv)
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_sim/vda_rhp_benchmark/vda_rhp_benchmark/case_runner.py", line 3415, in _monitor_main
+    rclpy.spin(node)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/__init__.py", line 191, in spin
+    executor.spin_once()
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 711, in spin_once
+    handler, entity, node = self.wait_for_ready_callbacks(timeout_sec=timeout_sec)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 697, in wait_for_ready_callbacks
+    return next(self._cb_iter)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 593, in _wait_for_ready_callbacks
+    _rclpy.rclpy_wait(wait_set, timeout_nsec)
+KeyboardInterrupt
+/home/jetson/f1tenth_gym/gym/f110_gym/envs/base_classes.py:95: UserWarning: Chosen integrator is RK4. This is different from previous versions of the gym.
+  warnings.warn(f"Chosen integrator is RK4. This is different from previous versions of the gym.")
+Traceback (most recent call last):
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vda_rhp_benchmark/lib/vda_rhp_benchmark/vda_rhp_run_case", line 33, in <module>
+    sys.exit(load_entry_point('vda-rhp-benchmark', 'console_scripts', 'vda_rhp_run_case')())
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_sim/vda_rhp_benchmark/vda_rhp_benchmark/case_runner.py", line 3478, in main
+    return _relay_main(resolved_argv)
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_sim/vda_rhp_benchmark/vda_rhp_benchmark/case_runner.py", line 3466, in _relay_main
+    rclpy.spin(node)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/__init__.py", line 191, in spin
+    executor.spin_once()
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 711, in spin_once
+    handler, entity, node = self.wait_for_ready_callbacks(timeout_sec=timeout_sec)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 697, in wait_for_ready_callbacks
+    return next(self._cb_iter)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 593, in _wait_for_ready_callbacks
+    _rclpy.rclpy_wait(wait_set, timeout_nsec)
+KeyboardInterrupt

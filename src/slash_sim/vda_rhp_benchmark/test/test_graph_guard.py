@@ -102,6 +102,40 @@ def test_graph_guard_inspects_every_controller_and_relay_edge():
         verdict.accepted = False
 
 
+def test_exact_rhp_controller_and_private_relay_graph_is_accepted():
+    verdict = validate_controller_graph(
+        {
+            "/vda_rhp_controller": "controller",
+            "/vda_rhp_private_drive_relay": "relay",
+        },
+        {
+            "/vda_rhp_controller": {
+                "subscriptions": ["/scan", "/odom", "/parameter_events"],
+                "publishers": [
+                    "/drive_vda_shadow",
+                    "/vda_rhp/planner_debug",
+                    "/vda_rhp/planner_profiling",
+                    "/vda_rhp/committed_trajectory",
+                    "/parameter_events",
+                    "/rosout",
+                ],
+            },
+            "/vda_rhp_private_drive_relay": {
+                "subscriptions": ["/drive_vda_shadow"],
+                "publishers": ["/drive_sim", "/parameter_events", "/rosout"],
+            },
+        },
+        required_role_counts={"controller": 1, "relay": 1},
+        expected_control_roles={
+            "/vda_rhp_controller": "controller",
+            "/vda_rhp_private_drive_relay": "relay",
+        },
+    )
+
+    assert verdict.accepted
+    assert verdict.violations == ()
+
+
 @pytest.mark.parametrize(
     "controller_publishers",
     [[], ["/drive_vda_shadow"]],

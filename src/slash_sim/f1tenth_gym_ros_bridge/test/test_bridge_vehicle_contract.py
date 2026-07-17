@@ -430,7 +430,7 @@ def test_full_scan_view_uses_real_fov_increment_and_range_limit():
 
     view = full_scan_view(contract, [0.0, 10.0, 20.0, 30.0, 40.0])
 
-    assert view.ranges == (0.0, 10.0, 20.0, 30.0, 40.0)
+    assert view.ranges == (0.0, 10.0, 20.0, 30.0, 30.0)
     assert view.angle_min_rad == -2.0
     assert view.angle_increment_rad == 1.0
     assert view.angle_max_rad == 2.0
@@ -442,6 +442,14 @@ def test_full_scan_view_rejects_range_count_mismatch():
 
     with pytest.raises(ValueError, match="range.*beam_count"):
         full_scan_view(contract, [1.0, 2.0, 3.0, 4.0])
+
+
+@pytest.mark.parametrize("invalid_range", [float("nan"), float("inf")])
+def test_full_scan_view_rejects_nonfinite_simulator_ranges(invalid_range):
+    contract = ScanContract(5, 4.0, 1.0, 30.0)
+
+    with pytest.raises(ValueError, match="finite"):
+        full_scan_view(contract, [1.0, 2.0, invalid_range, 4.0, 5.0])
 
 
 def test_racing_scan_view_resamples_only_inside_the_real_fov():

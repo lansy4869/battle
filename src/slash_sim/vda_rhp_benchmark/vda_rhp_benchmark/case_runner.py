@@ -99,6 +99,10 @@ _CONTROLLER_NODE_FQN_BY_PAYLOAD = MappingProxyType(
             "vda_rhp_benchmark",
             "vda_rhp_zero_command",
         ): "/vda_rhp_zero_command",
+        (
+            "vda_rhp_planner",
+            "vda_rhp_controller",
+        ): "/vda_rhp_controller",
     }
 )
 _RELAY_NODE_FQN = "/vda_rhp_private_drive_relay"
@@ -2327,7 +2331,11 @@ class CaseRunner:
                 self._check_required_processes()
                 self._observe_collision()
                 self._check_runtime_graph(runtime_graph_baseline)
-                remaining = deadline - self._clock()
+                # The monotonic clock is sampled again after the graph and
+                # collision guards.  A real scheduler preemption can cross
+                # the duration boundary between the while predicate and this
+                # sample; never pass that tiny negative remainder to sleep.
+                remaining = max(0.0, deadline - self._clock())
                 self._sleeper(min(self._sample_period_s, remaining))
             self._check_required_processes()
             self._observe_collision()

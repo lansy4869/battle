@@ -24,10 +24,12 @@ from vda_rhp_core.vehicle_contract import (
     load_vehicle_contract,
     validate_vehicle_contract,
 )
+from vda_rhp_core.ltv_mpc import TRACKER_BACKEND_IDENTITY
 
 from .bag_reader import BagValidationError, read_bag
 from .graph_guard import GraphVerdict
 from .map_clearance import MapClearanceEvaluator, Pose2D, scan_footprint_clearance
+from .manifest import ros_parameters
 from .metrics import CaseMetrics, ClearanceMeasurement, compute_case_metrics
 from .runtime_config import (
     load_gate_set,
@@ -85,7 +87,18 @@ _GRAPH_EVENT_BOUNDARY_TOLERANCE_S = 0.1
 _NATIVE_TOPIC_MAX_GAP_NS = 1_000_000_000
 _NATIVE_SOURCE_TOPIC_MAX_GAP_S = 1.0
 _NATIVE_SOURCE_RECEIPT_MAX_SKEW_S = 1.0
+_SPARSE_EVENT_EVIDENCE_TOPICS = frozenset(
+    {"/vda_rhp/committed_trajectory"}
+)
 _RUN_DURATION_COVERAGE_TOLERANCE_S = 1.0
+_EVIDENCE_STAMP_ALIGNMENT_TOLERANCE_S = 1.0e-6
+_TERMINAL_PARTIAL_PLANNER_MAX_LAG_NS = 250_000_000
+_PLANAR_TOLERANCE = 1.0e-6
+_QUATERNION_NORM_TOLERANCE = 1.0e-6
+_MINIMUM_PATH_SEGMENT_M = 1.0e-6
+_MINIMUM_COMMITTED_PATH_ARC_LENGTH_M = 0.35
+_MAXIMUM_PATH_POINTS = 4096
+_MAXIMUM_PATH_ARC_LENGTH_M = 100.0
 
 
 class EvidenceFinalizationError(RuntimeError):
@@ -389,29 +402,85 @@ class OdometrySample:
 
 
 @dataclass(frozen=True)
+class CommittedTrajectorySample:
+    timestamp_ns: int
+    source_stamp_s: float
+    source_stamp_ns: int
+    point_count: int
+    arc_length_m: float
+
+
+@dataclass(frozen=True)
 class PlannerDebugSample:
     timestamp_ns: int
     source_stamp_s: float
     candidate_total: int
     candidate_feasible: int
+    tracker_backend_identity: str
     committed_valid: bool
+    commit_reused: bool
+    trajectory_switched: bool
+    commit_reason: str
+    commit_progress: float
+    commit_displacement_m: float
+    commit_discontinuity_m: float
     fallback: bool
     emergency_brake: bool
+    reported_clearance_valid: bool
     reported_clearance_m: float
     curvature_1pm: float
     curvature_rate_1pm2: float
     lateral_error_m: float
     heading_error_rad: float
+    tracking_error_valid: bool
+    adaptive_enabled: bool
+    adaptive_evaluated: bool
+    adaptive_consistency_valid: bool
+    adaptive_consistency: float
+    adaptive_triggered: bool
+    adaptive_consecutive: int
+    adaptive_hold_elapsed_s: float
+    adaptive_hold_satisfied: bool
+    mpc_attempted: bool
+    mpc_success: bool
+    mpc_status: str
+    mpc_deadline_missed: bool
+    mpc_workspace_reused: bool
 
 
 @dataclass(frozen=True)
 class PlannerProfilingSample:
     timestamp_ns: int
     source_stamp_s: float
+    frame_sequence: int
+    mpc_solve_s: float
     total_s: float
     deadline_s: float
+    scan_stamp_valid: bool
+    odom_stamp_valid: bool
+    scan_stamp_s: float
+    scan_stamp_ns: int
+    odom_stamp_s: float
+    odom_stamp_ns: int
     scan_age_s: float
     odom_age_s: float
+
+
+@dataclass(frozen=True)
+class TerminalPartialPlannerFrame:
+    """Audit record for one non-atomic planner frame cut by recorder stop."""
+
+    raw_debug_frame_count: int
+    raw_profiling_frame_count: int
+    raw_committed_trajectory_count: int
+    excluded_debug_frame_count: int
+    excluded_committed_trajectory_count: int
+    terminal_debug_timestamp_ns: object
+    last_complete_profiling_timestamp_ns: int
+    last_status_timestamp_ns: int
+    terminal_debug_after_status_s: object
+    terminal_committed_trajectory_timestamp_ns: object
+    terminal_committed_trajectory_after_status_s: object
 
 
 @dataclass(frozen=True)
@@ -423,8 +492,10 @@ class OfflineMetricSamples:
     scans: tuple
     odometry: tuple
     ground_truth: tuple
+    committed_trajectories: tuple = ()
     planner_debug: tuple = ()
     planner_profiling: tuple = ()
+    terminal_partial_planner_frame: object = None
 
 
 @dataclass(frozen=True)
@@ -733,6 +804,47 @@ def _validate_vehicle_contract_authority(request):
         ) from error
 
 
+def _expected_controller_mode(manifest, method):
+    if method == "zero_command":
+        return None
+    processes = manifest.get("processes")
+    if not isinstance(processes, list):
+        raise EvidenceFinalizationError(
+            "future RHP manifest must contain controller processes"
+        )
+    controllers = [
+        process
+        for process in processes
+        if isinstance(process, Mapping) and process.get("role") == "controller"
+    ]
+    if len(controllers) != 1:
+        raise EvidenceFinalizationError(
+            "future RHP manifest must contain exactly one controller role"
+        )
+    argv = controllers[0].get("argv")
+    if (
+        not isinstance(argv, list)
+        or not all(isinstance(item, str) for item in argv)
+        or tuple(argv[1:4])
+        != ("run", "vda_rhp_planner", "vda_rhp_controller")
+    ):
+        raise EvidenceFinalizationError(
+            "future RHP manifest controller payload is invalid"
+        )
+    try:
+        parameters = ros_parameters(argv)
+    except (TypeError, ValueError) as error:
+        raise EvidenceFinalizationError(
+            "future RHP manifest controller parameters are invalid"
+        ) from error
+    mode = parameters.get("mode")
+    if mode not in ("fixed", "adaptive"):
+        raise EvidenceFinalizationError(
+            "future RHP manifest controller mode must be fixed or adaptive"
+        )
+    return mode
+
+
 def _validate_prepared_case_inputs(request, payloads):
     """Cross-check runner-generated startup files against typed authorities."""
 
@@ -822,7 +934,7 @@ def _validate_prepared_case_inputs(request, payloads):
         raise EvidenceFinalizationError(
             "prepared track bindings disagree with finalization authorities"
         )
-    return duration_s
+    return duration_s, _expected_controller_mode(manifest, request.method)
 
 
 def _json_object(pairs):
@@ -1274,6 +1386,33 @@ def _finite(value, label):
     return result
 
 
+def _required_field(message, name, label):
+    try:
+        return getattr(message, name)
+    except AttributeError as error:
+        raise EvidenceFinalizationError(
+            "{} field {} is missing".format(label, name)
+        ) from error
+
+
+def _boolean_field(message, name, label):
+    value = _required_field(message, name, label)
+    if type(value) is not bool:
+        raise EvidenceFinalizationError(
+            "{} field {} must be boolean".format(label, name)
+        )
+    return value
+
+
+def _nonempty_string_field(message, name, label):
+    value = _required_field(message, name, label)
+    if not isinstance(value, str) or not value.strip():
+        raise EvidenceFinalizationError(
+            "{} field {} must be a non-empty string".format(label, name)
+        )
+    return value
+
+
 def _nonnegative_int(value, label):
     if isinstance(value, bool) or not isinstance(value, int) or value < 0:
         raise EvidenceFinalizationError(
@@ -1282,7 +1421,7 @@ def _nonnegative_int(value, label):
     return value
 
 
-def _time_value(stamp, label):
+def _time_nanoseconds(stamp, label):
     try:
         sec = stamp.sec
         nanosec = stamp.nanosec
@@ -1298,7 +1437,11 @@ def _time_value(stamp, label):
         or nanosec >= 1_000_000_000
     ):
         raise EvidenceFinalizationError("{} time is invalid".format(label))
-    return float(sec) + float(nanosec) / 1.0e9
+    return sec * 1_000_000_000 + nanosec
+
+
+def _time_value(stamp, label):
+    return _time_nanoseconds(stamp, label) / 1.0e9
 
 
 def _header_stamp(message, label):
@@ -1309,6 +1452,16 @@ def _header_stamp(message, label):
             "{} is missing header stamp".format(label)
         ) from error
     return _time_value(stamp, "{} header stamp".format(label))
+
+
+def _header_stamp_ns(message, label):
+    try:
+        stamp = message.header.stamp
+    except AttributeError as error:
+        raise EvidenceFinalizationError(
+            "{} is missing header stamp".format(label)
+        ) from error
+    return _time_nanoseconds(stamp, "{} header stamp".format(label))
 
 
 def _require_nondecreasing(values, label):
@@ -1485,6 +1638,16 @@ def _validate_native_topic_coverage(grouped):
             current - previous
             for previous, current in zip(timestamps, timestamps[1:])
         ]
+        # A committed Path is a decision event, not a heartbeat.  Continuous
+        # liveness comes from the paired debug/profiling frames; every true
+        # committed_valid frame is paired exactly to one Path below.  Long
+        # stretches in which all decisions fail closed are therefore valid.
+        if topic in _SPARSE_EVENT_EVIDENCE_TOPICS:
+            if any(gap < 0 for gap in gaps):
+                raise EvidenceFinalizationError(
+                    "native topic coverage for {} moved backwards".format(topic)
+                )
+            continue
         if (
             timestamps[0] - run_start_ns > _NATIVE_TOPIC_MAX_GAP_NS
             or run_end_ns - timestamps[-1] > _NATIVE_TOPIC_MAX_GAP_NS
@@ -1546,9 +1709,15 @@ def _validate_source_stamp_coverage(grouped, required_topics):
                     topic
                 )
             )
+        if topic in _SPARSE_EVENT_EVIDENCE_TOPICS:
+            if any(gap < 0.0 for gap in gaps):
+                raise EvidenceFinalizationError(
+                    "source stamp coverage for {} moved backwards".format(topic)
+                )
+            continue
         if (
-            abs(stamps[0] - run_start_s) > _NATIVE_SOURCE_TOPIC_MAX_GAP_S
-            or abs(stamps[-1] - run_end_s) > _NATIVE_SOURCE_TOPIC_MAX_GAP_S
+            stamps[0] - run_start_s > _NATIVE_SOURCE_TOPIC_MAX_GAP_S
+            or run_end_s - stamps[-1] > _NATIVE_SOURCE_TOPIC_MAX_GAP_S
             or any(
                 gap < 0.0 or gap > _NATIVE_SOURCE_TOPIC_MAX_GAP_S
                 for gap in gaps
@@ -1671,6 +1840,123 @@ def _extract_odometry(records, ground_truth, map_evaluator=None):
     return tuple(result)
 
 
+def _extract_committed_trajectories(records, vehicle_contract):
+    result = []
+    minimum_arc_length_m = _MINIMUM_COMMITTED_PATH_ARC_LENGTH_M
+    maximum_segment_length_m = max(
+        1.0, 4.0 * float(vehicle_contract.length_m)
+    )
+    for timestamp_ns, message in records:
+        label = "committed trajectory"
+        source_stamp_ns = _header_stamp_ns(message, label)
+        if source_stamp_ns <= 0:
+            raise EvidenceFinalizationError(
+                "committed trajectory source stamp must be positive"
+            )
+        _frame(message, "base_link", label)
+        try:
+            poses = tuple(message.poses)
+        except (AttributeError, TypeError) as error:
+            raise EvidenceFinalizationError(
+                "committed trajectory poses are missing"
+            ) from error
+        if len(poses) < 3 or len(poses) > _MAXIMUM_PATH_POINTS:
+            raise EvidenceFinalizationError(
+                "committed trajectory must contain 3..{} poses".format(
+                    _MAXIMUM_PATH_POINTS
+                )
+            )
+
+        points = []
+        for index, pose_stamped in enumerate(poses):
+            pose_label = "committed trajectory pose {}".format(index)
+            _frame(pose_stamped, "base_link", pose_label)
+            if _header_stamp_ns(pose_stamped, pose_label) != source_stamp_ns:
+                raise EvidenceFinalizationError(
+                    "committed trajectory pose stamp disagrees with Path header"
+                )
+            try:
+                pose = pose_stamped.pose
+                values = tuple(
+                    _finite(value, pose_label)
+                    for value in (
+                        pose.position.x,
+                        pose.position.y,
+                        pose.position.z,
+                        pose.orientation.x,
+                        pose.orientation.y,
+                        pose.orientation.z,
+                        pose.orientation.w,
+                    )
+                )
+            except AttributeError as error:
+                raise EvidenceFinalizationError(
+                    "{} fields are missing".format(pose_label)
+                ) from error
+            x_m, y_m, z_m, qx, qy, qz, qw = values
+            quaternion_norm = math.sqrt(
+                qx * qx + qy * qy + qz * qz + qw * qw
+            )
+            if (
+                abs(z_m) > _PLANAR_TOLERANCE
+                or abs(qx) > _PLANAR_TOLERANCE
+                or abs(qy) > _PLANAR_TOLERANCE
+                or not math.isclose(
+                    quaternion_norm,
+                    1.0,
+                    rel_tol=0.0,
+                    abs_tol=_QUATERNION_NORM_TOLERANCE,
+                )
+            ):
+                raise EvidenceFinalizationError(
+                    "{} must contain a unit planar pose".format(pose_label)
+                )
+            points.append((x_m, y_m))
+
+        segment_lengths = tuple(
+            math.hypot(current[0] - previous[0], current[1] - previous[1])
+            for previous, current in zip(points, points[1:])
+        )
+        if any(
+            length < _MINIMUM_PATH_SEGMENT_M
+            or length > maximum_segment_length_m
+            for length in segment_lengths
+        ):
+            raise EvidenceFinalizationError(
+                "committed trajectory adjacent spacing is invalid"
+            )
+        arc_length_m = sum(segment_lengths)
+        if (
+            arc_length_m + _PLANAR_TOLERANCE < minimum_arc_length_m
+            or arc_length_m > _MAXIMUM_PATH_ARC_LENGTH_M
+        ):
+            raise EvidenceFinalizationError(
+                "committed trajectory arc length is invalid"
+            )
+        result.append(
+            CommittedTrajectorySample(
+                timestamp_ns=timestamp_ns,
+                source_stamp_s=source_stamp_ns / 1.0e9,
+                source_stamp_ns=source_stamp_ns,
+                point_count=len(points),
+                arc_length_m=arc_length_m,
+            )
+        )
+    if not result:
+        raise EvidenceFinalizationError(
+            "committed trajectory topic contains no samples"
+        )
+    source_stamps = [sample.source_stamp_ns for sample in result]
+    if any(
+        current <= previous
+        for previous, current in zip(source_stamps, source_stamps[1:])
+    ):
+        raise EvidenceFinalizationError(
+            "committed trajectory source stamps must be strictly increasing"
+        )
+    return tuple(result)
+
+
 def _extract_scans(records, request):
     result = []
     for timestamp_ns, message in records:
@@ -1743,27 +2029,210 @@ def _extract_debug(records, method):
             raise EvidenceFinalizationError(
                 "candidate_feasible exceeds candidate_total"
             )
-        bool_values = (
-            message.committed_valid,
-            message.fallback,
-            message.emergency_brake,
+
+        backend_identity = _nonempty_string_field(
+            message, "tracker_backend_identity", "planner debug"
         )
-        if any(type(value) is not bool for value in bool_values):
-            raise EvidenceFinalizationError("planner debug flags must be boolean")
+        if backend_identity != TRACKER_BACKEND_IDENTITY:
+            raise EvidenceFinalizationError(
+                "planner debug tracker_backend_identity is not the frozen "
+                "OSQP-LTV functional-reproduction identity"
+            )
+        tracker_backend = _required_field(
+            message, "tracker_backend", "planner debug"
+        )
+        expected_backend = _required_field(
+            message, "TRACKER_OSQP_MPC", "planner debug"
+        )
+        if (
+            isinstance(tracker_backend, bool)
+            or not isinstance(tracker_backend, int)
+            or tracker_backend != expected_backend
+        ):
+            raise EvidenceFinalizationError(
+                "planner debug tracker_backend is not OSQP MPC"
+            )
+
+        committed_valid = _boolean_field(
+            message, "committed_valid", "planner debug"
+        )
+        commit_reused = _boolean_field(
+            message, "commit_reused", "planner debug"
+        )
+        trajectory_switched = _boolean_field(
+            message, "trajectory_switched", "planner debug"
+        )
+        commit_reason = _nonempty_string_field(
+            message, "commit_reason", "planner debug"
+        )
+        commit_progress = _finite(
+            _required_field(message, "commit_progress", "planner debug"),
+            "commit_progress",
+        )
+        commit_displacement = _finite(
+            _required_field(
+                message, "commit_displacement_m", "planner debug"
+            ),
+            "commit_displacement_m",
+        )
+        commit_discontinuity = _finite(
+            _required_field(
+                message, "commit_discontinuity_m", "planner debug"
+            ),
+            "commit_discontinuity_m",
+        )
+        if (
+            commit_progress < 0.0
+            or commit_progress > 1.0
+            or commit_displacement < 0.0
+            or commit_discontinuity < 0.0
+        ):
+            raise EvidenceFinalizationError(
+                "planner debug commit lifecycle values are invalid"
+            )
+        if commit_reused and trajectory_switched:
+            raise EvidenceFinalizationError(
+                "planner debug commit cannot be reused and switched together"
+            )
+        if (commit_reused or trajectory_switched) and not committed_valid:
+            raise EvidenceFinalizationError(
+                "planner debug reuse/switch requires a valid commit"
+            )
+
+        fallback = _boolean_field(message, "fallback", "planner debug")
+        emergency_brake = _boolean_field(
+            message, "emergency_brake", "planner debug"
+        )
+        reported_clearance_valid = _boolean_field(
+            message, "minimum_clearance_valid", "planner debug"
+        )
+        reported_clearance = _finite(
+            message.minimum_clearance_m, "planner clearance"
+        )
+        if reported_clearance < 0.0 or (
+            not reported_clearance_valid and reported_clearance != 0.0
+        ):
+            raise EvidenceFinalizationError(
+                "planner clearance validity/value contract is invalid"
+            )
+        tracking_error_valid = _boolean_field(
+            message, "tracking_error_valid", "planner debug"
+        )
+
+        adaptive_enabled = _boolean_field(
+            message, "adaptive_enabled", "planner debug"
+        )
+        adaptive_evaluated = _boolean_field(
+            message, "adaptive_evaluated", "planner debug"
+        )
+        adaptive_consistency_valid = _boolean_field(
+            message, "adaptive_consistency_valid", "planner debug"
+        )
+        adaptive_consistency = _finite(
+            _required_field(message, "adaptive_consistency", "planner debug"),
+            "adaptive_consistency",
+        )
+        adaptive_triggered = _boolean_field(
+            message, "adaptive_triggered", "planner debug"
+        )
+        adaptive_consecutive = _nonnegative_int(
+            _required_field(message, "adaptive_consecutive", "planner debug"),
+            "adaptive_consecutive",
+        )
+        adaptive_hold_elapsed = _finite(
+            _required_field(
+                message, "adaptive_hold_elapsed_s", "planner debug"
+            ),
+            "adaptive_hold_elapsed_s",
+        )
+        adaptive_hold_satisfied = _boolean_field(
+            message, "adaptive_hold_satisfied", "planner debug"
+        )
+        if adaptive_consistency < 0.0 or adaptive_hold_elapsed < 0.0:
+            raise EvidenceFinalizationError(
+                "planner debug adaptive evidence is invalid"
+            )
+        if adaptive_evaluated and not adaptive_enabled:
+            raise EvidenceFinalizationError(
+                "planner debug adaptive evaluation requires adaptive mode"
+            )
+        if adaptive_consistency_valid and not adaptive_evaluated:
+            raise EvidenceFinalizationError(
+                "planner debug adaptive consistency requires evaluation"
+            )
+        if adaptive_triggered and not (
+            adaptive_enabled
+            and adaptive_evaluated
+            and adaptive_consistency_valid
+        ):
+            raise EvidenceFinalizationError(
+                "planner debug adaptive trigger lacks valid consistency evidence"
+            )
+
+        mpc_attempted = _boolean_field(
+            message, "mpc_attempted", "planner debug"
+        )
+        mpc_success = _boolean_field(message, "mpc_success", "planner debug")
+        mpc_status = _nonempty_string_field(
+            message, "mpc_status", "planner debug"
+        )
+        mpc_deadline_missed = _boolean_field(
+            message, "mpc_deadline_missed", "planner debug"
+        )
+        mpc_workspace_reused = _boolean_field(
+            message, "mpc_workspace_reused", "planner debug"
+        )
+        if (
+            mpc_success or mpc_deadline_missed or mpc_workspace_reused
+        ) and not mpc_attempted:
+            raise EvidenceFinalizationError(
+                "planner debug MPC outcome requires an attempted solve"
+            )
+
         result.append(
             PlannerDebugSample(
-                timestamp_ns,
-                source_stamp,
-                candidate_total,
-                candidate_feasible,
-                message.committed_valid,
-                message.fallback,
-                message.emergency_brake,
-                _finite(message.minimum_clearance_m, "planner clearance"),
-                _finite(message.max_abs_curvature_inv_m, "curvature"),
-                _finite(message.max_abs_curvature_rate_inv_m2, "curvature rate"),
-                _finite(message.tracking_lateral_error_m, "lateral error"),
-                _finite(message.tracking_heading_error_rad, "heading error"),
+                timestamp_ns=timestamp_ns,
+                source_stamp_s=source_stamp,
+                candidate_total=candidate_total,
+                candidate_feasible=candidate_feasible,
+                tracker_backend_identity=backend_identity,
+                committed_valid=committed_valid,
+                commit_reused=commit_reused,
+                trajectory_switched=trajectory_switched,
+                commit_reason=commit_reason,
+                commit_progress=commit_progress,
+                commit_displacement_m=commit_displacement,
+                commit_discontinuity_m=commit_discontinuity,
+                fallback=fallback,
+                emergency_brake=emergency_brake,
+                reported_clearance_valid=reported_clearance_valid,
+                reported_clearance_m=reported_clearance,
+                curvature_1pm=_finite(
+                    message.max_abs_curvature_inv_m, "curvature"
+                ),
+                curvature_rate_1pm2=_finite(
+                    message.max_abs_curvature_rate_inv_m2, "curvature rate"
+                ),
+                lateral_error_m=_finite(
+                    message.tracking_lateral_error_m, "lateral error"
+                ),
+                heading_error_rad=_finite(
+                    message.tracking_heading_error_rad, "heading error"
+                ),
+                tracking_error_valid=tracking_error_valid,
+                adaptive_enabled=adaptive_enabled,
+                adaptive_evaluated=adaptive_evaluated,
+                adaptive_consistency_valid=adaptive_consistency_valid,
+                adaptive_consistency=adaptive_consistency,
+                adaptive_triggered=adaptive_triggered,
+                adaptive_consecutive=adaptive_consecutive,
+                adaptive_hold_elapsed_s=adaptive_hold_elapsed,
+                adaptive_hold_satisfied=adaptive_hold_satisfied,
+                mpc_attempted=mpc_attempted,
+                mpc_success=mpc_success,
+                mpc_status=mpc_status,
+                mpc_deadline_missed=mpc_deadline_missed,
+                mpc_workspace_reused=mpc_workspace_reused,
             )
         )
     _require_nondecreasing(
@@ -1773,30 +2242,78 @@ def _extract_debug(records, method):
     return tuple(result)
 
 
+def _validated_profile_age(
+    source_stamp, sensor_stamp, reported_age, valid, label
+):
+    if valid:
+        age = source_stamp - sensor_stamp
+        if age < 0.0:
+            raise EvidenceFinalizationError(
+                "{} profiling stamp is in the future".format(label)
+            )
+        if not math.isclose(
+            age, reported_age, rel_tol=0.0, abs_tol=1.0e-3
+        ):
+            raise EvidenceFinalizationError(
+                "reported {} age disagrees with ROS stamps".format(label)
+            )
+        return age
+    if sensor_stamp != 0.0 or reported_age != 0.0:
+        raise EvidenceFinalizationError(
+            "invalid {} stamp must use zero stamp and zero age".format(label)
+        )
+    return None
+
+
 def _extract_profiling(records):
     result = []
     for timestamp_ns, message in records:
         source_stamp = _header_stamp(message, "planner profiling")
+        frame_sequence = _nonnegative_int(
+            _required_field(message, "frame_sequence", "planner profiling"),
+            "frame_sequence",
+        )
+        mpc_solve = _finite(
+            _required_field(message, "mpc_solve_ms", "planner profiling"),
+            "mpc_solve_ms",
+        ) / 1000.0
         total = _finite(message.total_ms, "planner total_ms") / 1000.0
         deadline = _finite(message.deadline_ms, "planner deadline_ms") / 1000.0
         reported_scan_age = _finite(message.scan_age_ms, "scan_age_ms") / 1000.0
         reported_odom_age = _finite(message.odom_age_ms, "odom_age_ms") / 1000.0
-        scan_stamp = _time_value(message.scan_stamp, "profiling scan_stamp")
-        odom_stamp = _time_value(message.odom_stamp, "profiling odom_stamp")
-        scan_age = source_stamp - scan_stamp
-        odom_age = source_stamp - odom_stamp
-        if min(total, deadline, scan_age, odom_age) < 0.0 or deadline <= 0.0:
+        scan_stamp_ns = _time_nanoseconds(
+            message.scan_stamp, "profiling scan_stamp"
+        )
+        odom_stamp_ns = _time_nanoseconds(
+            message.odom_stamp, "profiling odom_stamp"
+        )
+        scan_stamp = scan_stamp_ns / 1.0e9
+        odom_stamp = odom_stamp_ns / 1.0e9
+        scan_stamp_valid = _boolean_field(
+            message, "scan_stamp_valid", "planner profiling"
+        )
+        odom_stamp_valid = _boolean_field(
+            message, "odom_stamp_valid", "planner profiling"
+        )
+        scan_age = _validated_profile_age(
+            source_stamp,
+            scan_stamp,
+            reported_scan_age,
+            scan_stamp_valid,
+            "scan",
+        )
+        odom_age = _validated_profile_age(
+            source_stamp,
+            odom_stamp,
+            reported_odom_age,
+            odom_stamp_valid,
+            "odom",
+        )
+        if min(mpc_solve, total, deadline) < 0.0 or deadline <= 0.0:
             raise EvidenceFinalizationError("planner profiling values are invalid")
-        if (
-            not math.isclose(
-                scan_age, reported_scan_age, rel_tol=0.0, abs_tol=1.0e-3
-            )
-            or not math.isclose(
-                odom_age, reported_odom_age, rel_tol=0.0, abs_tol=1.0e-3
-            )
-        ):
+        if mpc_solve > total + 1.0e-6:
             raise EvidenceFinalizationError(
-                "reported planner ages disagree with ROS stamps"
+                "mpc_solve_ms cannot exceed planner total_ms"
             )
         if type(message.deadline_missed) is not bool:
             raise EvidenceFinalizationError("deadline_missed must be boolean")
@@ -1806,13 +2323,33 @@ def _extract_profiling(records):
             )
         result.append(
             PlannerProfilingSample(
-                timestamp_ns, source_stamp, total, deadline, scan_age, odom_age
+                timestamp_ns=timestamp_ns,
+                source_stamp_s=source_stamp,
+                frame_sequence=frame_sequence,
+                mpc_solve_s=mpc_solve,
+                total_s=total,
+                deadline_s=deadline,
+                scan_stamp_valid=scan_stamp_valid,
+                odom_stamp_valid=odom_stamp_valid,
+                scan_stamp_s=scan_stamp,
+                scan_stamp_ns=scan_stamp_ns,
+                odom_stamp_s=odom_stamp,
+                odom_stamp_ns=odom_stamp_ns,
+                scan_age_s=scan_age,
+                odom_age_s=odom_age,
             )
         )
     _require_nondecreasing(
         [sample.source_stamp_s for sample in result],
         "planner profiling source stamps",
     )
+    if any(
+        current.frame_sequence <= previous.frame_sequence
+        for previous, current in zip(result, result[1:])
+    ):
+        raise EvidenceFinalizationError(
+            "planner profiling frame_sequence must be strictly increasing"
+        )
     return tuple(result)
 
 
@@ -1906,8 +2443,31 @@ def _case_metrics(samples, map_evaluator):
         if candidate_total > 0
         else None
     )
+    switched = [sample for sample in debug if sample.trajectory_switched]
+    tracking_valid = [sample for sample in debug if sample.tracking_error_valid]
+    adaptive_enabled = [sample for sample in debug if sample.adaptive_enabled]
+    adaptive_evaluated = [
+        sample for sample in adaptive_enabled if sample.adaptive_evaluated
+    ]
+    adaptive_consistency_valid = [
+        sample
+        for sample in adaptive_evaluated
+        if sample.adaptive_consistency_valid
+    ]
+    adaptive_triggered = [
+        sample for sample in adaptive_evaluated if sample.adaptive_triggered
+    ]
+    adaptive_switched = [
+        sample for sample in adaptive_triggered if sample.trajectory_switched
+    ]
+    attempted_mpc = [
+        (debug_sample, profiling_sample)
+        for debug_sample, profiling_sample in zip(debug, profiling)
+        if debug_sample.mpc_attempted
+    ]
     discrepancy = None
-    if debug:
+    clearance_debug = [sample for sample in debug if sample.reported_clearance_valid]
+    if clearance_debug:
         timed_clearances = tuple(
             (sample.timestamp_ns, sample.clearance.clearance_m)
             for sample in samples.scans
@@ -1923,9 +2483,14 @@ def _case_metrics(samples, map_evaluator):
                     key=lambda item: abs(item[0] - sample.timestamp_ns),
                 )[1]
             )
-            for sample in debug
+            for sample in clearance_debug
         )
-    profile_times = [sample.timestamp_ns / 1.0e9 for sample in profiling]
+    scan_age_profiles = [
+        sample for sample in profiling if sample.scan_stamp_valid
+    ]
+    odom_age_profiles = [
+        sample for sample in profiling if sample.odom_stamp_valid
+    ]
     initial_values = {
         field.name: getattr(base, field.name)
         for field in fields(CaseMetrics)
@@ -1950,6 +2515,26 @@ def _case_metrics(samples, map_evaluator):
             "committed_coverage": _rate(
                 [sample.committed_valid for sample in debug]
             ),
+            "commit_reuse_rate": _rate(
+                [sample.commit_reused for sample in debug]
+            ),
+            "commit_switch_rate": _rate(
+                [sample.trajectory_switched for sample in debug]
+            ),
+            "commit_progress_p50": _percentile(
+                [sample.commit_progress for sample in debug], 0.50
+            ),
+            "commit_displacement_p95_m": _percentile(
+                [sample.commit_displacement_m for sample in debug], 0.95
+            ),
+            "commit_handoff_discontinuity_p95_m": _percentile(
+                [sample.commit_discontinuity_m for sample in switched], 0.95
+            ),
+            "maximum_commit_handoff_discontinuity_m": (
+                max(sample.commit_discontinuity_m for sample in switched)
+                if switched
+                else None
+            ),
             "fallback_rate": _rate([sample.fallback for sample in debug]),
             "emergency_brake_rate": _rate(
                 [sample.emergency_brake for sample in debug]
@@ -1967,10 +2552,74 @@ def _case_metrics(samples, map_evaluator):
                 else None
             ),
             "lateral_error_rms_m": _rms(
-                [sample.lateral_error_m for sample in debug]
+                [sample.lateral_error_m for sample in tracking_valid]
             ),
             "heading_error_rms_rad": _rms(
-                [sample.heading_error_rad for sample in debug]
+                [sample.heading_error_rad for sample in tracking_valid]
+            ),
+            "tracking_error_valid_rate": _rate(
+                [sample.tracking_error_valid for sample in debug]
+            ),
+            "adaptive_enabled_rate": _rate(
+                [sample.adaptive_enabled for sample in debug]
+            ),
+            "adaptive_evaluation_rate": (
+                len(adaptive_evaluated) / float(len(adaptive_enabled))
+                if adaptive_enabled
+                else None
+            ),
+            "adaptive_consistency_valid_rate": (
+                len(adaptive_consistency_valid)
+                / float(len(adaptive_evaluated))
+                if adaptive_evaluated
+                else None
+            ),
+            "adaptive_consistency_p50": _percentile(
+                [
+                    sample.adaptive_consistency
+                    for sample in adaptive_consistency_valid
+                ],
+                0.50,
+            ),
+            "adaptive_consistency_p95": _percentile(
+                [
+                    sample.adaptive_consistency
+                    for sample in adaptive_consistency_valid
+                ],
+                0.95,
+            ),
+            "adaptive_trigger_rate": (
+                len(adaptive_triggered) / float(len(adaptive_evaluated))
+                if adaptive_evaluated
+                else None
+            ),
+            "adaptive_trigger_to_switch_success_rate": (
+                len(adaptive_switched) / float(len(adaptive_triggered))
+                if adaptive_triggered
+                else None
+            ),
+            "adaptive_switch_rate": (
+                len(adaptive_switched) / float(len(adaptive_enabled))
+                if adaptive_enabled
+                else None
+            ),
+            "mpc_attempt_rate": _rate(
+                [sample.mpc_attempted for sample in debug]
+            ),
+            "mpc_success_rate": _rate(
+                [sample.mpc_success for sample, _ in attempted_mpc]
+            ),
+            "mpc_solve_p95_s": _percentile(
+                [sample.mpc_solve_s for _, sample in attempted_mpc], 0.95
+            ),
+            "mpc_solve_p99_s": _percentile(
+                [sample.mpc_solve_s for _, sample in attempted_mpc], 0.99
+            ),
+            "mpc_internal_deadline_miss_rate": _rate(
+                [sample.mpc_deadline_missed for sample, _ in attempted_mpc]
+            ),
+            "mpc_workspace_reuse_rate": _rate(
+                [sample.mpc_workspace_reused for sample, _ in attempted_mpc]
             ),
             "planner_latency_p50_s": _percentile(
                 [sample.total_s for sample in profiling], 0.50
@@ -1985,17 +2634,19 @@ def _case_metrics(samples, map_evaluator):
                 [sample.total_s >= sample.deadline_s for sample in profiling]
             ),
             "scan_age_p95_s": _percentile(
-                [sample.scan_age_s for sample in profiling], 0.95
+                [sample.scan_age_s for sample in scan_age_profiles], 0.95
             ),
             "scan_age_slope_s_per_s": _slope(
-                profile_times, [sample.scan_age_s for sample in profiling]
-            ) if profiling else None,
+                [sample.timestamp_ns / 1.0e9 for sample in scan_age_profiles],
+                [sample.scan_age_s for sample in scan_age_profiles],
+            ) if len(scan_age_profiles) >= 2 else None,
             "odom_age_p95_s": _percentile(
-                [sample.odom_age_s for sample in profiling], 0.95
+                [sample.odom_age_s for sample in odom_age_profiles], 0.95
             ),
             "odom_age_slope_s_per_s": _slope(
-                profile_times, [sample.odom_age_s for sample in profiling]
-            ) if profiling else None,
+                [sample.timestamp_ns / 1.0e9 for sample in odom_age_profiles],
+                [sample.odom_age_s for sample in odom_age_profiles],
+            ) if len(odom_age_profiles) >= 2 else None,
             "speed_p50_mps": _percentile(
                 [sample.speed_mps for sample in samples.ground_truth], 0.50
             ),
@@ -2010,7 +2661,144 @@ def _case_metrics(samples, map_evaluator):
     return CaseMetrics(**initial_values)
 
 
-def _extract_native_samples(grouped, request, map_evaluator):
+def _reconcile_terminal_partial_planner_frame(
+    status, committed_trajectories, debug, profiling
+):
+    """Exclude only a provable recorder-stop cut of the final planner frame.
+
+    Path, Debug, and Profiling are separate DDS topics published in that order
+    from one typed frame, but rosbag2 cannot commit them atomically.  The
+    benchmark deliberately stops the recorder first to freeze the evidence
+    boundary, so SIGINT may retain either only the leading Path, or Path plus
+    Debug without the trailing Profiling.  No interior or older mismatch is
+    repairable.
+    """
+
+    if len(debug) == len(profiling):
+        complete_valid_count = sum(
+            sample.committed_valid for sample in debug
+        )
+        if len(committed_trajectories) == complete_valid_count:
+            return committed_trajectories, debug, profiling, None
+        if (
+            len(committed_trajectories) != complete_valid_count + 1
+            or not status
+            or not profiling
+        ):
+            return committed_trajectories, debug, profiling, None
+
+        terminal_path = committed_trajectories[-1]
+        last_profile = profiling[-1]
+        last_status = status[-1]
+        terminal_lag_ns = (
+            terminal_path.timestamp_ns - last_status.timestamp_ns
+        )
+        if (
+            not last_profile.scan_stamp_valid
+            or terminal_path.timestamp_ns <= last_profile.timestamp_ns
+            or terminal_path.source_stamp_ns <= last_profile.scan_stamp_ns
+            or abs(terminal_lag_ns)
+            > _TERMINAL_PARTIAL_PLANNER_MAX_LAG_NS
+        ):
+            return committed_trajectories, debug, profiling, None
+
+        audit = TerminalPartialPlannerFrame(
+            raw_debug_frame_count=len(debug),
+            raw_profiling_frame_count=len(profiling),
+            raw_committed_trajectory_count=len(committed_trajectories),
+            excluded_debug_frame_count=0,
+            excluded_committed_trajectory_count=1,
+            terminal_debug_timestamp_ns=None,
+            last_complete_profiling_timestamp_ns=last_profile.timestamp_ns,
+            last_status_timestamp_ns=last_status.timestamp_ns,
+            terminal_debug_after_status_s=None,
+            terminal_committed_trajectory_timestamp_ns=(
+                terminal_path.timestamp_ns
+            ),
+            terminal_committed_trajectory_after_status_s=(
+                terminal_lag_ns / 1.0e9
+            ),
+        )
+        return committed_trajectories[:-1], debug, profiling, audit
+    if (
+        len(debug) != len(profiling) + 1
+        or not status
+        or not profiling
+    ):
+        raise EvidenceFinalizationError(
+            "planner debug/profiling frame counts disagree"
+        )
+
+    terminal_debug = debug[-1]
+    last_profile = profiling[-1]
+    last_status = status[-1]
+    terminal_lag_ns = terminal_debug.timestamp_ns - last_status.timestamp_ns
+    if (
+        terminal_debug.source_stamp_s
+        <= last_profile.source_stamp_s
+        + _EVIDENCE_STAMP_ALIGNMENT_TOLERANCE_S
+        or terminal_debug.timestamp_ns <= last_profile.timestamp_ns
+        or terminal_lag_ns < 0
+        or terminal_lag_ns > _TERMINAL_PARTIAL_PLANNER_MAX_LAG_NS
+    ):
+        raise EvidenceFinalizationError(
+            "planner debug/profiling frame counts disagree"
+        )
+
+    complete_debug = debug[:-1]
+    complete_valid_count = sum(
+        sample.committed_valid for sample in complete_debug
+    )
+    excluded_path_count = 0
+    terminal_path_timestamp_ns = None
+    terminal_path_after_status_s = None
+    if terminal_debug.committed_valid:
+        if len(committed_trajectories) != complete_valid_count + 1:
+            raise EvidenceFinalizationError(
+                "terminal partial planner frame path evidence disagrees"
+            )
+        terminal_path = committed_trajectories[-1]
+        if (
+            not last_profile.scan_stamp_valid
+            or terminal_path.timestamp_ns <= last_profile.timestamp_ns
+            or terminal_path.timestamp_ns > terminal_debug.timestamp_ns
+            or terminal_path.source_stamp_ns <= last_profile.scan_stamp_ns
+        ):
+            raise EvidenceFinalizationError(
+                "terminal partial planner frame path evidence disagrees"
+            )
+        committed_trajectories = committed_trajectories[:-1]
+        excluded_path_count = 1
+        terminal_path_timestamp_ns = terminal_path.timestamp_ns
+        terminal_path_after_status_s = (
+            terminal_path.timestamp_ns - last_status.timestamp_ns
+        ) / 1.0e9
+
+    audit = TerminalPartialPlannerFrame(
+        raw_debug_frame_count=len(debug),
+        raw_profiling_frame_count=len(profiling),
+        raw_committed_trajectory_count=(
+            len(committed_trajectories) + excluded_path_count
+        ),
+        excluded_debug_frame_count=1,
+        excluded_committed_trajectory_count=excluded_path_count,
+        terminal_debug_timestamp_ns=terminal_debug.timestamp_ns,
+        last_complete_profiling_timestamp_ns=last_profile.timestamp_ns,
+        last_status_timestamp_ns=last_status.timestamp_ns,
+        terminal_debug_after_status_s=terminal_lag_ns / 1.0e9,
+        terminal_committed_trajectory_timestamp_ns=(
+            terminal_path_timestamp_ns
+        ),
+        terminal_committed_trajectory_after_status_s=(
+            terminal_path_after_status_s
+        ),
+    )
+    return committed_trajectories, complete_debug, profiling, audit
+
+
+def _extract_native_samples(
+    grouped, request, map_evaluator, expected_controller_mode
+):
     topic_contract = dict(request.required_topics)
     for topic, expected_type in _CORE_TOPIC_TYPES.items():
         if topic_contract.get(topic) != expected_type:
@@ -2033,14 +2821,92 @@ def _extract_native_samples(grouped, request, map_evaluator):
     profiling = _extract_profiling(
         grouped.get("/vda_rhp/planner_profiling", ())
     )
+    committed_trajectories = (
+        _extract_committed_trajectories(
+            grouped.get("/vda_rhp/committed_trajectory", ()),
+            request.vehicle_contract,
+        )
+        if "/vda_rhp/committed_trajectory" in topic_contract
+        else ()
+    )
+    (
+        committed_trajectories,
+        debug,
+        profiling,
+        terminal_partial_planner_frame,
+    ) = _reconcile_terminal_partial_planner_frame(
+        status, committed_trajectories, debug, profiling
+    )
+    if debug or profiling:
+        for debug_sample, profiling_sample in zip(debug, profiling):
+            if abs(
+                debug_sample.source_stamp_s - profiling_sample.source_stamp_s
+            ) > _EVIDENCE_STAMP_ALIGNMENT_TOLERANCE_S:
+                raise EvidenceFinalizationError(
+                    "planner debug/profiling source stamps disagree"
+                )
+            if (
+                not debug_sample.mpc_attempted
+                and profiling_sample.mpc_solve_s > 1.0e-9
+            ):
+                raise EvidenceFinalizationError(
+                    "planner profiling reports MPC solve time without an attempt"
+                )
+    if expected_controller_mode is not None:
+        expected_adaptive = expected_controller_mode == "adaptive"
+        real_decisions = tuple(
+            sample
+            for sample in debug
+            if (
+                sample.candidate_total > 0
+                or sample.mpc_attempted
+                or sample.committed_valid
+            )
+        )
+        if not real_decisions:
+            raise EvidenceFinalizationError(
+                "controller mode has no real decision evidence"
+            )
+        if any(
+            sample.adaptive_enabled != expected_adaptive
+            for sample in real_decisions
+        ):
+            raise EvidenceFinalizationError(
+                "planner debug adaptive_enabled disagrees with manifest "
+                "controller mode"
+            )
+
+        valid_commit_frames = tuple(
+            (debug_sample, profiling_sample)
+            for debug_sample, profiling_sample in zip(debug, profiling)
+            if debug_sample.committed_valid
+        )
+        if len(committed_trajectories) != len(valid_commit_frames):
+            raise EvidenceFinalizationError(
+                "committed trajectory count disagrees with valid commit decisions"
+            )
+        for path_sample, (_, profiling_sample) in zip(
+            committed_trajectories, valid_commit_frames
+        ):
+            if not profiling_sample.scan_stamp_valid:
+                raise EvidenceFinalizationError(
+                    "valid commit decision lacks a valid scan source stamp"
+                )
+            if path_sample.source_stamp_ns != profiling_sample.scan_stamp_ns:
+                raise EvidenceFinalizationError(
+                    "committed trajectory stamp disagrees with valid commit "
+                    "decision scan stamp"
+                )
     return OfflineMetricSamples(
         status=status,
         commands=commands,
         scans=scans,
         odometry=odometry,
         ground_truth=ground_truth,
+        committed_trajectories=committed_trajectories,
         planner_debug=debug,
         planner_profiling=profiling,
+        terminal_partial_planner_frame=terminal_partial_planner_frame,
     )
 
 
@@ -2190,14 +3056,66 @@ def _evidence_context(
     case_input_bindings,
     selected_graph,
     manifest_duration_s,
+    controller_mode,
 ):
     native_counts = {
-        field.name: len(getattr(samples, field.name))
-        for field in fields(OfflineMetricSamples)
+        name: len(getattr(samples, name))
+        for name in (
+            "status",
+            "commands",
+            "scans",
+            "odometry",
+            "ground_truth",
+            "committed_trajectories",
+            "planner_debug",
+            "planner_profiling",
+        )
+    }
+    debug = samples.planner_debug
+    profiling = samples.planner_profiling
+    planner_contract = {
+        "tracker_backend_identities": sorted(
+            {sample.tracker_backend_identity for sample in debug}
+        ),
+        "debug_frame_count": len(debug),
+        "profiling_frame_count": len(profiling),
+        "minimum_clearance_valid_frame_count": sum(
+            sample.reported_clearance_valid for sample in debug
+        ),
+        "tracking_error_valid_frame_count": sum(
+            sample.tracking_error_valid for sample in debug
+        ),
+        "adaptive_enabled_frame_count": sum(
+            sample.adaptive_enabled for sample in debug
+        ),
+        "adaptive_evaluated_frame_count": sum(
+            sample.adaptive_evaluated for sample in debug
+        ),
+        "adaptive_triggered_frame_count": sum(
+            sample.adaptive_triggered for sample in debug
+        ),
+        "mpc_attempted_frame_count": sum(
+            sample.mpc_attempted for sample in debug
+        ),
+        "mpc_success_frame_count": sum(sample.mpc_success for sample in debug),
+        "valid_commit_frame_count": sum(
+            sample.committed_valid for sample in debug
+        ),
+        "committed_trajectory_count": len(samples.committed_trajectories),
+        "minimum_committed_path_arc_length_m": (
+            _MINIMUM_COMMITTED_PATH_ARC_LENGTH_M
+        ),
+        "scan_stamp_valid_frame_count": sum(
+            sample.scan_stamp_valid for sample in profiling
+        ),
+        "odom_stamp_valid_frame_count": sum(
+            sample.odom_stamp_valid for sample in profiling
+        ),
     }
     return {
-        "schema_version": 1,
+        "schema_version": 2,
         "method": request.method,
+        "controller_mode": controller_mode,
         "outcome": asdict(request.outcome),
         "relay_enabled": request.relay_enabled,
         "required_topics": dict(request.required_topics),
@@ -2224,11 +3142,17 @@ def _evidence_context(
             "native_source_receipt_max_skew_s": (
                 _NATIVE_SOURCE_RECEIPT_MAX_SKEW_S
             ),
+            "sparse_event_evidence_topics": sorted(
+                _SPARSE_EVENT_EVIDENCE_TOPICS
+            ),
             "manifest_duration_s": manifest_duration_s,
             "run_duration_coverage_tolerance_s": (
                 _RUN_DURATION_COVERAGE_TOLERANCE_S
             ),
             "minimum_samples_per_required_topic": 2,
+            "terminal_partial_planner_max_lag_s": (
+                _TERMINAL_PARTIAL_PLANNER_MAX_LAG_NS / 1.0e9
+            ),
         },
         "cleanup_proof": asdict(request.cleanup),
         "selected_graph": selected_graph,
@@ -2260,6 +3184,12 @@ def _evidence_context(
             topic.name: topic.sql_count for topic in bag.topics
         },
         "native_sample_counts": native_counts,
+        "terminal_partial_planner_frame": (
+            None
+            if samples.terminal_partial_planner_frame is None
+            else asdict(samples.terminal_partial_planner_frame)
+        ),
+        "planner_evidence_contract": planner_contract,
     }
 
 
@@ -2698,7 +3628,9 @@ def finalize_case_evidence(request):
         bound_payloads = _verify_bindings(request)
         _validate_vehicle_contract_authority(request)
         _validate_runtime_bindings(request, bound_payloads)
-        duration_s = _validate_prepared_case_inputs(request, bound_payloads)
+        duration_s, controller_mode = _validate_prepared_case_inputs(
+            request, bound_payloads
+        )
         events = _read_events(request.case_directory / "events.jsonl")
         case_input_bindings = _case_input_bindings(request.case_directory)
         process_names = _load_process_registry(
@@ -2720,7 +3652,7 @@ def finalize_case_evidence(request):
         _validate_native_topic_coverage(grouped)
         _validate_source_stamp_coverage(grouped, request.required_topics)
         native_samples = _extract_native_samples(
-            grouped, request, map_evaluator
+            grouped, request, map_evaluator, controller_mode
         )
         if request.outcome.status == "completed":
             _validate_completed_run_duration(duration_s, bag, native_samples)
@@ -2748,12 +3680,13 @@ def finalize_case_evidence(request):
         final_payloads = _verify_bindings(request)
         _validate_vehicle_contract_authority(request)
         _validate_runtime_bindings(request, final_payloads)
-        final_duration_s = _validate_prepared_case_inputs(
+        final_prepared_contract = _validate_prepared_case_inputs(
             request, final_payloads
         )
-        if final_duration_s != duration_s:
+        if final_prepared_contract != (duration_s, controller_mode):
             raise EvidenceFinalizationError(
-                "manifest duration_s changed during offline finalization"
+                "manifest duration/controller mode changed during offline "
+                "finalization"
             )
         if _bag_file_bindings(recording, bag) != bag_bindings:
             raise EvidenceFinalizationError(
@@ -2771,6 +3704,7 @@ def finalize_case_evidence(request):
             case_input_bindings,
             selected_graph,
             duration_s,
+            controller_mode,
         )
         paths, deferred_verdict = _write_artifacts(
             request,

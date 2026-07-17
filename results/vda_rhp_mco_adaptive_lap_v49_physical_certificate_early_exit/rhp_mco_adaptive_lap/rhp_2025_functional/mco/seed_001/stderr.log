@@ -1,0 +1,277 @@
+[INFO] [1784220866.841371736] [rosbag2_storage]: Opened database '/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/results/vda_rhp_mco_adaptive_lap_v49_physical_certificate_early_exit/rhp_mco_adaptive_lap/rhp_2025_functional/mco/seed_001/bag/recording/recording_0.db3' for READ_WRITE.
+[INFO] [1784220866.868863577] [rosbag2_transport]: Listening for topics...
+[INFO] [1784220867.275228789] [rosbag2_transport]: Subscribed to topic '/f1tenth_gym/experiment_status'
+[INFO] [1784220867.579864528] [rosbag2_transport]: Subscribed to topic '/drive_vda_shadow'
+[INFO] [1784220867.583324256] [rosbag2_transport]: Subscribed to topic '/odom'
+[INFO] [1784220867.583590342] [rosbag2_transport]: Overriding subscription profile for /scan
+[INFO] [1784220867.587342782] [rosbag2_transport]: Subscribed to topic '/scan'
+[INFO] [1784220867.589665460] [rosbag2_transport]: Subscribed to topic '/vda_rhp/committed_trajectory'
+[INFO] [1784220867.591446173] [rosbag2_transport]: Subscribed to topic '/vda_rhp/planner_debug'
+[INFO] [1784220867.593322089] [rosbag2_transport]: Subscribed to topic '/vda_rhp/planner_profiling'
+[INFO] [1784220869.403295558] [rosbag2_transport]: Subscribed to topic '/vda_benchmark/ground_truth/odom'
+[INFO] [1784220869.403414633] [rosbag2_transport]: All requested topics are subscribed. Stopping discovery...
+[INFO] [1784220869.471435802] [f1tenth_gym_bridge]: f1tenth_gym bridge running: map=/home/jetson/simple_f1tenth_drl/maps/mco benchmark=True drive=/drive_sim
+[WARN] [1784220872.442342752] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784220893.620450285] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: committed reference current-scan conflict: committed reference conflicts with current-scan clearance
+[WARN] [1784220904.397585548] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784220937.364502924] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784220943.452269840] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: committed reference current-scan conflict: committed reference conflicts with current-scan clearance
+[WARN] [1784220944.571283519] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: committed reference current-scan conflict: committed reference conflicts with current-scan clearance
+[WARN] [1784220972.981750927] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784220973.984997811] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784220975.052010660] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784220976.181710920] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784220977.301632873] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784220978.424207624] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784220979.531450753] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784220980.556363293] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784220981.644389014] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784220982.760589664] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784220983.870044684] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784220984.990428119] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784220986.110164851] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784220987.230333944] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784220988.359016548] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784220989.469309411] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784220990.590144216] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784220991.721134329] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784220992.830369791] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784220993.960368905] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784220995.106472585] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784220996.200514445] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784220997.323384400] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784220998.430980240] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784220999.562114067] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221000.671011121] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221001.800580368] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221002.921711658] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221004.041757419] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221005.159921760] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221006.279147245] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221007.400316904] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221008.520756785] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221009.662464906] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221010.749767023] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221011.879431599] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221013.003345673] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221014.110563966] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221015.241859363] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221016.350314997] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221017.482538704] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221018.589871431] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221019.720578558] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221020.830817049] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221021.959133721] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221023.072559741] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221024.232349817] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221025.322070294] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221026.439369876] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221027.560539565] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221028.672901976] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221029.790288728] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221030.922569747] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221032.041475926] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221033.160707745] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221034.270716341] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221035.404900987] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221036.509695990] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221037.640088772] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221038.794775719] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221039.880981105] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221040.990982308] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221042.123622918] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221043.231919857] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221044.363924036] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221045.471740227] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221046.601188315] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221047.751044013] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221048.830973187] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221049.960563773] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221051.081088612] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221052.199463449] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221053.339450309] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221054.422298047] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221055.531934280] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221056.664465990] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221057.784104536] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221058.901954112] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221060.012707842] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221061.130963412] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221062.263929851] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221063.415116299] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221064.465544913] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221065.560175900] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221066.680964583] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221067.832189783] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221068.920227848] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221070.043347402] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221071.151182568] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221072.273306994] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221073.380966635] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221074.501084007] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221075.625617769] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221076.721550001] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221077.829483120] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221078.831632561] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221079.943175364] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221081.061359538] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221082.065637348] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221083.131739861] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221084.261194505] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221085.381078141] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221086.493212702] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221087.621945600] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221088.742703785] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221089.852693783] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221090.982482514] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221092.100892260] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221093.252864259] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221094.309888224] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221095.443235437] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221096.561645055] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221097.649135681] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221098.743952557] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221099.861185155] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221100.972321994] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221102.099311043] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221103.224592116] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221104.330766184] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221105.460768103] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221106.579744196] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221107.732421650] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221108.809744711] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221109.942473604] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221111.061662215] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221112.179997589] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221113.301373482] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221114.409971446] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221115.529562689] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221116.661941366] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221117.773048219] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221118.901083339] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221120.011040918] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221121.148751462] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221122.293506075] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221123.370915440] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221124.501939652] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221125.612489980] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221126.741417536] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221127.851121860] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221128.982109719] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221130.100422820] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221131.221201897] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221132.348219264] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221133.462491662] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221134.580468754] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221135.677833879] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221136.831807200] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221137.911493961] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221139.040591728] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221140.159791600] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221141.278185213] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221142.390922022] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221143.520506776] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221144.630459617] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221145.762290054] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221146.874729416] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221148.001221682] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221149.127139533] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221150.240139260] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221151.395273696] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221152.469140224] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221153.600588444] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221154.711297301] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221155.833149586] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221156.961275794] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221158.081173189] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221159.203137575] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221160.320170596] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221161.441380240] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221162.561307397] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221163.682407279] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221164.799968702] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221165.955788167] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221167.041426029] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221168.161370677] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221169.280947234] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221170.393658992] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221171.511493610] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221172.652809372] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221173.767055915] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221174.863140133] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221175.969984470] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221177.104898249] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221178.210956483] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221179.340762428] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221180.474993164] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221181.551005007] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221182.681650325] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221183.791891268] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221184.921556334] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221186.040534118] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221187.151166004] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221188.279965718] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221189.399634390] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221190.520217667] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221191.641449429] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221192.750580493] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221193.879025819] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221195.034383617] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221196.122519894] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221197.229850237] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221198.362625201] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221199.479280755] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[WARN] [1784221200.606854541] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: unaccepted solver status: primal infeasible
+[INFO] [1784221201.198346979] [rclcpp]: signal_handler(signal_value=2)
+Traceback (most recent call last):
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vda_rhp_benchmark/lib/vda_rhp_benchmark/vda_rhp_run_case", line 33, in <module>
+    sys.exit(load_entry_point('vda-rhp-benchmark', 'console_scripts', 'vda_rhp_run_case')())
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_sim/vda_rhp_benchmark/vda_rhp_benchmark/case_runner.py", line 3480, in main
+    return _monitor_main(resolved_argv)
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_sim/vda_rhp_benchmark/vda_rhp_benchmark/case_runner.py", line 3419, in _monitor_main
+    rclpy.spin(node)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/__init__.py", line 191, in spin
+    executor.spin_once()
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 711, in spin_once
+    handler, entity, node = self.wait_for_ready_callbacks(timeout_sec=timeout_sec)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 697, in wait_for_ready_callbacks
+    return next(self._cb_iter)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 593, in _wait_for_ready_callbacks
+    _rclpy.rclpy_wait(wait_set, timeout_nsec)
+KeyboardInterrupt
+Traceback (most recent call last):
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vda_rhp_planner/lib/vda_rhp_planner/vda_rhp_controller", line 33, in <module>
+    sys.exit(load_entry_point('vda-rhp-planner', 'console_scripts', 'vda_rhp_controller')())
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_navigation/vda_rhp_planner/vda_rhp_planner/rhp_node.py", line 1802, in main
+    rclpy.spin(node)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/__init__.py", line 191, in spin
+    executor.spin_once()
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 711, in spin_once
+    handler, entity, node = self.wait_for_ready_callbacks(timeout_sec=timeout_sec)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 697, in wait_for_ready_callbacks
+    return next(self._cb_iter)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 593, in _wait_for_ready_callbacks
+    _rclpy.rclpy_wait(wait_set, timeout_nsec)
+KeyboardInterrupt
+/home/jetson/f1tenth_gym/gym/f110_gym/envs/base_classes.py:95: UserWarning: Chosen integrator is RK4. This is different from previous versions of the gym.
+  warnings.warn(f"Chosen integrator is RK4. This is different from previous versions of the gym.")
+Traceback (most recent call last):
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vda_rhp_benchmark/lib/vda_rhp_benchmark/vda_rhp_run_case", line 33, in <module>
+    sys.exit(load_entry_point('vda-rhp-benchmark', 'console_scripts', 'vda_rhp_run_case')())
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_sim/vda_rhp_benchmark/vda_rhp_benchmark/case_runner.py", line 3482, in main
+    return _relay_main(resolved_argv)
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_sim/vda_rhp_benchmark/vda_rhp_benchmark/case_runner.py", line 3470, in _relay_main
+    rclpy.spin(node)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/__init__.py", line 191, in spin
+    executor.spin_once()
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 717, in spin_once
+    handler()
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/task.py", line 239, in __call__
+    self._handler.send(None)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 422, in handler
+    arg = take_from_wait_list(entity)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 347, in _take_subscription
+    msg_info = _rclpy.rclpy_take(capsule, sub.msg_type, sub.raw)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/ackermann_msgs/msg/_ackermann_drive_stamped.py", line 78, in __init__
+    def __init__(self, **kwargs):
+KeyboardInterrupt

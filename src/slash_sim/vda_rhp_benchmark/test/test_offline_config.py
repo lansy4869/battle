@@ -81,13 +81,25 @@ def test_gates_freeze_foundation_and_future_method_thresholds_with_provenance():
     future = config["future_vda_rhp"]["metrics"]
     assert config["future_vda_rhp"]["required_topics_profile"] == "vda_rhp_full"
     assert future["minimum_clearance_m"]["minimum"] == 0.43
-    assert future["candidate_feasible_rate"]["minimum"] == 0.80
+    assert future["candidate_feasible_rate"]["minimum"] == 0.90
+    assert future["commit_handoff_discontinuity_p95_m"] == {
+        "maximum": 0.10,
+        "required": True,
+    }
     assert future["committed_coverage"]["minimum"] == 0.95
     assert future["fallback_rate"]["maximum"] == 0.05
     assert future["emergency_brake_rate"]["maximum"] == 0.02
     assert future["lateral_error_rms_m"]["maximum"] == 0.08
-    assert future["planner_latency_p99_s"] == {
-        "maximum": 0.05,
+    assert "planner_latency_p99_s" not in future
+    assert future["tracking_error_valid_rate"]["minimum"] == 0.95
+    assert future["mpc_success_rate"]["minimum"] == 0.95
+    assert future["mpc_solve_p95_s"] == {
+        "maximum": 0.125,
+        "maximum_inclusive": False,
+        "required": True,
+    }
+    assert future["mpc_internal_deadline_miss_rate"] == {
+        "maximum": 0.01,
         "maximum_inclusive": False,
         "required": True,
     }

@@ -1,0 +1,534 @@
+{
+  "adaptive_consistency_p50": 0.12871883809566498,
+  "adaptive_consistency_p95": 0.42863090187311165,
+  "adaptive_consistency_valid_rate": 0.9339853300733496,
+  "adaptive_enabled_rate": 1.0,
+  "adaptive_evaluation_rate": 0.8949671772428884,
+  "adaptive_switch_rate": 0.006564551422319475,
+  "adaptive_trigger_rate": 0.007334963325183374,
+  "adaptive_trigger_to_switch_success_rate": 1.0,
+  "candidate_feasible_rate": 0.949671772428884,
+  "clearance_geometry": {
+    "laser_x_offset_m": 0.12,
+    "vehicle_length_m": 0.5,
+    "vehicle_width_m": 0.29
+  },
+  "collision_count": 0,
+  "command_finite_violations": 0,
+  "commit_displacement_p95_m": 1.324097228050232,
+  "commit_handoff_discontinuity_p95_m": 0.04705304838716984,
+  "commit_progress_p50": 0.15142852067947388,
+  "commit_reuse_rate": 0.8818380743982495,
+  "commit_switch_rate": 0.11159737417943107,
+  "committed_coverage": 0.9934354485776805,
+  "deadline_miss_rate": 0.0525164113785558,
+  "emergency_brake_rate": 0.0700218818380744,
+  "evidence": {
+    "bag": {
+      "duration_ns": 64043463804,
+      "end_time_ns": 1784202303994896344,
+      "files": [
+        {
+          "path": "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/results/vda_rhp_mco_adaptive_60s_v40_50hz/rhp_mco_adaptive_60s/rhp_2025_functional/mco/seed_001/bag/recording/metadata.yaml",
+          "sha256": "5ee63475263b8fbcf1e6f41b4440a1fc1304669e167682ec1a6ac1b1f315be0b",
+          "size_bytes": 3379
+        },
+        {
+          "path": "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/results/vda_rhp_mco_adaptive_60s_v40_50hz/rhp_mco_adaptive_60s/rhp_2025_functional/mco/seed_001/bag/recording/recording_0.db3",
+          "sha256": "e94ce627af1962ba13c87827f780204bb70acd8cef07ffd8d32ddea6e4618d9c",
+          "size_bytes": 21868544
+        }
+      ],
+      "message_count": 14757,
+      "path": "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/results/vda_rhp_mco_adaptive_60s_v40_50hz/rhp_mco_adaptive_60s/rhp_2025_functional/mco/seed_001/bag/recording",
+      "start_time_ns": 1784202239951432540
+    },
+    "case_input_bindings": {
+      "events.jsonl": {
+        "path": "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/results/vda_rhp_mco_adaptive_60s_v40_50hz/rhp_mco_adaptive_60s/rhp_2025_functional/mco/seed_001/events.jsonl",
+        "scope": "pre_terminal_prefix",
+        "sha256": "e5b81d085097ec520ff77f4d45e60a72b7ece7f671176401e1b540bb79730309",
+        "size_bytes": 170173
+      },
+      "manifest.yaml": {
+        "path": "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/results/vda_rhp_mco_adaptive_60s_v40_50hz/rhp_mco_adaptive_60s/rhp_2025_functional/mco/seed_001/manifest.yaml",
+        "scope": "complete_file",
+        "sha256": "c40f7c4c0b9c27c3a6dba54edfbd83ab592945eb05d60d519947cc74076841e2",
+        "size_bytes": 3563
+      },
+      "params.yaml": {
+        "path": "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/results/vda_rhp_mco_adaptive_60s_v40_50hz/rhp_mco_adaptive_60s/rhp_2025_functional/mco/seed_001/params.yaml",
+        "scope": "complete_file",
+        "sha256": "9588f83f953c5efae9d31ce47a7f6601fbe875ddeb617f8ab58a6e638598e4cb",
+        "size_bytes": 79696
+      },
+      "processes.json": {
+        "path": "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/results/vda_rhp_mco_adaptive_60s_v40_50hz/rhp_mco_adaptive_60s/rhp_2025_functional/mco/seed_001/processes.json",
+        "scope": "complete_file",
+        "sha256": "dcbbaea48ea96429d87b822ea35ee0e7a7b0b72972307400f7cd790f794289c3",
+        "size_bytes": 69966
+      }
+    },
+    "cleanup_proof": {
+      "absent_pgids": [
+        333756,
+        333757,
+        333758,
+        333759,
+        333837
+      ],
+      "cleanup_complete": true,
+      "cleanup_evidence_failures": [],
+      "expected_pgids": [
+        333756,
+        333757,
+        333758,
+        333759,
+        333837
+      ],
+      "recorder_pgid": 333759,
+      "recorder_sigint_sent": true
+    },
+    "controller_mode": "adaptive",
+    "coverage_contract": {
+      "graph_event_boundary_tolerance_s": 0.1,
+      "graph_heartbeat_max_gap_s": 0.5,
+      "manifest_duration_s": 60.0,
+      "minimum_samples_per_required_topic": 2,
+      "native_source_receipt_max_skew_s": 1.0,
+      "native_source_topic_max_gap_s": 1.0,
+      "native_topic_max_gap_s": 1.0,
+      "run_duration_coverage_tolerance_s": 1.0,
+      "sparse_event_evidence_topics": [
+        "/vda_rhp/committed_trajectory"
+      ]
+    },
+    "gates": {
+      "method": "rhp_2025_functional",
+      "metric_gates": [
+        {
+          "maximum": null,
+          "maximum_inclusive": true,
+          "minimum": 0.8,
+          "minimum_inclusive": true,
+          "name": "adaptive_consistency_valid_rate",
+          "required": false
+        },
+        {
+          "maximum": null,
+          "maximum_inclusive": true,
+          "minimum": 0.8,
+          "minimum_inclusive": true,
+          "name": "adaptive_evaluation_rate",
+          "required": false
+        },
+        {
+          "maximum": null,
+          "maximum_inclusive": true,
+          "minimum": 0.001,
+          "minimum_inclusive": true,
+          "name": "adaptive_switch_rate",
+          "required": false
+        },
+        {
+          "maximum": null,
+          "maximum_inclusive": true,
+          "minimum": 0.001,
+          "minimum_inclusive": true,
+          "name": "adaptive_trigger_rate",
+          "required": false
+        },
+        {
+          "maximum": null,
+          "maximum_inclusive": true,
+          "minimum": 1.0,
+          "minimum_inclusive": true,
+          "name": "adaptive_trigger_to_switch_success_rate",
+          "required": false
+        },
+        {
+          "maximum": null,
+          "maximum_inclusive": true,
+          "minimum": 0.9,
+          "minimum_inclusive": true,
+          "name": "candidate_feasible_rate",
+          "required": true
+        },
+        {
+          "maximum": 0.1,
+          "maximum_inclusive": true,
+          "minimum": null,
+          "minimum_inclusive": true,
+          "name": "commit_handoff_discontinuity_p95_m",
+          "required": true
+        },
+        {
+          "maximum": null,
+          "maximum_inclusive": true,
+          "minimum": 0.95,
+          "minimum_inclusive": true,
+          "name": "committed_coverage",
+          "required": true
+        },
+        {
+          "maximum": 0.01,
+          "maximum_inclusive": false,
+          "minimum": null,
+          "minimum_inclusive": true,
+          "name": "deadline_miss_rate",
+          "required": true
+        },
+        {
+          "maximum": 0.02,
+          "maximum_inclusive": true,
+          "minimum": null,
+          "minimum_inclusive": true,
+          "name": "emergency_brake_rate",
+          "required": true
+        },
+        {
+          "maximum": 0.05,
+          "maximum_inclusive": true,
+          "minimum": null,
+          "minimum_inclusive": true,
+          "name": "fallback_rate",
+          "required": true
+        },
+        {
+          "maximum": 0.08,
+          "maximum_inclusive": true,
+          "minimum": null,
+          "minimum_inclusive": true,
+          "name": "lateral_error_rms_m",
+          "required": true
+        },
+        {
+          "maximum": null,
+          "maximum_inclusive": true,
+          "minimum": 0.43,
+          "minimum_inclusive": true,
+          "name": "minimum_clearance_m",
+          "required": true
+        },
+        {
+          "maximum": 0.01,
+          "maximum_inclusive": false,
+          "minimum": null,
+          "minimum_inclusive": true,
+          "name": "mpc_internal_deadline_miss_rate",
+          "required": true
+        },
+        {
+          "maximum": 0.125,
+          "maximum_inclusive": false,
+          "minimum": null,
+          "minimum_inclusive": true,
+          "name": "mpc_solve_p95_s",
+          "required": true
+        },
+        {
+          "maximum": null,
+          "maximum_inclusive": true,
+          "minimum": 0.95,
+          "minimum_inclusive": true,
+          "name": "mpc_success_rate",
+          "required": true
+        },
+        {
+          "maximum": 0.01,
+          "maximum_inclusive": true,
+          "minimum": -0.01,
+          "minimum_inclusive": true,
+          "name": "odom_age_slope_s_per_s",
+          "required": true
+        },
+        {
+          "maximum": 0.01,
+          "maximum_inclusive": true,
+          "minimum": -0.01,
+          "minimum_inclusive": true,
+          "name": "scan_age_slope_s_per_s",
+          "required": true
+        },
+        {
+          "maximum": null,
+          "maximum_inclusive": true,
+          "minimum": 0.95,
+          "minimum_inclusive": true,
+          "name": "tracking_error_valid_rate",
+          "required": true
+        }
+      ],
+      "required_topics": {
+        "/drive_vda_shadow": "ackermann_msgs/msg/AckermannDriveStamped",
+        "/f1tenth_gym/experiment_status": "vda_rhp_msgs/msg/ExperimentStatus",
+        "/odom": "nav_msgs/msg/Odometry",
+        "/scan": "sensor_msgs/msg/LaserScan",
+        "/vda_benchmark/ground_truth/odom": "nav_msgs/msg/Odometry",
+        "/vda_rhp/committed_trajectory": "nav_msgs/msg/Path",
+        "/vda_rhp/planner_debug": "vda_rhp_msgs/msg/PlannerDebug",
+        "/vda_rhp/planner_profiling": "vda_rhp_msgs/msg/PlannerProfiling"
+      }
+    },
+    "graph_identity_contract": {
+      "expected_control_roles": {
+        "/vda_rhp_controller": "controller",
+        "/vda_rhp_private_drive_relay": "relay"
+      },
+      "relay_enabled": true,
+      "trusted_non_control_roles": {
+        "/_ros2cli_rosbag2": "infrastructure",
+        "/f1tenth_gym_bridge": "simulator",
+        "/vda_rhp_experiment_status_monitor": "evaluator"
+      }
+    },
+    "input_bindings": {
+      "map_image": {
+        "path": "/home/jetson/simple_f1tenth_drl/maps/mco.png",
+        "sha256": "fa9b67b23fb2ba4a91dec1224245d82679c3552cb2677b95bdaa4e5f046dcd1f"
+      },
+      "map_yaml": {
+        "path": "/home/jetson/simple_f1tenth_drl/maps/mco.yaml",
+        "sha256": "fe57c0602e787dd6dbf23155427dbd3e6d9cc2dce75186eeedfe9fe7765e9901"
+      },
+      "prepared_case_inputs": {
+        "manifest.yaml": {
+          "path": "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/results/vda_rhp_mco_adaptive_60s_v40_50hz/rhp_mco_adaptive_60s/rhp_2025_functional/mco/seed_001/manifest.yaml",
+          "sha256": "c40f7c4c0b9c27c3a6dba54edfbd83ab592945eb05d60d519947cc74076841e2"
+        },
+        "params.yaml": {
+          "path": "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/results/vda_rhp_mco_adaptive_60s_v40_50hz/rhp_mco_adaptive_60s/rhp_2025_functional/mco/seed_001/params.yaml",
+          "sha256": "9588f83f953c5efae9d31ce47a7f6601fbe875ddeb617f8ab58a6e638598e4cb"
+        }
+      },
+      "runtime": {
+        "bag_topics.yaml": {
+          "path": "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_sim/vda_rhp_benchmark/config/bag_topics.yaml",
+          "sha256": "732ee6da6238663b11526f40c8a0691bc1852781a76308349811b5a9200dc748"
+        },
+        "gates.yaml": {
+          "path": "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_sim/vda_rhp_benchmark/config/gates.yaml",
+          "sha256": "5731a8f2a55bd6bb759a5712d00bc77c5e3ac4fda316b8b81d29b581abced51d"
+        },
+        "rosbag_qos.yaml": {
+          "path": "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_sim/vda_rhp_benchmark/config/rosbag_qos.yaml",
+          "sha256": "4d2b343bacbe9ac2622809c1ec8bfacafa9cf836199439eeff5ee14802352543"
+        }
+      },
+      "vehicle_contract": {
+        "path": "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_navigation/vda_rhp_planner/config/vehicle.yaml",
+        "sha256": "ac5b5a12d6452c08e65155e42f9ef03fa6ca3df09493d031d0c3d84e9c7c13c7"
+      }
+    },
+    "method": "rhp_2025_functional",
+    "native_sample_counts": {
+      "commands": 573,
+      "committed_trajectories": 454,
+      "ground_truth": 3204,
+      "odometry": 3204,
+      "planner_debug": 457,
+      "planner_profiling": 457,
+      "scans": 3204,
+      "status": 3204
+    },
+    "outcome": {
+      "reason": "duration_reached",
+      "status": "completed"
+    },
+    "planner_evidence_contract": {
+      "adaptive_enabled_frame_count": 457,
+      "adaptive_evaluated_frame_count": 409,
+      "adaptive_triggered_frame_count": 3,
+      "committed_trajectory_count": 454,
+      "debug_frame_count": 457,
+      "minimum_clearance_valid_frame_count": 454,
+      "minimum_committed_path_arc_length_m": 0.35,
+      "mpc_attempted_frame_count": 454,
+      "mpc_success_frame_count": 454,
+      "odom_stamp_valid_frame_count": 457,
+      "profiling_frame_count": 457,
+      "scan_stamp_valid_frame_count": 457,
+      "tracker_backend_identities": [
+        "TRACKER_OSQP_LTV_SUBSTITUTION_FOR_PAPER_CASADI_IPOPT_NMPC"
+      ],
+      "tracking_error_valid_frame_count": 454,
+      "valid_commit_frame_count": 454
+    },
+    "relay_enabled": true,
+    "required_topics": {
+      "/drive_vda_shadow": "ackermann_msgs/msg/AckermannDriveStamped",
+      "/f1tenth_gym/experiment_status": "vda_rhp_msgs/msg/ExperimentStatus",
+      "/odom": "nav_msgs/msg/Odometry",
+      "/scan": "sensor_msgs/msg/LaserScan",
+      "/vda_benchmark/ground_truth/odom": "nav_msgs/msg/Odometry",
+      "/vda_rhp/committed_trajectory": "nav_msgs/msg/Path",
+      "/vda_rhp/planner_debug": "vda_rhp_msgs/msg/PlannerDebug",
+      "/vda_rhp/planner_profiling": "vda_rhp_msgs/msg/PlannerProfiling"
+    },
+    "schema_version": 1,
+    "selected_graph": {
+      "event_index": 115,
+      "sha256": "5fa019ad92ba22cd90fdc16b51ffaaee4b9bd91fcb1f80a19f5e17cc7153e23f",
+      "time_s": 430991.224307999
+    },
+    "topic_sample_counts": {
+      "/drive_vda_shadow": 573,
+      "/f1tenth_gym/experiment_status": 3204,
+      "/odom": 3204,
+      "/scan": 3204,
+      "/vda_benchmark/ground_truth/odom": 3204,
+      "/vda_rhp/committed_trajectory": 454,
+      "/vda_rhp/planner_debug": 457,
+      "/vda_rhp/planner_profiling": 457
+    },
+    "vehicle_contract": {
+      "binding": {
+        "path": "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_navigation/vda_rhp_planner/config/vehicle.yaml",
+        "sha256": "ac5b5a12d6452c08e65155e42f9ef03fa6ca3df09493d031d0c3d84e9c7c13c7"
+      },
+      "contract": {
+        "dynamics": {
+          "conservative_brake_deceleration_mps2": 5.0,
+          "hardware_speed_limit_mps": 5.0,
+          "maximum_acceleration_mps2": 3.0,
+          "maximum_lateral_acceleration_mps2": 6.0
+        },
+        "f110_dynamics": {
+          "C_Sf": 4.718,
+          "C_Sr": 5.4562,
+          "I": 0.04712,
+          "a_max": 9.51,
+          "h": 0.074,
+          "m": 3.74,
+          "mu": 1.0489,
+          "s_max": 0.4189,
+          "s_min": -0.4189,
+          "sv_max": 3.2,
+          "sv_min": -3.2,
+          "v_max": 20.0,
+          "v_min": -5.0,
+          "v_switch": 7.319
+        },
+        "geometry": {
+          "laser_x_offset_m": 0.12,
+          "lf_m": 0.125,
+          "lidar_dist_m": 0.12,
+          "lr_m": 0.125,
+          "vehicle_length_m": 0.5,
+          "vehicle_width_m": 0.29,
+          "wheelbase_m": 0.25
+        },
+        "metadata": {
+          "source": "existing_f1tenth_and_validated_mincurv_configuration",
+          "validation_status": "SIMULATION_ONLY_PROVISIONAL_FOR_HARDWARE"
+        },
+        "safety": {
+          "collision_check_ds_m": 0.1,
+          "minimum_footprint_clearance_m": 0.43
+        },
+        "steering": {
+          "maximum_angle_rad": 0.42,
+          "maximum_curvature_rate_inv_m2": 3.0,
+          "maximum_rate_radps": 1.4
+        }
+      },
+      "runtime_surfaces": {
+        "base_to_laser_x_m": 0.12,
+        "bridge_legacy_geometry": {
+          "laser_x_offset": 0.12,
+          "vehicle_length": 0.5,
+          "vehicle_lf": 0.125,
+          "vehicle_lr": 0.125,
+          "vehicle_wheelbase": 0.25,
+          "vehicle_width": 0.29
+        },
+        "derived_limits": {
+          "conservative_brake_deceleration_mps2": 5.0,
+          "hardware_speed_limit_mps": 5.0,
+          "maximum_acceleration_mps2": 3.0,
+          "maximum_curvature_inv_m": 1.7862901851383803,
+          "maximum_steering_rate_radps": 1.4
+        },
+        "evaluator_geometry": {
+          "laser_x_offset_m": 0.12,
+          "vehicle_length_m": 0.5,
+          "vehicle_width_m": 0.29
+        },
+        "gym_params": {
+          "C_Sf": 4.718,
+          "C_Sr": 5.4562,
+          "I": 0.04712,
+          "a_max": 9.51,
+          "h": 0.074,
+          "length": 0.5,
+          "lf": 0.125,
+          "lr": 0.125,
+          "m": 3.74,
+          "mu": 1.0489,
+          "s_max": 0.4189,
+          "s_min": -0.4189,
+          "sv_max": 3.2,
+          "sv_min": -3.2,
+          "v_max": 20.0,
+          "v_min": -5.0,
+          "v_switch": 7.319,
+          "width": 0.29
+        },
+        "planner_geometry": {
+          "authorized_values": {
+            "laser_x_offset_m": 0.12,
+            "length_m": 0.5,
+            "lf_m": 0.125,
+            "lr_m": 0.125,
+            "wheelbase_m": 0.25,
+            "width_m": 0.29
+          },
+          "status": "not_applicable"
+        },
+        "scan_origin_x_m": 0.12
+      },
+      "schema_version": 2
+    }
+  },
+  "fallback_rate": 0.0700218818380744,
+  "heading_error_rms_rad": 0.030650457414636557,
+  "lap_count": 0,
+  "lateral_error_rms_m": 0.013121000176047856,
+  "maximum_absolute_curvature_1pm": 1.725664496421814,
+  "maximum_absolute_curvature_rate_1pm2": 2.960313558578491,
+  "maximum_absolute_steering_rad": 0.39416253566741943,
+  "maximum_command_speed_mps": 0.8016724586486816,
+  "maximum_commit_handoff_discontinuity_m": 0.06664922088384628,
+  "minimum_clearance_m": 0.5865697185869679,
+  "minimum_clearance_measurement": {
+    "clearance_m": 0.5865697185869679,
+    "geometry": {
+      "laser_x_offset_m": 0.12,
+      "vehicle_length_m": 0.5,
+      "vehicle_width_m": 0.29
+    }
+  },
+  "mpc_attempt_rate": 0.9934354485776805,
+  "mpc_internal_deadline_miss_rate": 0.0,
+  "mpc_solve_p95_s": 0.00338683522939682,
+  "mpc_solve_p99_s": 0.0038576521897315977,
+  "mpc_success_rate": 1.0,
+  "mpc_workspace_reuse_rate": 0.9977973568281938,
+  "odom_age_p95_s": 0.13021283149719237,
+  "odom_age_slope_s_per_s": -5.4472714024925967e-05,
+  "planner_clearance_discrepancy_max_m": 0.21792412461203248,
+  "planner_latency_p50_s": 0.09416327667236328,
+  "planner_latency_p95_s": 0.12563228454589842,
+  "planner_latency_p99_s": 0.15937392761230468,
+  "progress_delta": 41.22210693359375,
+  "progress_final": 41.22210693359375,
+  "real_time_factor": 1.0002917979995634,
+  "reset_count": 0,
+  "sample_count": 3204,
+  "scan_age_p95_s": 0.13021283149719237,
+  "scan_age_slope_s_per_s": -5.792830986506745e-05,
+  "speed_p50_mps": 0.7995593755421392,
+  "speed_p90_mps": 0.8000257064373143,
+  "speed_p99_mps": 0.8003129801573594,
+  "tracking_error_valid_rate": 0.9934354485776805
+}

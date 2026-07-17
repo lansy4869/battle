@@ -1,0 +1,147 @@
+[INFO] [1784193615.093566024] [rosbag2_storage]: Opened database '/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/results/vda_rhp_mco_adaptive_lap_v29_realtime_latched_feedforward/rhp_mco_adaptive_lap/rhp_2025_functional/mco/seed_001/bag/recording/recording_0.db3' for READ_WRITE.
+[INFO] [1784193615.117232769] [rosbag2_transport]: Listening for topics...
+[INFO] [1784193615.323375787] [rosbag2_transport]: Subscribed to topic '/f1tenth_gym/experiment_status'
+[INFO] [1784193615.628160292] [rosbag2_transport]: Subscribed to topic '/drive_vda_shadow'
+[INFO] [1784193615.631918056] [rosbag2_transport]: Subscribed to topic '/odom'
+[INFO] [1784193615.632406997] [rosbag2_transport]: Overriding subscription profile for /scan
+[INFO] [1784193615.637073106] [rosbag2_transport]: Subscribed to topic '/scan'
+[INFO] [1784193615.639448850] [rosbag2_transport]: Subscribed to topic '/vda_rhp/committed_trajectory'
+[INFO] [1784193615.641190432] [rosbag2_transport]: Subscribed to topic '/vda_rhp/planner_debug'
+[INFO] [1784193615.642700809] [rosbag2_transport]: Subscribed to topic '/vda_rhp/planner_profiling'
+[INFO] [1784193617.753225456] [rosbag2_transport]: Subscribed to topic '/vda_benchmark/ground_truth/odom'
+[INFO] [1784193617.753339955] [rosbag2_transport]: All requested topics are subscribed. Stopping discovery...
+[INFO] [1784193617.768474472] [f1tenth_gym_bridge]: f1tenth_gym bridge running: map=/home/jetson/simple_f1tenth_drl/maps/mco benchmark=True drive=/drive_sim
+[WARN] [1784193620.545451922] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784193624.912839241] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784193627.644358386] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784193630.529169278] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784193634.708377097] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784193643.283249274] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784193645.018500840] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784193646.445937036] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784193647.858415648] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784193649.458755061] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784193651.660342876] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784193652.706886132] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784193653.801079110] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784193654.921451157] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784193656.055917340] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784193657.104980440] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784193658.332172719] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784193659.779401252] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784193662.131305885] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784193664.482096441] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784193666.051487600] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784193667.621858306] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784193669.728560636] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784193674.303414899] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784193676.529187038] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784193678.363510210] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784193679.982939250] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784193682.066106582] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784193691.039823930] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784193696.500195246] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784193697.712039657] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784193707.072023263] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784193709.679577031] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784193712.551910265] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784193726.122430435] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784193727.153988230] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784193728.191930900] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784193729.239992656] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784193732.193042413] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable left or right boundary
+[WARN] [1784193733.235097416] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable left or right boundary
+[WARN] [1784193734.273550979] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable left or right boundary
+[WARN] [1784193735.317305516] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable left or right boundary
+[WARN] [1784193736.352909979] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable left or right boundary
+[WARN] [1784193737.392628792] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable left or right boundary
+[WARN] [1784193738.433346863] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable left or right boundary
+[WARN] [1784193739.472563518] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable left or right boundary
+[WARN] [1784193740.513617278] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable left or right boundary
+[WARN] [1784193741.553940683] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable left or right boundary
+[WARN] [1784193742.598161408] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable left or right boundary
+[WARN] [1784193743.672558236] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784193744.708213899] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784193745.733992915] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable left or right boundary
+[WARN] [1784193746.773750736] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable left or right boundary
+[WARN] [1784193747.813347273] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable left or right boundary
+[WARN] [1784193748.853167528] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable left or right boundary
+[WARN] [1784193749.892650110] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable left or right boundary
+[WARN] [1784193750.949096953] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784193751.972280795] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable left or right boundary
+[WARN] [1784193753.013275001] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable left or right boundary
+[WARN] [1784193754.053577476] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable left or right boundary
+[WARN] [1784193755.092569805] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable left or right boundary
+[WARN] [1784193756.133025564] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable left or right boundary
+[WARN] [1784193757.173795060] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable left or right boundary
+[WARN] [1784193758.213658259] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable left or right boundary
+[WARN] [1784193759.253418160] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable left or right boundary
+[WARN] [1784193760.293015080] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable left or right boundary
+[WARN] [1784193761.333282226] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable left or right boundary
+[WARN] [1784193762.372171544] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable left or right boundary
+[WARN] [1784193763.412373856] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable left or right boundary
+[WARN] [1784193764.463086209] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable left or right boundary
+[WARN] [1784193765.503027555] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable left or right boundary
+[WARN] [1784193766.545581674] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable left or right boundary
+[WARN] [1784193767.585034398] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable left or right boundary
+[WARN] [1784193768.623018410] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable left or right boundary
+[WARN] [1784193769.674549153] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable left or right boundary
+[WARN] [1784193770.712969338] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable left or right boundary
+[WARN] [1784193771.753602989] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable left or right boundary
+[WARN] [1784193772.924280598] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable left or right boundary
+[WARN] [1784193773.963649095] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable left or right boundary
+[WARN] [1784193775.002992536] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable left or right boundary
+[WARN] [1784193776.064667422] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[WARN] [1784193777.083851732] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable left or right boundary
+[WARN] [1784193778.125931758] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable left or right boundary
+[WARN] [1784193779.163788566] [vda_rhp_controller]: RHP rejected scan/control decision: scan contains no usable left or right boundary
+[WARN] [1784193780.233477138] [vda_rhp_controller]: RHP rejected scan/control decision: RHP controller failed: no usable committed reference
+[INFO] [1784193780.369321635] [rclcpp]: signal_handler(signal_value=2)
+Traceback (most recent call last):
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vda_rhp_benchmark/lib/vda_rhp_benchmark/vda_rhp_run_case", line 33, in <module>
+    sys.exit(load_entry_point('vda-rhp-benchmark', 'console_scripts', 'vda_rhp_run_case')())
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_sim/vda_rhp_benchmark/vda_rhp_benchmark/case_runner.py", line 3476, in main
+    return _monitor_main(resolved_argv)
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_sim/vda_rhp_benchmark/vda_rhp_benchmark/case_runner.py", line 3415, in _monitor_main
+    rclpy.spin(node)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/__init__.py", line 191, in spin
+    executor.spin_once()
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 711, in spin_once
+    handler, entity, node = self.wait_for_ready_callbacks(timeout_sec=timeout_sec)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 697, in wait_for_ready_callbacks
+    return next(self._cb_iter)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 593, in _wait_for_ready_callbacks
+    _rclpy.rclpy_wait(wait_set, timeout_nsec)
+KeyboardInterrupt
+Traceback (most recent call last):
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vda_rhp_benchmark/lib/vda_rhp_benchmark/vda_rhp_run_case", line 33, in <module>
+    sys.exit(load_entry_point('vda-rhp-benchmark', 'console_scripts', 'vda_rhp_run_case')())
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_sim/vda_rhp_benchmark/vda_rhp_benchmark/case_runner.py", line 3478, in main
+    return _relay_main(resolved_argv)
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_sim/vda_rhp_benchmark/vda_rhp_benchmark/case_runner.py", line 3466, in _relay_main
+    rclpy.spin(node)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/__init__.py", line 191, in spin
+    executor.spin_once()
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 711, in spin_once
+    handler, entity, node = self.wait_for_ready_callbacks(timeout_sec=timeout_sec)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 697, in wait_for_ready_callbacks
+    return next(self._cb_iter)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 593, in _wait_for_ready_callbacks
+    _rclpy.rclpy_wait(wait_set, timeout_nsec)
+KeyboardInterrupt
+/home/jetson/f1tenth_gym/gym/f110_gym/envs/base_classes.py:95: UserWarning: Chosen integrator is RK4. This is different from previous versions of the gym.
+  warnings.warn(f"Chosen integrator is RK4. This is different from previous versions of the gym.")
+Traceback (most recent call last):
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vda_rhp_planner/lib/vda_rhp_planner/vda_rhp_controller", line 33, in <module>
+    sys.exit(load_entry_point('vda-rhp-planner', 'console_scripts', 'vda_rhp_controller')())
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_navigation/vda_rhp_planner/vda_rhp_planner/rhp_node.py", line 1755, in main
+    rclpy.spin(node)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/__init__.py", line 191, in spin
+    executor.spin_once()
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 711, in spin_once
+    handler, entity, node = self.wait_for_ready_callbacks(timeout_sec=timeout_sec)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 697, in wait_for_ready_callbacks
+    return next(self._cb_iter)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 593, in _wait_for_ready_callbacks
+    _rclpy.rclpy_wait(wait_set, timeout_nsec)
+KeyboardInterrupt

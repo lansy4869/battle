@@ -36,3 +36,6 @@ float32 delay_pressure
 float32 braking_pressure
 uint32 allocated_candidate_count
 float32 allocated_corridor_history_ms
+float32 mpc_solve_ms
+bool scan_stamp_valid
+bool odom_stamp_valid

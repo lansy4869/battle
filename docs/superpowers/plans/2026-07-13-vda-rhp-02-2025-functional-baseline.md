@@ -1,5 +1,11 @@
 # 2025 Mapless RHP Full-Text-Informed Functional Baseline Implementation Plan
 
+> **Execution priority update — 2026-07-15:** This document remains the full
+> reference plan, but its task order is superseded by
+> `2026-07-15-vda-rhp-fast-simulation-masters-route.md`. The active route now
+> builds one moving vertical slice at a time and uses scan-consistency adaptive
+> trajectory handoff as the sole initial master's contribution.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Build and freeze an independently implemented, full-text-informed functional reproduction of Kusuma & Kim (2025): current-scan local geometry, clean-room normal-offset minimum-curvature QP, forward/backward speed profiling, odometry-transformed committed reference, published regeneration thresholds, and paper-shaped constrained tracking.
@@ -7,6 +13,70 @@
 **Architecture:** `vda_rhp_core` owns ROS-free scan geometry, reference optimization, committed-reference lifecycle, speed profiling, and a persistent OSQP LTV tracker. `vda_rhp_planner` owns only latest-input ROS adaptation, evidence publication, and fail-closed command gating. The baseline deliberately excludes every C1/C2/C3 mechanism so later comparisons are causal.
 
 **Tech Stack:** ROS 2 Foxy, Python 3.8, NumPy 1.22, SciPy 1.10, `osqp==0.6.7.post3`, PyYAML, pytest, F1TENTH gym, SQLite3 benchmark evidence.
+
+## Execution Status Snapshot — 2026-07-16
+
+The complete moving vertical slice is implemented: current-scan corridor
+extraction, clean-room minimum-curvature QP, forward/backward speed profiling,
+odometry-frame committed references, the paper-shaped `N=5`, `T=0.125 s`
+tracker, and fail-closed benchmark evaluation. Because CasADi/IPOPT was not
+available, tracking uses a persistent OSQP LTV approximation; this remains a
+declared reason that the result is a functional reproduction rather than an
+exact reproduction. The detailed task checkboxes below are retained as the
+original implementation procedure, not as the current completion ledger.
+
+The fixed baseline and proposed adaptive mode now each have a terminal MCO
+`60 s` PASS and a terminal complete-lap PASS under the same vehicle, speed,
+safety, track, and seed settings. All four records have zero collisions and
+zero resets.
+
+| Metric | Fixed `60 s` | Fixed complete-lap | Adaptive `60 s` | Adaptive complete-lap | Declared gate |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| terminal verdict | PASS | PASS | PASS | PASS | all gates PASS |
+| progress delta | `46.120 m` | `194.398 m` | `46.092 m` | `205.184 m` | reported |
+| lap count | `0` | `1` | `0` | `1` | complete-lap cases require at least one |
+| collision / reset count | `0 / 0` | `0 / 0` | `0 / 0` | `0 / 0` | zero |
+| minimum clearance | `0.6132 m` | `0.4962 m` | `0.5881 m` | `0.5022 m` | at least `0.43 m` |
+| candidate feasible rate | `99.55%` | `96.24%` | `97.96%` | `96.08%` | at least `90%` |
+| committed coverage | `100.00%` | `99.79%` | `100.00%` | `99.58%` | at least `95%` |
+| handoff discontinuity P95 | `0.0491 m` | `0.0718 m` | `0.0401 m` | `0.0639 m` | at most `0.10 m` |
+| deadline-miss rate | `0.455%` | `0.970%` | `0.454%` | `0.338%` | below `1%` |
+| emergency-brake / fallback rate | `0.455% / 0.455%` | `1.561% / 1.561%` | `0.680% / 0.680%` | `0.886% / 0.886%` | at most `2% / 5%` |
+| lateral-error RMS | `0.0138 m` | `0.0232 m` | `0.0148 m` | `0.0194 m` | at most `0.08 m` |
+| heading-error RMS | `0.0210 rad` | `0.0702 rad` | `0.0234 rad` | `0.0529 rad` | reported |
+| MPC success rate | `100.00%` | `99.96%` | `100.00%` | `100.00%` | at least `95%` |
+| MPC solve-time P95 | `3.235 ms` | `3.214 ms` | `3.272 ms` | `3.134 ms` | below `125 ms` |
+| planner latency P95 | `97.250 ms` | `97.526 ms` | `93.419 ms` | `91.520 ms` | below `125 ms` via deadline gate |
+| adaptive evaluation rate | unavailable | unavailable | `90.70%` | `89.58%` | at least `80%` when enabled |
+| adaptive consistency-valid rate | unavailable | unavailable | `97.00%` | `87.14%` | at least `80%` when enabled |
+| adaptive trigger / switch rate | unavailable | unavailable | `1.000% / 0.907%` | `0.801% / 0.717%` | each at least `0.1%` when enabled |
+| trigger-to-switch success | unavailable | unavailable | `100.00%` | `100.00%` | `100%` when enabled |
+
+The first fixed lap crossed at simulation time `311.020 s`; the first adaptive
+lap crossed at `297.720 s`. The adaptive time is `4.28%` lower in this single
+seed pair. Its handoff-discontinuity P95 is `18.3%` lower in the `60 s` pair
+and `10.9%` lower in the complete-lap pair. These are engineering observations
+only, not statistical or thesis conclusions.
+
+Formal evidence directories, each containing immutable bag bindings,
+`metrics.json`, and terminal `verdict.md`, are:
+
+- fixed `60 s`: `results/vda_rhp_mco_fixed_60s_v48_hybrid_wall_certificate/rhp_mco_fixed_60s/rhp_2025_functional/mco/seed_001/`;
+- fixed lap: `results/vda_rhp_mco_fixed_lap_v46_terminal_sliver_recovery/rhp_mco_fixed_lap/rhp_2025_functional/mco/seed_001/`;
+- adaptive `60 s`: `results/vda_rhp_mco_adaptive_60s_v53_fast_finite_validation/rhp_mco_adaptive_60s/rhp_2025_functional/mco/seed_001/`;
+- adaptive lap: `results/vda_rhp_mco_adaptive_lap_v50_fast_finite_validation/rhp_mco_adaptive_lap/rhp_2025_functional/mco/seed_001/`.
+
+The adaptive complete-lap bag contains 17 audited early triggers. Their exact
+pre-switch committed progress lies in `[0.300551, 0.323966]`, inside the frozen
+`[0.30, 0.325)` authorization window. Maximum discontinuity among adaptive
+triggers is `0.0663 m`, and the minimum fresh current-scan clearance at a
+trigger is `0.5329 m`, above the stricter `0.53 m` early-switch reserve.
+
+The final source state passed `1,432` tests (`519` core, `86` planner, `820`
+benchmark, `7` message-contract) and a five-package `colcon` build. This closes
+the first paper-shaped MCO simulation milestone. It does not establish exact
+paper reproduction, multi-seed statistical benefit, AUT generalization, or
+real-vehicle validity; those remain the next thesis-evaluation stage.
 
 ## Global Constraints
 

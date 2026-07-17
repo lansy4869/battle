@@ -1,0 +1,130 @@
+[INFO] [1784194799.767447258] [rosbag2_storage]: Opened database '/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/results/vda_rhp_mco_adaptive_lap_v31_release_behind_target/rhp_mco_adaptive_lap/rhp_2025_functional/mco/seed_001/bag/recording/recording_0.db3' for READ_WRITE.
+[INFO] [1784194799.787975491] [rosbag2_transport]: Listening for topics...
+[INFO] [1784194800.092879652] [rosbag2_transport]: Subscribed to topic '/f1tenth_gym/experiment_status'
+[INFO] [1784194800.497712478] [rosbag2_transport]: Subscribed to topic '/drive_vda_shadow'
+[INFO] [1784194800.500129573] [rosbag2_transport]: Subscribed to topic '/odom'
+[INFO] [1784194800.500417474] [rosbag2_transport]: Overriding subscription profile for /scan
+[INFO] [1784194800.503154373] [rosbag2_transport]: Subscribed to topic '/scan'
+[INFO] [1784194800.505102865] [rosbag2_transport]: Subscribed to topic '/vda_rhp/committed_trajectory'
+[INFO] [1784194800.506368324] [rosbag2_transport]: Subscribed to topic '/vda_rhp/planner_debug'
+[INFO] [1784194800.507499832] [rosbag2_transport]: Subscribed to topic '/vda_rhp/planner_profiling'
+[INFO] [1784194802.117754085] [rosbag2_transport]: Subscribed to topic '/vda_benchmark/ground_truth/odom'
+[INFO] [1784194802.118052642] [rosbag2_transport]: All requested topics are subscribed. Stopping discovery...
+[INFO] [1784194802.175702446] [f1tenth_gym_bridge]: f1tenth_gym bridge running: map=/home/jetson/simple_f1tenth_drl/maps/mco benchmark=True drive=/drive_sim
+[WARN] [1784194804.943336505] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784194807.753389908] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784194810.629784892] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784194816.229574130] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784194820.783039304] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784194828.218882174] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784194829.917049665] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784194831.631275226] [vda_rhp_controller]: RHP rejected scan/control decision: scan source or receipt time is stale
+[WARN] [1784194832.679817606] [vda_rhp_controller]: RHP rejected scan/control decision: scan initial centre is too far from the vehicle origin
+[WARN] [1784194833.718852958] [vda_rhp_controller]: RHP rejected scan/control decision: scan initial centre is too far from the vehicle origin
+[WARN] [1784194834.759459779] [vda_rhp_controller]: RHP rejected scan/control decision: scan initial centre is too far from the vehicle origin
+[WARN] [1784194835.797573975] [vda_rhp_controller]: RHP rejected scan/control decision: scan initial centre is too far from the vehicle origin
+[WARN] [1784194836.850820581] [vda_rhp_controller]: RHP rejected scan/control decision: scan initial centre is too far from the vehicle origin
+[WARN] [1784194837.878920738] [vda_rhp_controller]: RHP rejected scan/control decision: scan initial centre is too far from the vehicle origin
+[WARN] [1784194838.930463187] [vda_rhp_controller]: RHP rejected scan/control decision: scan initial centre is too far from the vehicle origin
+[WARN] [1784194839.969303880] [vda_rhp_controller]: RHP rejected scan/control decision: scan initial centre is too far from the vehicle origin
+[WARN] [1784194841.007966808] [vda_rhp_controller]: RHP rejected scan/control decision: scan initial centre is too far from the vehicle origin
+[WARN] [1784194842.050728290] [vda_rhp_controller]: RHP rejected scan/control decision: scan initial centre is too far from the vehicle origin
+[WARN] [1784194843.089206888] [vda_rhp_controller]: RHP rejected scan/control decision: scan initial centre is too far from the vehicle origin
+[WARN] [1784194844.128592928] [vda_rhp_controller]: RHP rejected scan/control decision: scan initial centre is too far from the vehicle origin
+[WARN] [1784194845.167345653] [vda_rhp_controller]: RHP rejected scan/control decision: scan initial centre is too far from the vehicle origin
+[WARN] [1784194846.208341810] [vda_rhp_controller]: RHP rejected scan/control decision: scan initial centre is too far from the vehicle origin
+[WARN] [1784194847.247951058] [vda_rhp_controller]: RHP rejected scan/control decision: scan initial centre is too far from the vehicle origin
+[WARN] [1784194848.288109158] [vda_rhp_controller]: RHP rejected scan/control decision: scan initial centre is too far from the vehicle origin
+[WARN] [1784194849.327113532] [vda_rhp_controller]: RHP rejected scan/control decision: scan initial centre is too far from the vehicle origin
+[WARN] [1784194850.368598519] [vda_rhp_controller]: RHP rejected scan/control decision: scan initial centre is too far from the vehicle origin
+[WARN] [1784194851.407447551] [vda_rhp_controller]: RHP rejected scan/control decision: scan initial centre is too far from the vehicle origin
+[WARN] [1784194852.450178849] [vda_rhp_controller]: RHP rejected scan/control decision: scan initial centre is too far from the vehicle origin
+[WARN] [1784194853.527076345] [vda_rhp_controller]: RHP rejected scan/control decision: scan initial centre is too far from the vehicle origin
+[WARN] [1784194854.528096742] [vda_rhp_controller]: RHP rejected scan/control decision: scan initial centre is too far from the vehicle origin
+[WARN] [1784194855.567913926] [vda_rhp_controller]: RHP rejected scan/control decision: scan initial centre is too far from the vehicle origin
+[WARN] [1784194856.608227322] [vda_rhp_controller]: RHP rejected scan/control decision: scan initial centre is too far from the vehicle origin
+[WARN] [1784194857.647213552] [vda_rhp_controller]: RHP rejected scan/control decision: scan initial centre is too far from the vehicle origin
+[WARN] [1784194858.688353037] [vda_rhp_controller]: RHP rejected scan/control decision: scan initial centre is too far from the vehicle origin
+[WARN] [1784194859.728397609] [vda_rhp_controller]: RHP rejected scan/control decision: scan initial centre is too far from the vehicle origin
+[WARN] [1784194860.768101087] [vda_rhp_controller]: RHP rejected scan/control decision: scan initial centre is too far from the vehicle origin
+[WARN] [1784194861.807773132] [vda_rhp_controller]: RHP rejected scan/control decision: scan initial centre is too far from the vehicle origin
+[WARN] [1784194862.848521545] [vda_rhp_controller]: RHP rejected scan/control decision: scan initial centre is too far from the vehicle origin
+[WARN] [1784194863.887947142] [vda_rhp_controller]: RHP rejected scan/control decision: scan initial centre is too far from the vehicle origin
+[WARN] [1784194864.929063406] [vda_rhp_controller]: RHP rejected scan/control decision: scan initial centre is too far from the vehicle origin
+[WARN] [1784194865.968841654] [vda_rhp_controller]: RHP rejected scan/control decision: scan initial centre is too far from the vehicle origin
+[WARN] [1784194867.008101561] [vda_rhp_controller]: RHP rejected scan/control decision: scan initial centre is too far from the vehicle origin
+[WARN] [1784194868.047814768] [vda_rhp_controller]: RHP rejected scan/control decision: scan initial centre is too far from the vehicle origin
+[WARN] [1784194869.089009172] [vda_rhp_controller]: RHP rejected scan/control decision: scan initial centre is too far from the vehicle origin
+[WARN] [1784194870.163019602] [vda_rhp_controller]: RHP rejected scan/control decision: scan initial centre is too far from the vehicle origin
+[WARN] [1784194871.167774198] [vda_rhp_controller]: RHP rejected scan/control decision: scan initial centre is too far from the vehicle origin
+[WARN] [1784194872.207684101] [vda_rhp_controller]: RHP rejected scan/control decision: scan initial centre is too far from the vehicle origin
+[WARN] [1784194873.247831176] [vda_rhp_controller]: RHP rejected scan/control decision: scan initial centre is too far from the vehicle origin
+[WARN] [1784194874.296693257] [vda_rhp_controller]: RHP rejected scan/control decision: scan initial centre is too far from the vehicle origin
+[WARN] [1784194875.327798322] [vda_rhp_controller]: RHP rejected scan/control decision: scan initial centre is too far from the vehicle origin
+[WARN] [1784194876.367544505] [vda_rhp_controller]: RHP rejected scan/control decision: scan initial centre is too far from the vehicle origin
+[WARN] [1784194877.409350440] [vda_rhp_controller]: RHP rejected scan/control decision: scan initial centre is too far from the vehicle origin
+[WARN] [1784194878.448490237] [vda_rhp_controller]: RHP rejected scan/control decision: scan initial centre is too far from the vehicle origin
+[WARN] [1784194879.487750023] [vda_rhp_controller]: RHP rejected scan/control decision: scan initial centre is too far from the vehicle origin
+[WARN] [1784194880.527726242] [vda_rhp_controller]: RHP rejected scan/control decision: scan initial centre is too far from the vehicle origin
+[WARN] [1784194881.575105636] [vda_rhp_controller]: RHP rejected scan/control decision: scan initial centre is too far from the vehicle origin
+[WARN] [1784194882.609301356] [vda_rhp_controller]: RHP rejected scan/control decision: scan initial centre is too far from the vehicle origin
+[WARN] [1784194883.647721070] [vda_rhp_controller]: RHP rejected scan/control decision: scan initial centre is too far from the vehicle origin
+[WARN] [1784194884.688344761] [vda_rhp_controller]: RHP rejected scan/control decision: scan initial centre is too far from the vehicle origin
+[WARN] [1784194885.727804030] [vda_rhp_controller]: RHP rejected scan/control decision: scan initial centre is too far from the vehicle origin
+[WARN] [1784194886.770941827] [vda_rhp_controller]: RHP rejected scan/control decision: scan initial centre is too far from the vehicle origin
+[WARN] [1784194887.807371459] [vda_rhp_controller]: RHP rejected scan/control decision: scan initial centre is too far from the vehicle origin
+[WARN] [1784194888.847476834] [vda_rhp_controller]: RHP rejected scan/control decision: scan initial centre is too far from the vehicle origin
+[WARN] [1784194889.887889715] [vda_rhp_controller]: RHP rejected scan/control decision: scan initial centre is too far from the vehicle origin
+[WARN] [1784194890.928672727] [vda_rhp_controller]: RHP rejected scan/control decision: scan initial centre is too far from the vehicle origin
+[WARN] [1784194891.968924337] [vda_rhp_controller]: RHP rejected scan/control decision: scan initial centre is too far from the vehicle origin
+[WARN] [1784194893.005830963] [vda_rhp_controller]: RHP rejected scan/control decision: scan initial centre is too far from the vehicle origin
+[WARN] [1784194894.062561180] [vda_rhp_controller]: RHP rejected scan/control decision: scan initial centre is too far from the vehicle origin
+[INFO] [1784194894.147459399] [rclcpp]: signal_handler(signal_value=2)
+Traceback (most recent call last):
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vda_rhp_benchmark/lib/vda_rhp_benchmark/vda_rhp_run_case", line 33, in <module>
+    sys.exit(load_entry_point('vda-rhp-benchmark', 'console_scripts', 'vda_rhp_run_case')())
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_sim/vda_rhp_benchmark/vda_rhp_benchmark/case_runner.py", line 3478, in main
+    return _relay_main(resolved_argv)
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_sim/vda_rhp_benchmark/vda_rhp_benchmark/case_runner.py", line 3466, in _relay_main
+    rclpy.spin(node)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/__init__.py", line 191, in spin
+    executor.spin_once()
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 711, in spin_once
+    handler, entity, node = self.wait_for_ready_callbacks(timeout_sec=timeout_sec)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 697, in wait_for_ready_callbacks
+    return next(self._cb_iter)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 593, in _wait_for_ready_callbacks
+    _rclpy.rclpy_wait(wait_set, timeout_nsec)
+KeyboardInterrupt
+Traceback (most recent call last):
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vda_rhp_benchmark/lib/vda_rhp_benchmark/vda_rhp_run_case", line 33, in <module>
+    sys.exit(load_entry_point('vda-rhp-benchmark', 'console_scripts', 'vda_rhp_run_case')())
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_sim/vda_rhp_benchmark/vda_rhp_benchmark/case_runner.py", line 3476, in main
+    return _monitor_main(resolved_argv)
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_sim/vda_rhp_benchmark/vda_rhp_benchmark/case_runner.py", line 3415, in _monitor_main
+    rclpy.spin(node)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/__init__.py", line 191, in spin
+    executor.spin_once()
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 711, in spin_once
+    handler, entity, node = self.wait_for_ready_callbacks(timeout_sec=timeout_sec)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 697, in wait_for_ready_callbacks
+    return next(self._cb_iter)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 593, in _wait_for_ready_callbacks
+    _rclpy.rclpy_wait(wait_set, timeout_nsec)
+KeyboardInterrupt
+/home/jetson/f1tenth_gym/gym/f110_gym/envs/base_classes.py:95: UserWarning: Chosen integrator is RK4. This is different from previous versions of the gym.
+  warnings.warn(f"Chosen integrator is RK4. This is different from previous versions of the gym.")
+Traceback (most recent call last):
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/install/vda_rhp_planner/lib/vda_rhp_planner/vda_rhp_controller", line 33, in <module>
+    sys.exit(load_entry_point('vda-rhp-planner', 'console_scripts', 'vda_rhp_controller')())
+  File "/home/jetson/slash_ws/.worktrees/vda-rhp-foundation/src/slash_navigation/vda_rhp_planner/vda_rhp_planner/rhp_node.py", line 1755, in main
+    rclpy.spin(node)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/__init__.py", line 191, in spin
+    executor.spin_once()
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 711, in spin_once
+    handler, entity, node = self.wait_for_ready_callbacks(timeout_sec=timeout_sec)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 697, in wait_for_ready_callbacks
+    return next(self._cb_iter)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/rclpy/executors.py", line 593, in _wait_for_ready_callbacks
+    _rclpy.rclpy_wait(wait_set, timeout_nsec)
+KeyboardInterrupt
