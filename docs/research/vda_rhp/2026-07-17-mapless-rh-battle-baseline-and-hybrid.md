@@ -1,10 +1,10 @@
 # Mapless RH：Battle Fast2 基线冻结与混合恢复正式 A/B 报告
 
 **日期：** 2026-07-17
-**状态：** 单赛道、单 seed 的 v4 正式仿真已跑通；严格相对 A/B 为 PASS。
-随后发现 v4 的自适应 rollout 曲率与最终执行转角存在证据错配，现已修复并通过
-60 秒无碰撞筛查，新的 120 秒双边正式 A/B 正在重跑。v4 数值保留为历史证据，最终
-论文引用应以修复后的新批次为准；多 seed 统计验证仍待完成。
+**状态：** 单赛道、单 seed 的 v5 正式双边仿真已跑通；严格相对 A/B 为 PASS。
+v5 已修复 v4 中 rollout 曲率与最终执行转角的证据错配，并在同一源码提交
+`a5e24be7200b5e521c85cf88d571c12f03229795` 上重跑 baseline/hybrid。多 seed
+统计验证仍待完成。
 
 ## 结论与当前路线决策
 
@@ -15,12 +15,13 @@ MCO 单圈实验使用同一车辆、地图、起点、seed、仿真步长、命
 
 当前 `mapless_rh_highspeed_hybrid` 的正式结果满足本阶段最重要的相对目标：
 
-- 首圈 `84.05999756 s`，比冻结 Battle 基线快 `2.36000061 s`，即 `2.73085%`；
+- 首圈 `84.04000092 s`，比本批次冻结 Battle 基线快 `1.55999756 s`，即
+  `1.82243%`；
 - 碰撞和重置均为 `0 / 0`；
-- 最小车体净空从 `0.0356325751 m` 提升到 `0.1162428367 m`，增加
-  `0.0806102616 m`，即 `226.226%`（约为基线的 `3.262` 倍）；
-- `120 s` 内进度从 `256.7999878 m` 提升到 `261.6098938 m`，增加
-  `4.8099060 m`，即 `1.873%`；
+- 最小车体净空从 `0.0423367065 m` 提升到 `0.0942185134 m`，增加
+  `0.0518818070 m`，即 `122.546%`（约为基线的 `2.225` 倍）；
+- `120 s` 内进度从 `258.4160461 m` 提升到 `267.7743530 m`，增加
+  `9.3583069 m`，即 `3.621%`；
 - 最大绝对转角记录为 `0.418900013 rad`，与仿真车辆合同中的
   `0.4189 rad` 限幅一致；多出的约 `1.3e-8 rad` 是 Float32 序列化误差。
 
@@ -32,7 +33,8 @@ MCO 单圈实验使用同一车辆、地图、起点、seed、仿真步长、命
 > 和车体净空仍然有效，但不能把其内部预测净空称为严格的“已执行命令轨迹认证”。
 > 当前代码已统一使用合同限幅后的实际主转角进行 rollout 和方向净空计算；修正后的
 > 60 秒筛查为 `0` 碰撞、`0` 复位、`0.1246940 m` 最小净空和
-> `132.4982 m` 进度。完整单圈结果将在新批次中替换本节的主结论。
+> `132.4982 m` 进度。随后完成的 v5 正式单圈结果就是本报告当前主结论；v4 只保留
+> 为审计历史，不再作为最终论文数值。
 
 ## 权威基线的冻结方式
 
@@ -58,18 +60,18 @@ method: battle_fast2_download_baseline
 
 ### 证据目录
 
-冻结 Battle 基线：
+冻结 Battle 基线（与 v5 同一源码提交重跑）：
 
 ```text
-results/battle_baseline_formal_lap_v1/
+results/battle_baseline_formal_lap_v2_commit_a5e24be/
   battle_fast2_mco_baseline_lap/
   battle_fast2_download_baseline/mco/seed_001/
 ```
 
-混合候选 v4：
+混合候选 v5：
 
 ```text
-results/mapless_rh_hybrid_formal_lap_v4/
+results/mapless_rh_hybrid_formal_lap_v5_commit_a5e24be/
   mapless_rh_highspeed_mco_lap/
   mapless_rh_highspeed_hybrid/mco/seed_001/
 ```
@@ -78,25 +80,37 @@ results/mapless_rh_hybrid_formal_lap_v4/
 `verdict.md`。首圈时间取自实验状态中 `lap_count` 第一次由 `0` 变为 `1` 的仿真
 时间，不是进程墙钟时间或终端运行时长。
 
+严格相对比较器的机器可读和 Markdown 报告位于：
+
+```text
+results/mapless_rh_ab_formal_v2_commit_a5e24be/relative_ab.json
+results/mapless_rh_ab_formal_v2_commit_a5e24be/relative_ab.md
+```
+
+比较器除性能门外，还会 fail-closed 校验 evidence/vehicle schema、正式完成状态、
+manifest 文件绑定、track/seed/duration、地图实际 SHA、车辆合同、几何、仿真步长和
+起点；ROS domain 和控制器身份允许按 A/B 设计不同。
+
 ### 同条件结果
 
-| 指标 | 冻结 Battle 基线 | Mapless RH hybrid v4 | 候选相对变化 |
+| 指标 | 冻结 Battle 基线 | Mapless RH hybrid v5 | 候选相对变化 |
 | --- | ---: | ---: | ---: |
-| first lap time | `86.41999817 s` | `84.05999756 s` | `-2.36000061 s` / `-2.73085%` |
+| first lap time | `85.59999847 s` | `84.04000092 s` | `-1.55999756 s` / `-1.82243%` |
 | lap count | `1` | `1` | 相同 |
 | collision / reset | `0 / 0` | `0 / 0` | 相同 |
-| minimum footprint clearance | `0.0356325751 m` | `0.1162428367 m` | `+0.0806102616 m` / `+226.226%` |
-| progress at `120 s` | `256.7999878 m` | `261.6098938 m` | `+4.8099060 m` / `+1.873%` |
-| speed P50 | `1.9446898 m/s` | `2.1192924 m/s` | `+0.1746026 m/s` |
-| speed P90 | `2.2450978 m/s` | `2.3811843 m/s` | `+0.1360866 m/s` |
-| speed P99 | `2.6959383 m/s` | `2.7189382 m/s` | `+0.0229999 m/s` |
-| maximum command speed | `2.6999996 m/s` | `2.9690256 m/s` | `+0.2690260 m/s` |
-| maximum absolute steering | `0.3790614 rad` | `0.418900013 rad` | 候选达到合同边界 |
+| minimum footprint clearance | `0.0423367065 m` | `0.0942185134 m` | `+0.0518818070 m` / `+122.546%` |
+| progress at `120 s` | `258.4160461 m` | `267.7743530 m` | `+9.3583069 m` / `+3.621%` |
+| speed P50 | `1.9446601 m/s` | `2.1225886 m/s` | `+0.1779286 m/s` |
+| speed P90 | `2.2456562 m/s` | `2.4206353 m/s` | `+0.1749791 m/s` |
+| speed P99 | `2.6957822 m/s` | `2.8846541 m/s` | `+0.1888718 m/s` |
+| maximum command speed | `2.6999996 m/s` | `2.9694836 m/s` | `+0.2694840 m/s` |
+| maximum absolute steering | `0.3673826 rad` | `0.418900013 rad` | 候选达到合同边界 |
 | command finite violations | `0` | `0` | 相同 |
-| real-time factor | `1.000165` | `0.999823` | 均约为 `1.0` |
+| real-time factor | `1.000172` | `1.000147` | 均约为 `1.0` |
 
-两条正式记录都以 `completed (duration_reached)` 正常结束。候选记录有 `5409` 条
-控制命令、`6089` 条扫描/状态记录；基线有 `6092` 条控制命令和扫描/状态记录。
+两条正式记录都以 `completed (duration_reached)` 正常结束。候选记录有 `5602` 条
+控制命令、`6232` 条扫描/状态记录；基线有 `6093` 条控制命令和 `6094` 条扫描/
+状态记录。
 
 ### 为什么两个 `verdict.md` 仍显示 FAIL
 
@@ -106,15 +120,16 @@ results/mapless_rh_hybrid_formal_lap_v4/
 minimum_clearance_m >= 0.43 m
 ```
 
-冻结 Battle 的净空是 `0.0356325751 m`，混合候选是 `0.1162428367 m`，因此二者
+冻结 Battle 的净空是 `0.0423367065 m`，混合候选是 `0.0942185134 m`，因此二者
 都会触发这个绝对门限。这里的 `FAIL` 不能解释为“候选没有超过 Battle”，也不能
 解释为碰撞或运行异常；二者碰撞/重置均为零，候选在同一评估器下的净空提高
-`226.226%` 且首圈快 `2.73085%`。
+`122.546%` 且首圈快 `1.82243%`。
 
 后续报告必须同时保留两种结论，不得删除或放宽旧门限来制造 PASS：
 
 1. **绝对安全合同结论：** 当前两者均未达到 `0.43 m`，仍需继续提高净空；
-2. **相对 A/B 结论：** hybrid v4 在本次同条件单 seed 中同时更快、净空更大。
+2. **相对 A/B 结论：** hybrid v5 在本次同条件单 seed 中同时更快、净空更大，
+   严格比较器 11 个性能/安全门全部 PASS。
 
 ## 当前混合架构
 
@@ -145,7 +160,7 @@ LaserScan
 - 转角速率限制只用于真正的弧源切换，不在偶发风险帧中二次扭曲 Battle 已选转角；
 - 没有任何可行候选时才停车。
 
-正式 v4 使用 `15` 条转角采样弧和 `scan_stride=2`，把恢复搜索的计算量控制在仿真
+正式 v5 使用 `15` 条转角采样弧和 `scan_stride=2`，把恢复搜索的计算量控制在仿真
 实时预算内。全局地图、中心线、真值里程、圈数和碰撞状态只供仿真/评估使用，不是
 控制器输入；正式控制权始终经过 `/drive_vda_shadow -> /drive_sim`，没有发布公共
 `/drive`。
@@ -156,9 +171,9 @@ LaserScan
 
 > 基于局部走廊置信度与制动可行裕度的多源轨迹仲裁及多弧恢复方法
 
-当前 v4 已实现其中最小可运行核心：**强手写主策略 + 独立可达弧的可行性/净空增益
+当前 v5 已实现其中最小可运行核心：**强手写主策略 + 独立可达弧的可行性/净空增益
 仲裁，以及对零速吸收态的显式消除**。下一阶段再加入局部走廊置信度、时间迟滞和
-制动裕度分级，形成完整论文方法。换言之，v4 是创新点的工程起点，不应声称已经
+制动裕度分级，形成完整论文方法。换言之，v5 是创新点的工程起点，不应声称已经
 完成“置信度时序模型”。
 
 以下内容已有大量公开工作，不能单独当成创新：
@@ -177,7 +192,7 @@ LaserScan
 
 论文写作必须区分：
 
-- **已实现并有证据：** v4 的主/备候选仲裁、净空改善门限、受限恢复、cap-only
+- **已实现并有证据：** v5 的主/备候选仲裁、净空改善门限、受限恢复、cap-only
   速度层、正式单 seed A/B；
 - **下一阶段待实现/验证：** 显式走廊置信度、时序迟滞、制动裕度分级、多 seed
   统计、第二赛道、真车；
@@ -200,8 +215,9 @@ LaserScan
 | `43` 条弧、全 `1080` 束扫描 | 正式运行计算过慢，控制命令显著少于扫描 | 采用 `15` 条弧和 `scan_stride=2`，算法可行性必须包含实时计算可行性 |
 | 普通安全调度器全面重写 Battle 速度 | 破坏原策略在安全帧的速度形状 | 改为 cap-only：安全时透传，只在必要时向下限速 |
 
-最终手动候选曾达到约 `81.80 s`，但正式可引用结果只能是绑定 rosbag、metrics 和
-verdict 的 v4：`84.05999756 s`。调参中更快的临时观察不得替代正式记录。
+最终手动候选曾达到约 `81.80 s`，但正式可引用结果只能是绑定 rosbag、metrics、
+manifest 和相对 A/B 报告的 v5：`84.04000092 s`。调参中更快的临时观察不得替代
+正式记录；存在预测—执行错配的 v4 也不得替代 v5。
 
 ## 公开研究与代码边界
 
@@ -306,6 +322,19 @@ bash scripts/run_vda_rhp_benchmark.sh \
   --ros-localhost-only 1
 ```
 
+### 生成严格相对 A/B 报告
+
+把下面两个 metrics 路径替换成刚生成的叶子目录。比较器任一共同条件不一致、字段
+缺失、非有限数值、未完赛、碰撞/复位、圈速不快、净空不增或转角越界都会返回非零：
+
+```bash
+vda_rhp_compare_mapless_rh_ab \
+  --baseline-metrics results/battle_baseline_formal_lap_repro/battle_fast2_mco_baseline_lap/battle_fast2_download_baseline/mco/seed_001/metrics.json \
+  --hybrid-metrics results/mapless_rh_hybrid_formal_lap_repro/mapless_rh_highspeed_mco_lap/mapless_rh_highspeed_hybrid/mco/seed_001/metrics.json \
+  --json-out results/mapless_rh_ab_repro/relative_ab.json \
+  --markdown-out results/mapless_rh_ab_repro/relative_ab.md
+```
+
 正式对比只接受完整、非覆盖、输入绑定一致的结果目录。若代码、manifest、车辆合同、
 地图摘要或依赖锁变化，应视为新实验批次，不与旧批次伪装成同一冻结 A/B。
 
@@ -316,7 +345,7 @@ bash scripts/run_vda_rhp_benchmark.sh \
 1. 固定当前代码 revision、车辆合同、MCO 地图摘要和两个 manifest；
 2. 保存严格相对 A/B 报告：圈速、碰撞/重置、净空、进度、命令有限性和 RTF；
 3. 把 `0.43 m` 绝对门限与“相对优于 Battle”的结论并列，不为了 PASS 改门限；
-4. 将 hybrid v4 作为后续所有改动的消融起点。
+4. 将 hybrid v5（commit `a5e24be`）作为后续所有改动的消融起点。
 
 ### P1：补齐最小论文方法，不大改控制器
 
@@ -352,4 +381,4 @@ multi-seed 实验。若 MCO 和第二赛道方向一致，就已经形成一个�
 4. 最后再做保守低速真车可行性展示。
 
 如果多 seed 结果不显著，应如实报告，并开启一个新的、明确标记的调参批次；不得把
-当前单 seed 的 `2.73085%` 写成已证明的总体性能提升。
+当前单 seed 的 `1.82243%` 写成已证明的总体性能提升。
