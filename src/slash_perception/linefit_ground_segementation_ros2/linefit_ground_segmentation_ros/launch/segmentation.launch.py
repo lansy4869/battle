@@ -18,7 +18,9 @@ def generate_launch_description():
             package='linefit_ground_segmentation_ros',
             executable='ground_segmentation_node',
             output='screen',
-            parameters=[params_file])
+            parameters=[params_file],
+            respawn=True,
+            respawn_delay=1.0)
 
 
     ld = LaunchDescription()

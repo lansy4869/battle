@@ -45,6 +45,7 @@
 #include <ackermann_mux/ackermann_mux.hpp>
 
 #include <memory>
+#include <chrono>
 #include <string>
 #include <vector>
 
@@ -82,7 +83,8 @@ public:
     timeout_(timeout),
     priority_(clamp(priority, priority_type(0), priority_type(255))),
     mux_(mux),
-    stamp_(0)
+    received_(false),
+    source_sequence_(0)
   {
     RCLCPP_INFO(
       mux_->get_logger(),
@@ -102,8 +104,14 @@ public:
    */
   bool hasExpired() const
   {
-    return (timeout_.seconds() > 0.0) && (
-      (mux_->now().seconds() - stamp_.seconds()) > timeout_.seconds());
+    if (!received_) {
+      return true;
+    }
+    if (timeout_.seconds() <= 0.0) {
+      return false;
+    }
+    const auto age_ns = AckermannMux::steadyNowNs() - receive_steady_ns_;
+    return age_ns > static_cast<int64_t>(timeout_.seconds() * 1.0e9);
   }
 
   const std::string & getName() const
@@ -130,10 +138,13 @@ public:
     return priority_;
   }
 
-  const T & getStamp() const
+  int64_t getReceiveSteadyNs() const
   {
-    return stamp_;
+    return receive_steady_ns_;
   }
+
+  uint64_t getSourceSequence() const {return source_sequence_;}
+  bool hasMessage() const {return received_;}
 
   const T & getMessage() const
   {
@@ -150,7 +161,9 @@ protected:
 protected:
   AckermannMux * mux_;
 
-  rclcpp::Time stamp_;
+  int64_t receive_steady_ns_{0};
+  bool received_;
+  uint64_t source_sequence_;
   T msg_;
 };
 
@@ -171,7 +184,7 @@ public:
   : base_type(name, topic, timeout, priority, mux)
   {
     subscriber_ = mux_->create_subscription<ackermann_msgs::msg::AckermannDriveStamped>(
-      topic_, rclcpp::SystemDefaultsQoS(),
+      topic_, rclcpp::QoS(rclcpp::KeepLast(1)).reliable().durability_volatile(),
       std::bind(&VelocityTopicHandle::callback, this, std::placeholders::_1));
 
     // subscriber_ = nh_.create_subscription<ackermann_msgs::msg::AckermannDriveStamped>(
@@ -187,16 +200,11 @@ public:
 
   void callback(const ackermann_msgs::msg::AckermannDriveStamped::ConstSharedPtr msg)
   {
-    stamp_ = mux_->now();
+    receive_steady_ns_ = AckermannMux::steadyNowNs();
+    received_ = true;
+    ++source_sequence_;
     msg_ = *msg;
-
-    // Check if this ackermann drive has priority.
-    // Note that we have to check all the locks because they might time out
-    // and since we have several topics we must look for the highest one in
-    // all the topic list; so far there's no O(1) solution.
-    if (mux_->hasPriority(*this)) {
-      mux_->publishAckermann(msg);
-    }
+    mux_->handleVelocity(*this, msg);
   }
 };
 
@@ -217,7 +225,7 @@ public:
   : base_type(name, topic, timeout, priority, mux)
   {
     subscriber_ = mux_->create_subscription<std_msgs::msg::Bool>(
-      topic_, rclcpp::SystemDefaultsQoS(),
+      topic_, rclcpp::QoS(rclcpp::KeepLast(1)).reliable().durability_volatile(),
       std::bind(&LockTopicHandle::callback, this, std::placeholders::_1));
   }
 
@@ -232,7 +240,9 @@ public:
 
   void callback(const std_msgs::msg::Bool::ConstSharedPtr msg)
   {
-    stamp_ = mux_->now();
+    receive_steady_ns_ = AckermannMux::steadyNowNs();
+    received_ = true;
+    ++source_sequence_;
     msg_ = *msg;
   }
 };

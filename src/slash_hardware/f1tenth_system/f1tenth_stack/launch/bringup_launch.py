@@ -25,7 +25,11 @@ from launch_ros.actions import Node
 from launch.substitutions import Command
 from launch.substitutions import LaunchConfiguration
 from launch.actions import DeclareLaunchArgument
+from launch.actions import EmitEvent
 from launch.actions import IncludeLaunchDescription
+from launch.actions import RegisterEventHandler
+from launch.event_handlers import OnProcessExit
+from launch.events import Shutdown
 from launch_xml.launch_description_sources import XMLLaunchDescriptionSource
 from ament_index_python.packages import get_package_share_directory
 import os
@@ -68,8 +72,13 @@ def generate_launch_description():
         'mux_config',
         default_value=mux_config,
         description='Descriptions for ackermann mux configs')
+    mux_output_la = DeclareLaunchArgument(
+        'mux_output_topic',
+        default_value='/ackermann_cmd',
+        description='Actual ackermann_mux legacy command output topic')
 
-    ld = LaunchDescription([joy_la, vesc_la, sensors_la, mux_la])
+    ld = LaunchDescription([
+        joy_la, vesc_la, sensors_la, mux_la, mux_output_la])
 
     joy_node = Node(
         package='joy',
@@ -87,13 +96,17 @@ def generate_launch_description():
         package='vesc_ackermann',
         executable='ackermann_to_vesc_node',
         name='ackermann_to_vesc_node',
-        parameters=[LaunchConfiguration('vesc_config')]
+        parameters=[LaunchConfiguration('vesc_config')],
+        respawn=True,
+        respawn_delay=1.0
     )
     vesc_to_odom_node = Node(
         package='vesc_ackermann',
         executable='vesc_to_odom_node',
         name='vesc_to_odom_node',
-        parameters=[LaunchConfiguration('vesc_config')]
+        parameters=[LaunchConfiguration('vesc_config')],
+        respawn=True,
+        respawn_delay=1.0
     )
     vesc_driver_node = Node(
         package='vesc_driver',
@@ -101,6 +114,13 @@ def generate_launch_description():
         name='vesc_driver_node',
         parameters=[LaunchConfiguration('vesc_config')]
     )
+    # A VESC serial reconnect does not reliably recover ROS publishers when
+    # this Foxy driver is respawned in isolation.  Restart the complete launch
+    # so the driver, conversion nodes and DDS endpoints are rebuilt together.
+    vesc_exit_shutdown = RegisterEventHandler(OnProcessExit(
+        target_action=vesc_driver_node,
+        on_exit=[EmitEvent(event=Shutdown(
+            reason='VESC driver exited; restarting complete stack'))]))
     throttle_interpolator_node = Node(
         package='f1tenth_stack',
         executable='throttle_interpolator',
@@ -118,7 +138,10 @@ def generate_launch_description():
         executable='ackermann_mux',
         name='ackermann_mux',
         parameters=[LaunchConfiguration('mux_config')],
-        remappings=[('ackermann_cmd_out', 'ackermann_drive')]
+        respawn=True,
+        respawn_delay=1.0,
+        remappings=[
+            ('ackermann_cmd', LaunchConfiguration('mux_output_topic'))]
     )
     static_tf_node = Node(
         package='tf2_ros',
@@ -132,6 +155,7 @@ def generate_launch_description():
     ld.add_action(joy_teleop_node)
     ld.add_action(ackermann_to_vesc_node)
     ld.add_action(vesc_to_odom_node)
+    ld.add_action(vesc_exit_shutdown)
     ld.add_action(vesc_driver_node)
     # ld.add_action(throttle_interpolator_node)
     # ld.add_action(urg_node)

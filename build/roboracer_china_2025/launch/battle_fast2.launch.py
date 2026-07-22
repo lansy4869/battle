@@ -1,1 +1,0 @@
-/home/jetson/slash_ws/src/slash_navigation/roboracer_china_2025/launch/battle_fast2.launch.py

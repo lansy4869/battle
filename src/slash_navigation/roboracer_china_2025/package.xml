@@ -2,7 +2,7 @@
 <package format="3">
   <name>roboracer_china_2025</name>
   <version>0.0.1</version>
-  <description>Battle fast2 reactive navigation node ported to ROS2 for F1TENTH.</description>
+  <description>Deterministic mapless reactive navigation for an Ackermann racer.</description>
 
   <maintainer email="jetson@todo.todo">jetson</maintainer>
   <license>Apache-2.0</license>
@@ -12,9 +12,12 @@
   <exec_depend>rclpy</exec_depend>
   <exec_depend>sensor_msgs</exec_depend>
   <exec_depend>ackermann_msgs</exec_depend>
-  <exec_depend>visualization_msgs</exec_depend>
-  <exec_depend>geometry_msgs</exec_depend>
   <exec_depend>builtin_interfaces</exec_depend>
+  <exec_depend>ackermann_mux_msgs</exec_depend>
+  <exec_depend>diagnostic_msgs</exec_depend>
+  <exec_depend>nav_msgs</exec_depend>
+  <exec_depend>std_msgs</exec_depend>
+  <exec_depend>std_srvs</exec_depend>
   <exec_depend>python3-numpy</exec_depend>
 
   <exec_depend>launch</exec_depend>

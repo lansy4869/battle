@@ -39,7 +39,11 @@
 #include <rclcpp/rclcpp.hpp>
 #include <std_msgs/msg/bool.hpp>
 #include <ackermann_msgs/msg/ackermann_drive_stamped.hpp>
+#include <ackermann_mux_msgs/msg/ackermann_mux_envelope.hpp>
+#include <diagnostic_msgs/msg/diagnostic_array.hpp>
+#include <unique_identifier_msgs/msg/uuid.hpp>
 
+#include <chrono>
 #include <list>
 #include <memory>
 #include <string>
@@ -67,22 +71,26 @@ public:
   using velocity_topic_container = handle_container<VelocityTopicHandle>;
   using lock_topic_container = handle_container<LockTopicHandle>;
 
-  explicit AckermannMux();
+  AckermannMux();
   ~AckermannMux() = default;
 
   void init();
 
   bool hasPriority(const VelocityTopicHandle & ackermann);
-
-  void publishAckermann(const ackermann_msgs::msg::AckermannDriveStamped::ConstSharedPtr & msg);
+  void handleVelocity(
+    VelocityTopicHandle & handle,
+    const ackermann_msgs::msg::AckermannDriveStamped::ConstSharedPtr & msg);
 
   void updateDiagnostics();
+
+  static int64_t steadyNowNs();
 
 protected:
   typedef AckermannMuxDiagnostics diagnostics_type;
   typedef AckermannMuxDiagnosticsStatus status_type;
 
   rclcpp::TimerBase::SharedPtr diagnostics_timer_;
+  rclcpp::TimerBase::SharedPtr arbitration_timer_;
 
   static constexpr std::chrono::duration<int64_t> DIAGNOSTICS_PERIOD = 1s;
 
@@ -96,13 +104,26 @@ protected:
   std::shared_ptr<lock_topic_container> lock_hs_;
 
   rclcpp::Publisher<ackermann_msgs::msg::AckermannDriveStamped>::SharedPtr cmd_pub_;
+  rclcpp::Publisher<ackermann_mux_msgs::msg::AckermannMuxEnvelope>::SharedPtr envelope_pub_;
+  rclcpp::Publisher<diagnostic_msgs::msg::DiagnosticArray>::SharedPtr selection_pub_;
 
   ackermann_msgs::msg::AckermannDriveStamped last_cmd_;
+  unique_identifier_msgs::msg::UUID mux_instance_id_;
+  uint64_t selection_sequence_{0};
+  std::string active_source_;
+  double navigation_stop_timeout_s_{0.30};
+  double stop_schedule_margin_s_{0.010};
+  std::string selection_status_name_{"safety/mux_selection"};
 
   template<typename T>
   void getTopicHandles(const std::string & param_name, handle_container<T> & topic_hs);
 
   int getLockPriority();
+  VelocityTopicHandle * bestVelocity();
+  void checkSourceTransition();
+  void publishSelected(VelocityTopicHandle & handle);
+  void publishSelectionDiagnostic(
+    const ackermann_mux_msgs::msg::AckermannMuxEnvelope & envelope);
 
   std::shared_ptr<diagnostics_type> diagnostics_;
   std::shared_ptr<status_type> status_;

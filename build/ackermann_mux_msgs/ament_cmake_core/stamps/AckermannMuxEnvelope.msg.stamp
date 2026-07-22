@@ -1,0 +1,17 @@
+# Command and provenance are kept in one DDS sample so safety consumers never
+# reconstruct ownership by pairing independent topics.
+ackermann_msgs/AckermannDriveStamped command
+unique_identifier_msgs/UUID mux_instance_id
+unique_identifier_msgs/UUID watchdog_instance_id
+string source_name
+string source_topic
+uint8 priority
+uint64 source_sequence
+uint64 selection_sequence
+uint64 apply_sequence
+int64 source_receive_steady_ns
+int64 source_deadline_steady_ns
+int64 selection_steady_ns
+builtin_interfaces/Time apply_publish_ros_stamp
+int64 apply_publish_steady_ns
+bool watchdog_stop

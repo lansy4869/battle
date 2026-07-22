@@ -1,0 +1,18 @@
+[Unit]
+Description=Slash-MARC fail-locked mapless reactive vehicle stack
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/jetson/slash_ws
+ExecStart=/home/jetson/slash_ws/scripts/start_mapless_reactive.sh
+Restart=always
+RestartSec=2
+KillSignal=SIGINT
+TimeoutStopSec=20
+Environment=ROS_DOMAIN_ID=0
+Environment=RCUTILS_COLORIZED_OUTPUT=0
+
+[Install]
+WantedBy=default.target

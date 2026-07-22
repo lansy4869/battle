@@ -1,0 +1,228 @@
+[0.085s] Invoking command in '/home/jetson/slash_ws/build/ackermann_mux_msgs': CMAKE_PREFIX_PATH=${CMAKE_PREFIX_PATH}:/home/jetson/slash_ws/install/f1tenth_stack:/home/jetson/slash_ws/install/twist_to_ackermann:/home/jetson/slash_ws/install/joy_teleop:/home/jetson/slash_ws/install/roboracer_china_2025:/home/jetson/slash_ws/install/mouse_teleop:/home/jetson/slash_ws/install/key_teleop:/opt/ros/foxy /home/jetson/.local/bin/cmake /home/jetson/slash_ws/src/slash_hardware/f1tenth_system/ackermann_mux_msgs -DAMENT_CMAKE_SYMLINK_INSTALL=1 -DCMAKE_INSTALL_PREFIX=/home/jetson/slash_ws/install/ackermann_mux_msgs
+[0.264s] -- The C compiler identification is GNU 9.4.0
+[0.376s] -- The CXX compiler identification is GNU 9.4.0
+[0.474s] -- Detecting C compiler ABI info
+[0.680s] -- Detecting C compiler ABI info - done
+[0.716s] -- Check for working C compiler: /usr/bin/cc - skipped
+[0.716s] -- Detecting C compile features
+[0.727s] -- Detecting C compile features - done
+[0.772s] -- Detecting CXX compiler ABI info
+[0.970s] -- Detecting CXX compiler ABI info - done
+[0.990s] -- Check for working CXX compiler: /usr/bin/c++ - skipped
+[0.991s] -- Detecting CXX compile features
+[0.992s] -- Detecting CXX compile features - done
+[0.998s] -- Found ament_cmake: 0.9.12 (/opt/ros/foxy/share/ament_cmake/cmake)
+[1.019s] CMake Warning (dev) at /opt/ros/foxy/share/ament_cmake_core/cmake/core/python.cmake:22 (find_package):
+[1.020s]   Policy CMP0148 is not set: The FindPythonInterp and FindPythonLibs modules
+[1.020s]   are removed.  Run "cmake --help-policy CMP0148" for policy details.  Use
+[1.020s]   the cmake_policy command to set the policy and suppress this warning.
+[1.020s] 
+[1.020s] Call Stack (most recent call first):
+[1.020s]   /opt/ros/foxy/share/ament_cmake_core/cmake/core/all.cmake:53 (include)
+[1.021s]   /opt/ros/foxy/share/ament_cmake_core/cmake/ament_cmake_core-extras.cmake:17 (include)
+[1.021s]   /opt/ros/foxy/share/ament_cmake_core/cmake/ament_cmake_coreConfig.cmake:41 (include)
+[1.021s]   /opt/ros/foxy/share/ament_cmake/cmake/ament_cmake_export_dependencies-extras.cmake:15 (find_package)
+[1.021s]   /opt/ros/foxy/share/ament_cmake/cmake/ament_cmakeConfig.cmake:41 (include)
+[1.021s]   CMakeLists.txt:4 (find_package)
+[1.021s] This warning is for project developers.  Use -Wno-dev to suppress it.
+[1.021s] 
+[1.051s] -- Found PythonInterp: /usr/bin/python3 (found suitable version "3.8.10", minimum required is "3") 
+[1.051s] -- Using PYTHON_EXECUTABLE: /usr/bin/python3
+[1.690s] -- Override CMake install command with custom implementation using symlinks instead of copying resources
+[1.737s] -- Found rosidl_default_generators: 1.0.1 (/opt/ros/foxy/share/rosidl_default_generators/cmake)
+[1.748s] -- Using all available rosidl_typesupport_c: rosidl_typesupport_fastrtps_c;rosidl_typesupport_introspection_c
+[1.761s] -- Found rosidl_adapter: 1.3.1 (/opt/ros/foxy/share/rosidl_adapter/cmake)
+[2.058s] -- Found OpenSSL: /usr/lib/aarch64-linux-gnu/libcrypto.so (found version "1.1.1f")  
+[2.142s] -- Found FastRTPS: /opt/ros/foxy/include  
+[2.321s] -- Using all available rosidl_typesupport_cpp: rosidl_typesupport_fastrtps_cpp;rosidl_typesupport_introspection_cpp
+[2.387s] -- Found ackermann_msgs: 2.0.2 (/opt/ros/foxy/share/ackermann_msgs/cmake)
+[2.510s] -- Found unique_identifier_msgs: 2.1.3 (/opt/ros/foxy/share/unique_identifier_msgs/cmake)
+[2.539s] CMake Warning (dev) at /opt/ros/foxy/share/rosidl_adapter/cmake/rosidl_adapt_interfaces.cmake:40 (find_package):
+[2.539s]   Policy CMP0148 is not set: The FindPythonInterp and FindPythonLibs modules
+[2.539s]   are removed.  Run "cmake --help-policy CMP0148" for policy details.  Use
+[2.540s]   the cmake_policy command to set the policy and suppress this warning.
+[2.540s] 
+[2.540s] Call Stack (most recent call first):
+[2.540s]   /opt/ros/foxy/share/rosidl_cmake/cmake/rosidl_generate_interfaces.cmake:130 (rosidl_adapt_interfaces)
+[2.540s]   CMakeLists.txt:10 (rosidl_generate_interfaces)
+[2.540s] This warning is for project developers.  Use -Wno-dev to suppress it.
+[2.540s] 
+[2.599s] -- Found PythonInterp: /usr/bin/python3 (found version "3.8.10") 
+[2.920s] -- Found ament_cmake_ros: 0.9.2 (/opt/ros/foxy/share/ament_cmake_ros/cmake)
+[3.352s] -- Using all available rosidl_typesupport_c: rosidl_typesupport_fastrtps_c;rosidl_typesupport_introspection_c
+[3.495s] -- Using all available rosidl_typesupport_cpp: rosidl_typesupport_fastrtps_cpp;rosidl_typesupport_introspection_cpp
+[3.511s] CMake Warning (dev) at /opt/ros/foxy/share/rosidl_generator_py/cmake/rosidl_generator_py_generate_interfaces.cmake:20 (find_package):
+[3.511s]   Policy CMP0148 is not set: The FindPythonInterp and FindPythonLibs modules
+[3.512s]   are removed.  Run "cmake --help-policy CMP0148" for policy details.  Use
+[3.512s]   the cmake_policy command to set the policy and suppress this warning.
+[3.512s] 
+[3.512s] Call Stack (most recent call first):
+[3.512s]   /opt/ros/foxy/share/ament_cmake_core/cmake/core/ament_execute_extensions.cmake:48 (include)
+[3.512s]   /opt/ros/foxy/share/rosidl_cmake/cmake/rosidl_generate_interfaces.cmake:286 (ament_execute_extensions)
+[3.512s]   CMakeLists.txt:10 (rosidl_generate_interfaces)
+[3.512s] This warning is for project developers.  Use -Wno-dev to suppress it.
+[3.512s] 
+[3.572s] -- Found PythonInterp: /usr/bin/python3 (found suitable version "3.8.10", minimum required is "3.5") 
+[3.573s] -- Found python_cmake_module: 0.8.1 (/opt/ros/foxy/share/python_cmake_module/cmake)
+[3.573s] CMake Warning (dev) at /opt/ros/foxy/share/python_cmake_module/cmake/Modules/FindPythonExtra.cmake:45 (find_package):
+[3.574s]   Policy CMP0148 is not set: The FindPythonInterp and FindPythonLibs modules
+[3.574s]   are removed.  Run "cmake --help-policy CMP0148" for policy details.  Use
+[3.574s]   the cmake_policy command to set the policy and suppress this warning.
+[3.574s] 
+[3.574s] Call Stack (most recent call first):
+[3.574s]   /opt/ros/foxy/share/rosidl_generator_py/cmake/rosidl_generator_py_generate_interfaces.cmake:23 (find_package)
+[3.575s]   /opt/ros/foxy/share/ament_cmake_core/cmake/core/ament_execute_extensions.cmake:48 (include)
+[3.575s]   /opt/ros/foxy/share/rosidl_cmake/cmake/rosidl_generate_interfaces.cmake:286 (ament_execute_extensions)
+[3.575s]   CMakeLists.txt:10 (rosidl_generate_interfaces)
+[3.575s] This warning is for project developers.  Use -Wno-dev to suppress it.
+[3.575s] 
+[3.635s] CMake Warning (dev) at /opt/ros/foxy/share/python_cmake_module/cmake/Modules/FindPythonExtra.cmake:133 (find_package):
+[3.636s]   Policy CMP0148 is not set: The FindPythonInterp and FindPythonLibs modules
+[3.636s]   are removed.  Run "cmake --help-policy CMP0148" for policy details.  Use
+[3.636s]   the cmake_policy command to set the policy and suppress this warning.
+[3.636s] 
+[3.636s] Call Stack (most recent call first):
+[3.636s]   /opt/ros/foxy/share/rosidl_generator_py/cmake/rosidl_generator_py_generate_interfaces.cmake:23 (find_package)
+[3.636s]   /opt/ros/foxy/share/ament_cmake_core/cmake/core/ament_execute_extensions.cmake:48 (include)
+[3.636s]   /opt/ros/foxy/share/rosidl_cmake/cmake/rosidl_generate_interfaces.cmake:286 (ament_execute_extensions)
+[3.637s]   CMakeLists.txt:10 (rosidl_generate_interfaces)
+[3.637s] This warning is for project developers.  Use -Wno-dev to suppress it.
+[3.637s] 
+[3.644s] -- Found PythonLibs: /usr/lib/aarch64-linux-gnu/libpython3.8.so (found suitable version "3.8.10", minimum required is "3.5") 
+[3.646s] -- Using PYTHON_EXECUTABLE: /usr/bin/python3
+[3.647s] -- Using PYTHON_INCLUDE_DIRS: /usr/include/python3.8
+[3.647s] -- Using PYTHON_LIBRARIES: /usr/lib/aarch64-linux-gnu/libpython3.8.so
+[3.695s] -- Found PythonExtra: .so  
+[4.501s] -- Configuring done (4.4s)
+[4.678s] -- Generating done (0.2s)
+[4.732s] -- Build files have been written to: /home/jetson/slash_ws/build/ackermann_mux_msgs
+[4.793s] Invoked command in '/home/jetson/slash_ws/build/ackermann_mux_msgs' returned '0': CMAKE_PREFIX_PATH=${CMAKE_PREFIX_PATH}:/home/jetson/slash_ws/install/f1tenth_stack:/home/jetson/slash_ws/install/twist_to_ackermann:/home/jetson/slash_ws/install/joy_teleop:/home/jetson/slash_ws/install/roboracer_china_2025:/home/jetson/slash_ws/install/mouse_teleop:/home/jetson/slash_ws/install/key_teleop:/opt/ros/foxy /home/jetson/.local/bin/cmake /home/jetson/slash_ws/src/slash_hardware/f1tenth_system/ackermann_mux_msgs -DAMENT_CMAKE_SYMLINK_INSTALL=1 -DCMAKE_INSTALL_PREFIX=/home/jetson/slash_ws/install/ackermann_mux_msgs
+[4.795s] Invoking command in '/home/jetson/slash_ws/build/ackermann_mux_msgs': CMAKE_PREFIX_PATH=${CMAKE_PREFIX_PATH}:/home/jetson/slash_ws/install/f1tenth_stack:/home/jetson/slash_ws/install/twist_to_ackermann:/home/jetson/slash_ws/install/joy_teleop:/home/jetson/slash_ws/install/roboracer_china_2025:/home/jetson/slash_ws/install/mouse_teleop:/home/jetson/slash_ws/install/key_teleop:/opt/ros/foxy /home/jetson/.local/bin/cmake --build /home/jetson/slash_ws/build/ackermann_mux_msgs -- -j8 -l8
+[5.036s] [  3%] Generating C code for ROS interfaces
+[5.060s] [  6%] Generating C++ code for ROS interfaces
+[5.856s] [  6%] Built target ackermann_mux_msgs__cpp
+[5.905s] [  9%] Generating C++ type support dispatch for ROS interfaces
+[5.931s] [ 12%] Generating C++ type support for eProsima Fast-RTPS
+[5.947s] [ 16%] Generating C++ introspection for ROS interfaces
+[6.391s] [ 19%] Building C object CMakeFiles/ackermann_mux_msgs__rosidl_generator_c.dir/rosidl_generator_c/ackermann_mux_msgs/msg/detail/ackermann_mux_envelope__functions.c.o
+[6.672s] [ 22%] Building CXX object CMakeFiles/ackermann_mux_msgs__rosidl_typesupport_cpp.dir/rosidl_typesupport_cpp/ackermann_mux_msgs/msg/ackermann_mux_envelope__type_support.cpp.o
+[6.748s] [ 25%] Linking C shared library libackermann_mux_msgs__rosidl_generator_c.so
+[6.810s] [ 29%] Building CXX object CMakeFiles/ackermann_mux_msgs__rosidl_typesupport_introspection_cpp.dir/rosidl_typesupport_introspection_cpp/ackermann_mux_msgs/msg/detail/ackermann_mux_envelope__type_support.cpp.o
+[6.960s] [ 29%] Built target ackermann_mux_msgs__rosidl_generator_c
+[7.036s] [ 32%] Generating C type support dispatch for ROS interfaces
+[7.056s] [ 35%] Generating C introspection for ROS interfaces
+[7.715s] [ 38%] Linking CXX shared library libackermann_mux_msgs__rosidl_typesupport_cpp.so
+[7.803s] [ 41%] Building CXX object CMakeFiles/ackermann_mux_msgs__rosidl_typesupport_fastrtps_cpp.dir/rosidl_typesupport_fastrtps_cpp/ackermann_mux_msgs/msg/detail/dds_fastrtps/ackermann_mux_envelope__type_support.cpp.o
+[7.944s] [ 41%] Built target ackermann_mux_msgs__rosidl_typesupport_cpp
+[8.701s] [ 45%] Building CXX object CMakeFiles/ackermann_mux_msgs__rosidl_typesupport_c.dir/rosidl_typesupport_c/ackermann_mux_msgs/msg/ackermann_mux_envelope__type_support.cpp.o
+[8.975s] [ 48%] Linking CXX shared library libackermann_mux_msgs__rosidl_typesupport_c.so
+[9.136s] [ 51%] Building C object CMakeFiles/ackermann_mux_msgs__rosidl_typesupport_introspection_c.dir/rosidl_typesupport_introspection_c/ackermann_mux_msgs/msg/detail/ackermann_mux_envelope__type_support.c.o
+[9.208s] [ 54%] Linking CXX shared library libackermann_mux_msgs__rosidl_typesupport_introspection_cpp.so
+[9.249s] [ 54%] Built target ackermann_mux_msgs__rosidl_typesupport_c
+[9.274s] [ 58%] Linking C shared library libackermann_mux_msgs__rosidl_typesupport_introspection_c.so
+[9.461s] [ 58%] Built target ackermann_mux_msgs__rosidl_typesupport_introspection_c
+[9.473s] [ 58%] Built target ackermann_mux_msgs__rosidl_typesupport_introspection_cpp
+[10.201s] [ 61%] Linking CXX shared library libackermann_mux_msgs__rosidl_typesupport_fastrtps_cpp.so
+[10.698s] [ 61%] Built target ackermann_mux_msgs__rosidl_typesupport_fastrtps_cpp
+[10.764s] [ 64%] Generating C type support for eProsima Fast-RTPS
+[12.511s] [ 67%] Building CXX object CMakeFiles/ackermann_mux_msgs__rosidl_typesupport_fastrtps_c.dir/rosidl_typesupport_fastrtps_c/ackermann_mux_msgs/msg/detail/ackermann_mux_envelope__type_support_c.cpp.o
+[15.370s] [ 70%] Linking CXX shared library libackermann_mux_msgs__rosidl_typesupport_fastrtps_c.so
+[15.915s] [ 70%] Built target ackermann_mux_msgs__rosidl_typesupport_fastrtps_c
+[16.035s] [ 70%] Built target ackermann_mux_msgs
+[16.143s] [ 74%] Generating Python code for ROS interfaces
+[18.635s] [ 74%] Built target ackermann_mux_msgs__py
+[18.746s] [ 77%] Building C object CMakeFiles/ackermann_mux_msgs__python.dir/rosidl_generator_py/ackermann_mux_msgs/msg/_ackermann_mux_envelope_s.c.o
+[19.416s] [ 80%] Linking C shared library rosidl_generator_py/ackermann_mux_msgs/libackermann_mux_msgs__python.so
+[19.810s] [ 80%] Built target ackermann_mux_msgs__python
+[19.968s] [ 90%] Building C object CMakeFiles/ackermann_mux_msgs__rosidl_typesupport_introspection_c__pyext.dir/rosidl_generator_py/ackermann_mux_msgs/_ackermann_mux_msgs_s.ep.rosidl_typesupport_introspection_c.c.o
+[19.969s] [ 90%] Building C object CMakeFiles/ackermann_mux_msgs__rosidl_typesupport_fastrtps_c__pyext.dir/rosidl_generator_py/ackermann_mux_msgs/_ackermann_mux_msgs_s.ep.rosidl_typesupport_fastrtps_c.c.o
+[19.969s] [ 90%] Building C object CMakeFiles/ackermann_mux_msgs__rosidl_typesupport_c__pyext.dir/rosidl_generator_py/ackermann_mux_msgs/_ackermann_mux_msgs_s.ep.rosidl_typesupport_c.c.o
+[20.372s] [ 93%] Linking C shared library rosidl_generator_py/ackermann_mux_msgs/ackermann_mux_msgs_s__rosidl_typesupport_introspection_c.cpython-38-aarch64-linux-gnu.so
+[20.492s] [ 96%] Linking C shared library rosidl_generator_py/ackermann_mux_msgs/ackermann_mux_msgs_s__rosidl_typesupport_c.cpython-38-aarch64-linux-gnu.so
+[20.553s] [100%] Linking CXX shared library rosidl_generator_py/ackermann_mux_msgs/ackermann_mux_msgs_s__rosidl_typesupport_fastrtps_c.cpython-38-aarch64-linux-gnu.so
+[20.643s] [100%] Built target ackermann_mux_msgs__rosidl_typesupport_introspection_c__pyext
+[20.750s] [100%] Built target ackermann_mux_msgs__rosidl_typesupport_c__pyext
+[20.893s] [100%] Built target ackermann_mux_msgs__rosidl_typesupport_fastrtps_c__pyext
+[20.940s] Invoked command in '/home/jetson/slash_ws/build/ackermann_mux_msgs' returned '0': CMAKE_PREFIX_PATH=${CMAKE_PREFIX_PATH}:/home/jetson/slash_ws/install/f1tenth_stack:/home/jetson/slash_ws/install/twist_to_ackermann:/home/jetson/slash_ws/install/joy_teleop:/home/jetson/slash_ws/install/roboracer_china_2025:/home/jetson/slash_ws/install/mouse_teleop:/home/jetson/slash_ws/install/key_teleop:/opt/ros/foxy /home/jetson/.local/bin/cmake --build /home/jetson/slash_ws/build/ackermann_mux_msgs -- -j8 -l8
+[21.085s] Invoking command in '/home/jetson/slash_ws/build/ackermann_mux_msgs': CMAKE_PREFIX_PATH=${CMAKE_PREFIX_PATH}:/home/jetson/slash_ws/install/f1tenth_stack:/home/jetson/slash_ws/install/twist_to_ackermann:/home/jetson/slash_ws/install/joy_teleop:/home/jetson/slash_ws/install/roboracer_china_2025:/home/jetson/slash_ws/install/mouse_teleop:/home/jetson/slash_ws/install/key_teleop:/opt/ros/foxy /home/jetson/.local/bin/cmake --install /home/jetson/slash_ws/build/ackermann_mux_msgs
+[21.233s] -- Install configuration: ""
+[21.240s] -- Execute custom install script
+[21.241s] -- Symlinking: /home/jetson/slash_ws/install/ackermann_mux_msgs/share/ament_index/resource_index/rosidl_interfaces/ackermann_mux_msgs
+[21.290s] -- Symlinking: /home/jetson/slash_ws/install/ackermann_mux_msgs/include/ackermann_mux_msgs/msg/ackermann_mux_envelope.h
+[21.315s] -- Symlinking: /home/jetson/slash_ws/install/ackermann_mux_msgs/include/ackermann_mux_msgs/msg/detail/ackermann_mux_envelope__functions.h
+[21.360s] -- Symlinking: /home/jetson/slash_ws/install/ackermann_mux_msgs/include/ackermann_mux_msgs/msg/detail/ackermann_mux_envelope__struct.h
+[21.387s] -- Symlinking: /home/jetson/slash_ws/install/ackermann_mux_msgs/include/ackermann_mux_msgs/msg/detail/ackermann_mux_envelope__type_support.h
+[21.438s] -- Symlinking: /home/jetson/slash_ws/install/ackermann_mux_msgs/include/ackermann_mux_msgs/msg/rosidl_generator_c__visibility_control.h
+[21.463s] -- Symlinking: /home/jetson/slash_ws/install/ackermann_mux_msgs/share/ackermann_mux_msgs/environment/library_path.sh
+[21.497s] -- Symlinking: /home/jetson/slash_ws/install/ackermann_mux_msgs/share/ackermann_mux_msgs/environment/library_path.dsv
+[21.563s] -- Symlinking: /home/jetson/slash_ws/install/ackermann_mux_msgs/include/ackermann_mux_msgs/msg/detail/ackermann_mux_envelope__rosidl_typesupport_fastrtps_c.h
+[21.598s] -- Symlinking: /home/jetson/slash_ws/install/ackermann_mux_msgs/include/ackermann_mux_msgs/msg/rosidl_typesupport_fastrtps_c__visibility_control.h
+[21.622s] -- Symlinking: /home/jetson/slash_ws/install/ackermann_mux_msgs/lib/libackermann_mux_msgs__rosidl_typesupport_fastrtps_c.so
+[21.668s] -- Symlinking: /home/jetson/slash_ws/install/ackermann_mux_msgs/include/ackermann_mux_msgs/msg/detail/ackermann_mux_envelope__rosidl_typesupport_fastrtps_cpp.hpp
+[21.694s] -- Symlinking: /home/jetson/slash_ws/install/ackermann_mux_msgs/include/ackermann_mux_msgs/msg/rosidl_typesupport_fastrtps_cpp__visibility_control.h
+[21.718s] -- Symlinking: /home/jetson/slash_ws/install/ackermann_mux_msgs/lib/libackermann_mux_msgs__rosidl_typesupport_fastrtps_cpp.so
+[21.750s] -- Symlinking: /home/jetson/slash_ws/install/ackermann_mux_msgs/include/ackermann_mux_msgs/msg/detail/ackermann_mux_envelope__rosidl_typesupport_introspection_c.h
+[21.790s] -- Symlinking: /home/jetson/slash_ws/install/ackermann_mux_msgs/include/ackermann_mux_msgs/msg/rosidl_typesupport_introspection_c__visibility_control.h
+[21.822s] -- Symlinking: /home/jetson/slash_ws/install/ackermann_mux_msgs/include/ackermann_mux_msgs/msg/ackermann_mux_envelope.hpp
+[21.846s] -- Symlinking: /home/jetson/slash_ws/install/ackermann_mux_msgs/include/ackermann_mux_msgs/msg/detail/ackermann_mux_envelope__builder.hpp
+[21.875s] -- Symlinking: /home/jetson/slash_ws/install/ackermann_mux_msgs/include/ackermann_mux_msgs/msg/detail/ackermann_mux_envelope__struct.hpp
+[21.909s] -- Symlinking: /home/jetson/slash_ws/install/ackermann_mux_msgs/include/ackermann_mux_msgs/msg/detail/ackermann_mux_envelope__traits.hpp
+[21.941s] -- Symlinking: /home/jetson/slash_ws/install/ackermann_mux_msgs/include/ackermann_mux_msgs/msg/detail/ackermann_mux_envelope__type_support.hpp
+[21.966s] -- Symlinking: /home/jetson/slash_ws/install/ackermann_mux_msgs/include/ackermann_mux_msgs/msg/rosidl_generator_cpp__visibility_control.hpp
+[22.002s] -- Symlinking: /home/jetson/slash_ws/install/ackermann_mux_msgs/include/ackermann_mux_msgs/msg/detail/ackermann_mux_envelope__rosidl_typesupport_introspection_cpp.hpp
+[22.038s] -- Symlinking: /home/jetson/slash_ws/install/ackermann_mux_msgs/share/ackermann_mux_msgs/environment/pythonpath.sh
+[22.054s] -- Symlinking: /home/jetson/slash_ws/install/ackermann_mux_msgs/share/ackermann_mux_msgs/environment/pythonpath.dsv
+[22.089s] -- Symlinking: /home/jetson/slash_ws/install/ackermann_mux_msgs/lib/python3.8/site-packages/ackermann_mux_msgs/__init__.py
+[22.109s] -- Symlinking: /home/jetson/slash_ws/install/ackermann_mux_msgs/lib/python3.8/site-packages/ackermann_mux_msgs/msg/__init__.py
+[22.135s] -- Symlinking: /home/jetson/slash_ws/install/ackermann_mux_msgs/lib/python3.8/site-packages/ackermann_mux_msgs/msg/_ackermann_mux_envelope.py
+[22.179s] -- Symlinking: /home/jetson/slash_ws/install/ackermann_mux_msgs/lib/python3.8/site-packages/ackermann_mux_msgs/ackermann_mux_msgs_s__rosidl_typesupport_fastrtps_c.cpython-38-aarch64-linux-gnu.so
+[22.194s] -- Symlinking: /home/jetson/slash_ws/install/ackermann_mux_msgs/lib/python3.8/site-packages/ackermann_mux_msgs/ackermann_mux_msgs_s__rosidl_typesupport_introspection_c.cpython-38-aarch64-linux-gnu.so
+[22.237s] -- Symlinking: /home/jetson/slash_ws/install/ackermann_mux_msgs/lib/python3.8/site-packages/ackermann_mux_msgs/ackermann_mux_msgs_s__rosidl_typesupport_c.cpython-38-aarch64-linux-gnu.so
+[22.248s] -- Symlinking: /home/jetson/slash_ws/install/ackermann_mux_msgs/lib/libackermann_mux_msgs__python.so
+[22.277s] -- Symlinking: /home/jetson/slash_ws/install/ackermann_mux_msgs/share/ackermann_mux_msgs/msg/AckermannMuxEnvelope.idl
+[22.315s] -- Symlinking: /home/jetson/slash_ws/install/ackermann_mux_msgs/share/ackermann_mux_msgs/msg/AckermannMuxEnvelope.msg
+[22.328s] -- Symlinking: /home/jetson/slash_ws/install/ackermann_mux_msgs/share/ament_index/resource_index/package_run_dependencies/ackermann_mux_msgs
+[22.395s] -- Symlinking: /home/jetson/slash_ws/install/ackermann_mux_msgs/share/ament_index/resource_index/parent_prefix_path/ackermann_mux_msgs
+[22.420s] -- Symlinking: /home/jetson/slash_ws/install/ackermann_mux_msgs/share/ackermann_mux_msgs/environment/ament_prefix_path.sh
+[22.457s] -- Symlinking: /home/jetson/slash_ws/install/ackermann_mux_msgs/share/ackermann_mux_msgs/environment/ament_prefix_path.dsv
+[22.496s] -- Symlinking: /home/jetson/slash_ws/install/ackermann_mux_msgs/share/ackermann_mux_msgs/environment/path.sh
+[22.536s] -- Symlinking: /home/jetson/slash_ws/install/ackermann_mux_msgs/share/ackermann_mux_msgs/environment/path.dsv
+[22.609s] -- Symlinking: /home/jetson/slash_ws/install/ackermann_mux_msgs/share/ackermann_mux_msgs/local_setup.bash
+[22.609s] -- Symlinking: /home/jetson/slash_ws/install/ackermann_mux_msgs/share/ackermann_mux_msgs/local_setup.sh
+[22.615s] -- Symlinking: /home/jetson/slash_ws/install/ackermann_mux_msgs/share/ackermann_mux_msgs/local_setup.zsh
+[22.643s] -- Symlinking: /home/jetson/slash_ws/install/ackermann_mux_msgs/share/ackermann_mux_msgs/local_setup.dsv
+[22.668s] -- Symlinking: /home/jetson/slash_ws/install/ackermann_mux_msgs/share/ackermann_mux_msgs/package.dsv
+[22.711s] -- Symlinking: /home/jetson/slash_ws/install/ackermann_mux_msgs/share/ament_index/resource_index/packages/ackermann_mux_msgs
+[22.728s] -- Symlinking: /home/jetson/slash_ws/install/ackermann_mux_msgs/share/ackermann_mux_msgs/cmake/rosidl_cmake-extras.cmake
+[22.751s] -- Symlinking: /home/jetson/slash_ws/install/ackermann_mux_msgs/share/ackermann_mux_msgs/cmake/ament_cmake_export_dependencies-extras.cmake
+[22.782s] -- Symlinking: /home/jetson/slash_ws/install/ackermann_mux_msgs/share/ackermann_mux_msgs/cmake/ament_cmake_export_libraries-extras.cmake
+[22.810s] -- Symlinking: /home/jetson/slash_ws/install/ackermann_mux_msgs/share/ackermann_mux_msgs/cmake/ament_cmake_export_targets-extras.cmake
+[22.839s] -- Symlinking: /home/jetson/slash_ws/install/ackermann_mux_msgs/share/ackermann_mux_msgs/cmake/ament_cmake_export_include_directories-extras.cmake
+[22.854s] -- Symlinking: /home/jetson/slash_ws/install/ackermann_mux_msgs/share/ackermann_mux_msgs/cmake/rosidl_cmake_export_typesupport_libraries-extras.cmake
+[22.875s] -- Symlinking: /home/jetson/slash_ws/install/ackermann_mux_msgs/share/ackermann_mux_msgs/cmake/rosidl_cmake_export_typesupport_targets-extras.cmake
+[22.899s] -- Symlinking: /home/jetson/slash_ws/install/ackermann_mux_msgs/share/ackermann_mux_msgs/cmake/ackermann_mux_msgsConfig.cmake
+[22.929s] -- Symlinking: /home/jetson/slash_ws/install/ackermann_mux_msgs/share/ackermann_mux_msgs/cmake/ackermann_mux_msgsConfig-version.cmake
+[22.965s] -- Symlinking: /home/jetson/slash_ws/install/ackermann_mux_msgs/share/ackermann_mux_msgs/package.xml
+[22.988s] -- Installing: /home/jetson/slash_ws/install/ackermann_mux_msgs/lib/libackermann_mux_msgs__rosidl_generator_c.so
+[22.991s] -- Set non-toolchain portion of runtime path of "/home/jetson/slash_ws/install/ackermann_mux_msgs/lib/libackermann_mux_msgs__rosidl_generator_c.so" to ""
+[22.992s] -- Installing: /home/jetson/slash_ws/install/ackermann_mux_msgs/lib/libackermann_mux_msgs__rosidl_typesupport_introspection_c.so
+[22.992s] -- Set non-toolchain portion of runtime path of "/home/jetson/slash_ws/install/ackermann_mux_msgs/lib/libackermann_mux_msgs__rosidl_typesupport_introspection_c.so" to ""
+[22.992s] -- Installing: /home/jetson/slash_ws/install/ackermann_mux_msgs/lib/libackermann_mux_msgs__rosidl_typesupport_c.so
+[22.996s] -- Set non-toolchain portion of runtime path of "/home/jetson/slash_ws/install/ackermann_mux_msgs/lib/libackermann_mux_msgs__rosidl_typesupport_c.so" to ""
+[22.997s] -- Installing: /home/jetson/slash_ws/install/ackermann_mux_msgs/lib/libackermann_mux_msgs__rosidl_typesupport_introspection_cpp.so
+[22.997s] -- Set non-toolchain portion of runtime path of "/home/jetson/slash_ws/install/ackermann_mux_msgs/lib/libackermann_mux_msgs__rosidl_typesupport_introspection_cpp.so" to ""
+[22.997s] -- Installing: /home/jetson/slash_ws/install/ackermann_mux_msgs/lib/libackermann_mux_msgs__rosidl_typesupport_cpp.so
+[22.997s] -- Set non-toolchain portion of runtime path of "/home/jetson/slash_ws/install/ackermann_mux_msgs/lib/libackermann_mux_msgs__rosidl_typesupport_cpp.so" to ""
+[23.145s] Compiling '/home/jetson/slash_ws/install/ackermann_mux_msgs/lib/python3.8/site-packages/ackermann_mux_msgs/__init__.py'...
+[23.179s] -- Installing: /home/jetson/slash_ws/install/ackermann_mux_msgs/share/ackermann_mux_msgs/cmake/ackermann_mux_msgs__rosidl_generator_cExport.cmake
+[23.180s] -- Installing: /home/jetson/slash_ws/install/ackermann_mux_msgs/share/ackermann_mux_msgs/cmake/ackermann_mux_msgs__rosidl_generator_cExport-noconfig.cmake
+[23.180s] -- Installing: /home/jetson/slash_ws/install/ackermann_mux_msgs/share/ackermann_mux_msgs/cmake/ackermann_mux_msgs__rosidl_typesupport_introspection_cExport.cmake
+[23.180s] -- Installing: /home/jetson/slash_ws/install/ackermann_mux_msgs/share/ackermann_mux_msgs/cmake/ackermann_mux_msgs__rosidl_typesupport_introspection_cExport-noconfig.cmake
+[23.180s] -- Installing: /home/jetson/slash_ws/install/ackermann_mux_msgs/share/ackermann_mux_msgs/cmake/ackermann_mux_msgs__rosidl_typesupport_cExport.cmake
+[23.180s] -- Installing: /home/jetson/slash_ws/install/ackermann_mux_msgs/share/ackermann_mux_msgs/cmake/ackermann_mux_msgs__rosidl_typesupport_cExport-noconfig.cmake
+[23.180s] -- Installing: /home/jetson/slash_ws/install/ackermann_mux_msgs/share/ackermann_mux_msgs/cmake/ackermann_mux_msgs__rosidl_generator_cppExport.cmake
+[23.180s] -- Installing: /home/jetson/slash_ws/install/ackermann_mux_msgs/share/ackermann_mux_msgs/cmake/ackermann_mux_msgs__rosidl_typesupport_introspection_cppExport.cmake
+[23.181s] -- Installing: /home/jetson/slash_ws/install/ackermann_mux_msgs/share/ackermann_mux_msgs/cmake/ackermann_mux_msgs__rosidl_typesupport_introspection_cppExport-noconfig.cmake
+[23.181s] -- Installing: /home/jetson/slash_ws/install/ackermann_mux_msgs/share/ackermann_mux_msgs/cmake/ackermann_mux_msgs__rosidl_typesupport_cppExport.cmake
+[23.181s] -- Installing: /home/jetson/slash_ws/install/ackermann_mux_msgs/share/ackermann_mux_msgs/cmake/ackermann_mux_msgs__rosidl_typesupport_cppExport-noconfig.cmake
+[23.193s] Invoked command in '/home/jetson/slash_ws/build/ackermann_mux_msgs' returned '0': CMAKE_PREFIX_PATH=${CMAKE_PREFIX_PATH}:/home/jetson/slash_ws/install/f1tenth_stack:/home/jetson/slash_ws/install/twist_to_ackermann:/home/jetson/slash_ws/install/joy_teleop:/home/jetson/slash_ws/install/roboracer_china_2025:/home/jetson/slash_ws/install/mouse_teleop:/home/jetson/slash_ws/install/key_teleop:/opt/ros/foxy /home/jetson/.local/bin/cmake --install /home/jetson/slash_ws/build/ackermann_mux_msgs

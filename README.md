@@ -1,46 +1,37 @@
-## 一. 环境配置
-ARM64 (jetson orin nx)
-ubuntu20.04
-ROS2 foxy
-1. 克隆仓库
-   
-  ```sh
-    git clone --recursive https://github.com/Jialin3/slash_ws.git
-  ```
-2. 安装 [Livox SDK2](https://github.com/Livox-SDK/Livox-SDK2)
-   
-    ```sh
-    sudo apt install cmake
-    ```
+# Slash-MARC 无图反应式赛车
 
-    ```sh
-    git clone https://github.com/Livox-SDK/Livox-SDK2.git
-    cd ./Livox-SDK2/
-    mkdir build
-    cd build
-    cmake .. && make -j
-    sudo make install
-    ```
-    ps：之前用过4g版本的jetson orin nano在多线程编译make -j时会直接卡死
+当前工作区只部署 `mapless_reactive`。系统只依赖实时
+`/scan` 和 `/odom`；`/livox/imu` 可用时
+仅作为附加限速信息，不需要地图、参考圈、赛道标定或在线训练。
 
-3. 安装依赖
-    ```sh
-    rosdep install -r --from-paths src --ignore-src --rosdistro $ROS_DISTRO -y
-    ```
-    ps：大概率rosdep连接超时，手动用二进制apt安装需要的依赖
+启动服务：
 
-4. 编译
+```bash
+systemctl --user start mapless-reactive.service
+```
 
-    ```sh
-    colcon build --symlink-install
-    ```
-    ps：--symlink-instal方便调试参数文件不用二次编译，
-        --packages-select编译指定包
+服务默认未解锁并持续输出零速度。车辆放上赛道、确认前方净空后解锁：
 
-## 二. 框架图
-![功能包流程图](image/软件框架图.png)
+```bash
+./scripts/mapless_control.sh arm
+```
 
-## 三. 测试图
-![fast_lio测试](image/fast_lio测试.jpg)
-![小车](image/小车.jpg)
+停车并取消解锁：
 
+```bash
+./scripts/mapless_control.sh disarm
+```
+
+查看运行状态：
+
+```bash
+./scripts/mapless_control.sh status
+```
+
+人工接管使用手柄 LB（按钮 4）作为死手键：只有按住 LB 才会发布最高
+优先级人工指令；松开后 0.2 秒自动控制恢复接管。规划器、mux 或命令流
+失联时，独立 watchdog 会持续向 VESC 链路发送零速度。
+VESC 串口如果断开，整个硬件与规划栈会停机并由 systemd
+自动重建，避免单个驱动进程处于“已连串口但无 ROS 数据”的半恢复状态。
+
+算法与依据见 [MAPLESS_REACTIVE_REDESIGN.md](MAPLESS_REACTIVE_REDESIGN.md)。

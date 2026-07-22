@@ -96,6 +96,7 @@ private:
   rclcpp::Publisher<Imu>::SharedPtr imu_std_pub_;
 
   rclcpp::Publisher<Float64>::SharedPtr servo_sensor_pub_;
+  rclcpp::Publisher<Float64>::SharedPtr motor_speed_sensor_pub_;
   rclcpp::SubscriptionBase::SharedPtr duty_cycle_sub_;
   rclcpp::SubscriptionBase::SharedPtr current_sub_;
   rclcpp::SubscriptionBase::SharedPtr brake_sub_;

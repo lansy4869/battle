@@ -1,1 +1,0 @@
-/home/jetson/slash_ws/src/slash_navigation/costmap_converter/costmap_converter_msgs/msg/ObstacleMsg.msg

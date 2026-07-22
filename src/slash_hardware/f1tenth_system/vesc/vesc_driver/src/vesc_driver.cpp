@@ -86,6 +86,8 @@ VescDriver::VescDriver(const rclcpp::NodeOptions & options)
   // servo position as a "sensor"
   servo_sensor_pub_ = create_publisher<Float64>(
     "sensors/servo_position_command", rclcpp::QoS{10});
+  motor_speed_sensor_pub_ = create_publisher<Float64>(
+    "sensors/motor_speed_command", rclcpp::QoS{10});
 
   // subscribe to motor and servo command topics
   duty_cycle_sub_ = create_subscription<Float64>(
@@ -308,7 +310,11 @@ void VescDriver::brakeCallback(const Float64::SharedPtr brake)
 void VescDriver::speedCallback(const Float64::SharedPtr speed)
 {
   if (driver_mode_ == MODE_OPERATING) {
-    vesc_.setSpeed(speed_limit_.clip(speed->data));
+    Float64 accepted;
+    accepted.data = speed_limit_.clip(speed->data);
+    vesc_.setSpeed(accepted.data);
+    // This is an acceptance/clip echo, not measured motor speed.
+    motor_speed_sensor_pub_->publish(accepted);
   }
 }
 

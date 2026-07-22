@@ -1,0 +1,16 @@
+ackermann_mux:
+  ros__parameters:
+    navigation_stop_timeout: 0.30
+    stop_schedule_margin: 0.010
+    envelope_topic: /safety/mux_envelope
+    selection_topic: /safety/mux_selection
+    selection_status_name: safety/mux_selection
+    topics:
+      mapless_reactive:
+        topic: /drive
+        timeout: 0.20
+        priority: 20
+      teleop:
+        topic: /teleop
+        timeout: 0.20
+        priority: 100

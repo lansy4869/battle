@@ -1,1 +1,0 @@
-/home/jetson/slash_ws/src/slash_localization/FAST_LIO/launch/mapping.launch.py

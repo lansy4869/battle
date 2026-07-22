@@ -1,5 +1,6 @@
 from setuptools import setup, find_packages
 from glob import glob
+import os
 
 package_name = 'roboracer_china_2025'
 
@@ -10,17 +11,22 @@ setup(
     data_files=[
         ('share/ament_index/resource_index/packages', ['resource/' + package_name]),
         ('share/' + package_name, ['package.xml']),
-        ('share/' + package_name + '/launch', glob('launch/*.launch.py')),
+        (os.path.join('share', package_name, 'launch'), glob('launch/*.py')),
+        (os.path.join('share', package_name, 'config'), glob('config/*.yaml')),
     ],
     install_requires=['setuptools'],
+    tests_require=['pytest'],
     zip_safe=True,
     maintainer='jetson',
     maintainer_email='jetson@todo.todo',
-    description='Roboracer battle fast2 node',
+    description='Deterministic mapless reactive racing node',
     license='Apache-2.0',
     entry_points={
         'console_scripts': [
-            'battle_fast2_node = roboracer_china_2025.battle_fast2_node:main',
+            'mapless_reactive_node = '
+            'roboracer_china_2025.mapless_reactive_node:main',
+            'command_watchdog_node = '
+            'roboracer_china_2025.command_watchdog_node:main',
         ],
     },
 )

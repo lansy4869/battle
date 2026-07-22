@@ -23,6 +23,9 @@
   <depend>rclcpp</depend>
   <depend>std_msgs</depend>
   <depend>ackermann_msgs</depend>
+  <depend>ackermann_mux_msgs</depend>
+  <depend>diagnostic_msgs</depend>
+  <depend>unique_identifier_msgs</depend>
   <depend>diagnostic_updater</depend>
 
   <test_depend>ament_lint_auto</test_depend>

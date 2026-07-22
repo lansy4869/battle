@@ -1,0 +1,760 @@
+[0.090s] Invoking command in '/home/jetson/slash_ws/build/livox_ros_driver2': CMAKE_PREFIX_PATH=${CMAKE_PREFIX_PATH}:/home/jetson/slash_ws/install/f1tenth_stack:/home/jetson/slash_ws/install/twist_to_ackermann:/home/jetson/slash_ws/install/joy_teleop:/home/jetson/slash_ws/install/roboracer_china_2025:/home/jetson/slash_ws/install/mouse_teleop:/home/jetson/slash_ws/install/key_teleop:/opt/ros/foxy /home/jetson/.local/bin/cmake /home/jetson/slash_ws/src/slash_hardware/livox_ros_driver2/src -DAMENT_CMAKE_SYMLINK_INSTALL=1 -DCMAKE_INSTALL_PREFIX=/home/jetson/slash_ws/install/livox_ros_driver2
+[0.310s] -- The C compiler identification is GNU 9.4.0
+[0.460s] -- The CXX compiler identification is GNU 9.4.0
+[0.519s] -- Detecting C compiler ABI info
+[0.782s] -- Detecting C compiler ABI info - done
+[0.799s] -- Check for working C compiler: /usr/bin/cc - skipped
+[0.800s] -- Detecting C compile features
+[0.800s] -- Detecting C compile features - done
+[0.832s] -- Detecting CXX compiler ABI info
+[1.082s] -- Detecting CXX compiler ABI info - done
+[1.117s] -- Check for working CXX compiler: /usr/bin/c++ - skipped
+[1.119s] -- Detecting CXX compile features
+[1.121s] -- Detecting CXX compile features - done
+[1.128s] -- livox_ros_driver2 version: 1.0.0
+[1.132s] -- Found ament_cmake_auto: 0.9.12 (/opt/ros/foxy/share/ament_cmake_auto/cmake)
+[1.144s] CMake Warning (dev) at /opt/ros/foxy/share/ament_cmake_core/cmake/core/python.cmake:22 (find_package):
+[1.145s]   Policy CMP0148 is not set: The FindPythonInterp and FindPythonLibs modules
+[1.145s]   are removed.  Run "cmake --help-policy CMP0148" for policy details.  Use
+[1.145s]   the cmake_policy command to set the policy and suppress this warning.
+[1.145s] 
+[1.145s] Call Stack (most recent call first):
+[1.145s]   /opt/ros/foxy/share/ament_cmake_core/cmake/core/all.cmake:53 (include)
+[1.145s]   /opt/ros/foxy/share/ament_cmake_core/cmake/ament_cmake_core-extras.cmake:17 (include)
+[1.146s]   /opt/ros/foxy/share/ament_cmake_core/cmake/ament_cmake_coreConfig.cmake:41 (include)
+[1.146s]   /opt/ros/foxy/share/ament_cmake/cmake/ament_cmake_export_dependencies-extras.cmake:15 (find_package)
+[1.146s]   /opt/ros/foxy/share/ament_cmake/cmake/ament_cmakeConfig.cmake:41 (include)
+[1.146s]   /opt/ros/foxy/share/ament_cmake_auto/cmake/ament_cmake_auto-extras.cmake:17 (find_package)
+[1.146s]   /opt/ros/foxy/share/ament_cmake_auto/cmake/ament_cmake_autoConfig.cmake:41 (include)
+[1.146s]   CMakeLists.txt:36 (find_package)
+[1.146s] This warning is for project developers.  Use -Wno-dev to suppress it.
+[1.146s] 
+[1.191s] -- Found PythonInterp: /usr/bin/python3 (found suitable version "3.8.10", minimum required is "3") 
+[1.191s] -- Using PYTHON_EXECUTABLE: /usr/bin/python3
+[1.653s] -- Override CMake install command with custom implementation using symlinks instead of copying resources
+[1.842s] -- Using all available rosidl_typesupport_c: rosidl_typesupport_fastrtps_c;rosidl_typesupport_introspection_c
+[1.859s] -- Found rosidl_adapter: 1.3.1 (/opt/ros/foxy/share/rosidl_adapter/cmake)
+[2.160s] -- Found OpenSSL: /usr/lib/aarch64-linux-gnu/libcrypto.so (found version "1.1.1f")  
+[2.222s] -- Found FastRTPS: /opt/ros/foxy/include  
+[2.404s] -- Using all available rosidl_typesupport_cpp: rosidl_typesupport_fastrtps_cpp;rosidl_typesupport_introspection_cpp
+[2.605s] -- Found rmw_implementation_cmake: 1.0.4 (/opt/ros/foxy/share/rmw_implementation_cmake/cmake)
+[2.611s] -- Using RMW implementation 'rmw_fastrtps_cpp' as default
+[2.614s] -- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+[2.809s] -- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Failed
+[2.810s] -- Looking for pthread_create in pthreads
+[2.990s] -- Looking for pthread_create in pthreads - not found
+[2.990s] -- Looking for pthread_create in pthread
+[3.152s] -- Looking for pthread_create in pthread - found
+[3.156s] -- Found Threads: TRUE  
+[4.270s] CMake Warning (dev) at /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:152 (find_package):
+[4.270s]   Policy CMP0144 is not set: find_package uses upper-case <PACKAGENAME>_ROOT
+[4.270s]   variables.  Run "cmake --help-policy CMP0144" for policy details.  Use the
+[4.271s]   cmake_policy command to set the policy and suppress this warning.
+[4.271s] 
+[4.271s]   CMake variable EIGEN_ROOT is set to:
+[4.271s] 
+[4.271s]     /usr/include/eigen3
+[4.271s] 
+[4.271s]   For compatibility, find_package is ignoring the variable, but code in a
+[4.271s]   .cmake module might still use it.
+[4.271s] Call Stack (most recent call first):
+[4.271s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:316 (find_eigen)
+[4.272s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:551 (find_external_library)
+[4.272s]   CMakeLists.txt:38 (find_package)
+[4.272s] This warning is for project developers.  Use -Wno-dev to suppress it.
+[4.272s] 
+[4.286s] -- Checking for module 'eigen3'
+[4.344s] --   Found eigen3, version 3.3.7
+[4.469s] -- Found Eigen: /usr/include/eigen3 (Required is at least version "3.1") 
+[4.469s] -- Eigen found (include: /usr/include/eigen3, version: 3.3.7)
+[4.645s] CMake Warning (dev) at /usr/lib/aarch64-linux-gnu/cmake/pcl/Modules/FindFLANN.cmake:44 (find_package):
+[4.646s]   Policy CMP0144 is not set: find_package uses upper-case <PACKAGENAME>_ROOT
+[4.646s]   variables.  Run "cmake --help-policy CMP0144" for policy details.  Use the
+[4.646s]   cmake_policy command to set the policy and suppress this warning.
+[4.646s] 
+[4.646s]   CMake variable FLANN_ROOT is set to:
+[4.646s] 
+[4.646s]     /usr
+[4.647s] 
+[4.647s]   For compatibility, find_package is ignoring the variable, but code in a
+[4.647s]   .cmake module might still use it.
+[4.647s] Call Stack (most recent call first):
+[4.647s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:263 (find_package)
+[4.647s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:318 (find_flann)
+[4.647s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:551 (find_external_library)
+[4.647s]   CMakeLists.txt:38 (find_package)
+[4.647s] This warning is for project developers.  Use -Wno-dev to suppress it.
+[4.648s] 
+[4.686s] -- Checking for module 'flann'
+[4.803s] --   Found flann, version 1.9.1
+[5.227s] -- Found FLANN: /usr/lib/aarch64-linux-gnu/libflann_cpp.so  
+[5.441s] -- The imported target "vtkParseOGLExt" references the file
+[5.441s]    "/usr/bin/vtkParseOGLExt-7.1"
+[5.441s] but this file does not exist.  Possible reasons include:
+[5.441s] * The file was deleted, renamed, or moved to another location.
+[5.441s] * An install or uninstall procedure did not complete successfully.
+[5.442s] * The installation package was faulty and contained
+[5.442s]    "/usr/lib/cmake/vtk-7.1/VTKTargets.cmake"
+[5.442s] but not all the files it references.
+[5.442s] 
+[5.462s] -- The imported target "vtkRenderingPythonTkWidgets" references the file
+[5.462s]    "/usr/lib/aarch64-linux-gnu/libvtkRenderingPythonTkWidgets.so"
+[5.462s] but this file does not exist.  Possible reasons include:
+[5.462s] * The file was deleted, renamed, or moved to another location.
+[5.462s] * An install or uninstall procedure did not complete successfully.
+[5.462s] * The installation package was faulty and contained
+[5.462s]    "/usr/lib/cmake/vtk-7.1/VTKTargets.cmake"
+[5.463s] but not all the files it references.
+[5.463s] 
+[5.465s] -- The imported target "vtk" references the file
+[5.466s]    "/usr/bin/vtk"
+[5.466s] but this file does not exist.  Possible reasons include:
+[5.466s] * The file was deleted, renamed, or moved to another location.
+[5.466s] * An install or uninstall procedure did not complete successfully.
+[5.466s] * The installation package was faulty and contained
+[5.466s]    "/usr/lib/cmake/vtk-7.1/VTKTargets.cmake"
+[5.466s] but not all the files it references.
+[5.466s] 
+[5.477s] -- The imported target "pvtk" references the file
+[5.477s]    "/usr/bin/pvtk"
+[5.477s] but this file does not exist.  Possible reasons include:
+[5.478s] * The file was deleted, renamed, or moved to another location.
+[5.478s] * An install or uninstall procedure did not complete successfully.
+[5.478s] * The installation package was faulty and contained
+[5.478s]    "/usr/lib/cmake/vtk-7.1/VTKTargets.cmake"
+[5.478s] but not all the files it references.
+[5.478s] 
+[5.571s] -- Checking for module 'libusb-1.0'
+[5.752s] --   Found libusb-1.0, version 1.0.23
+[6.193s] CMake Warning (dev) at /home/jetson/.local/lib/python3.8/site-packages/cmake/data/share/cmake-3.28/Modules/FindPackageHandleStandardArgs.cmake:438 (message):
+[6.193s]   The package name passed to `find_package_handle_standard_args` (USB_10)
+[6.193s]   does not match the name of the calling package (OpenNI).  This can lead to
+[6.193s]   problems in calling code that expects `find_package` result variables
+[6.193s]   (e.g., `_FOUND`) to follow a certain pattern.
+[6.193s] Call Stack (most recent call first):
+[6.194s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/Modules/FindOpenNI.cmake:28 (find_package_handle_standard_args)
+[6.194s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:179 (find_package)
+[6.194s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:322 (find_openni)
+[6.194s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:548 (find_external_library)
+[6.194s]   CMakeLists.txt:38 (find_package)
+[6.194s] This warning is for project developers.  Use -Wno-dev to suppress it.
+[6.196s] 
+[6.197s] -- Found USB_10: /usr/lib/aarch64-linux-gnu/libusb-1.0.so  
+[6.762s] -- OpenNI found (include: /usr/include/ni, lib: /usr/lib/libOpenNI.so)
+[6.807s] CMake Warning (dev) at /home/jetson/.local/lib/python3.8/site-packages/cmake/data/share/cmake-3.28/Modules/FindPackageHandleStandardArgs.cmake:438 (message):
+[6.807s]   The package name passed to `find_package_handle_standard_args` (USB_10)
+[6.808s]   does not match the name of the calling package (OpenNI2).  This can lead to
+[6.808s]   problems in calling code that expects `find_package` result variables
+[6.808s]   (e.g., `_FOUND`) to follow a certain pattern.
+[6.808s] Call Stack (most recent call first):
+[6.809s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/Modules/FindOpenNI2.cmake:28 (find_package_handle_standard_args)
+[6.809s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:193 (find_package)
+[6.809s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:324 (find_openni2)
+[6.809s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:548 (find_external_library)
+[6.809s]   CMakeLists.txt:38 (find_package)
+[6.809s] This warning is for project developers.  Use -Wno-dev to suppress it.
+[6.809s] 
+[7.516s] -- OpenNI2 found (include: /usr/include/openni2, lib: /usr/lib/libOpenNI2.so)
+[7.610s] CMake Warning (dev) at /home/jetson/.local/lib/python3.8/site-packages/cmake/data/share/cmake-3.28/Modules/FindPackageHandleStandardArgs.cmake:438 (message):
+[7.610s]   The package name passed to `find_package_handle_standard_args` (libusb-1.0)
+[7.610s]   does not match the name of the calling package (PCL).  This can lead to
+[7.610s]   problems in calling code that expects `find_package` result variables
+[7.610s]   (e.g., `_FOUND`) to follow a certain pattern.
+[7.611s] Call Stack (most recent call first):
+[7.611s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:291 (find_package_handle_standard_args)
+[7.611s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:338 (find_libusb)
+[7.611s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:548 (find_external_library)
+[7.611s]   CMakeLists.txt:38 (find_package)
+[7.611s] This warning is for project developers.  Use -Wno-dev to suppress it.
+[7.612s] 
+[7.612s] -- Found libusb-1.0: /usr/include  
+[7.689s] CMake Warning (dev) at /home/jetson/.local/lib/python3.8/site-packages/cmake/data/share/cmake-3.28/Modules/FindPackageHandleStandardArgs.cmake:438 (message):
+[7.690s]   The package name passed to `find_package_handle_standard_args` (USB_10)
+[7.690s]   does not match the name of the calling package (OpenNI).  This can lead to
+[7.690s]   problems in calling code that expects `find_package` result variables
+[7.690s]   (e.g., `_FOUND`) to follow a certain pattern.
+[7.690s] Call Stack (most recent call first):
+[7.690s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/Modules/FindOpenNI.cmake:28 (find_package_handle_standard_args)
+[7.690s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:179 (find_package)
+[7.690s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:322 (find_openni)
+[7.691s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:548 (find_external_library)
+[7.691s]   CMakeLists.txt:38 (find_package)
+[7.691s] This warning is for project developers.  Use -Wno-dev to suppress it.
+[7.691s] 
+[7.692s] -- OpenNI found (include: /usr/include/ni, lib: /usr/lib/libOpenNI.so)
+[7.731s] CMake Warning (dev) at /home/jetson/.local/lib/python3.8/site-packages/cmake/data/share/cmake-3.28/Modules/FindPackageHandleStandardArgs.cmake:438 (message):
+[7.732s]   The package name passed to `find_package_handle_standard_args` (USB_10)
+[7.732s]   does not match the name of the calling package (OpenNI2).  This can lead to
+[7.732s]   problems in calling code that expects `find_package` result variables
+[7.732s]   (e.g., `_FOUND`) to follow a certain pattern.
+[7.732s] Call Stack (most recent call first):
+[7.732s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/Modules/FindOpenNI2.cmake:28 (find_package_handle_standard_args)
+[7.732s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:193 (find_package)
+[7.732s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:324 (find_openni2)
+[7.733s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:548 (find_external_library)
+[7.733s]   CMakeLists.txt:38 (find_package)
+[7.733s] This warning is for project developers.  Use -Wno-dev to suppress it.
+[7.733s] 
+[7.734s] -- OpenNI2 found (include: /usr/include/openni2, lib: /usr/lib/libOpenNI2.so)
+[7.822s] CMake Warning (dev) at /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:165 (find_package):
+[7.822s]   Policy CMP0144 is not set: find_package uses upper-case <PACKAGENAME>_ROOT
+[7.822s]   variables.  Run "cmake --help-policy CMP0144" for policy details.  Use the
+[7.822s]   cmake_policy command to set the policy and suppress this warning.
+[7.822s] 
+[7.823s]   CMake variable QHULL_ROOT is set to:
+[7.823s] 
+[7.823s]     /usr
+[7.823s] 
+[7.823s]   For compatibility, find_package is ignoring the variable, but code in a
+[7.823s]   .cmake module might still use it.
+[7.823s] Call Stack (most recent call first):
+[7.823s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:320 (find_qhull)
+[7.823s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:548 (find_external_library)
+[7.824s]   CMakeLists.txt:38 (find_package)
+[7.824s] This warning is for project developers.  Use -Wno-dev to suppress it.
+[7.824s] 
+[8.082s] -- Found Qhull: optimized;/usr/lib/aarch64-linux-gnu/libqhull.so;debug;/usr/lib/aarch64-linux-gnu/libqhull.so  
+[8.083s] -- QHULL found (include: /usr/include, lib: optimized;/usr/lib/aarch64-linux-gnu/libqhull.so;debug;/usr/lib/aarch64-linux-gnu/libqhull.so)
+[8.142s] CMake Warning (dev) at /home/jetson/.local/lib/python3.8/site-packages/cmake/data/share/cmake-3.28/Modules/FindPackageHandleStandardArgs.cmake:438 (message):
+[8.143s]   The package name passed to `find_package_handle_standard_args` (USB_10)
+[8.143s]   does not match the name of the calling package (OpenNI).  This can lead to
+[8.144s]   problems in calling code that expects `find_package` result variables
+[8.144s]   (e.g., `_FOUND`) to follow a certain pattern.
+[8.144s] Call Stack (most recent call first):
+[8.144s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/Modules/FindOpenNI.cmake:28 (find_package_handle_standard_args)
+[8.145s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:179 (find_package)
+[8.145s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:322 (find_openni)
+[8.145s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:548 (find_external_library)
+[8.145s]   CMakeLists.txt:38 (find_package)
+[8.146s] This warning is for project developers.  Use -Wno-dev to suppress it.
+[8.146s] 
+[8.150s] -- OpenNI found (include: /usr/include/ni, lib: /usr/lib/libOpenNI.so)
+[8.189s] CMake Warning (dev) at /home/jetson/.local/lib/python3.8/site-packages/cmake/data/share/cmake-3.28/Modules/FindPackageHandleStandardArgs.cmake:438 (message):
+[8.189s]   The package name passed to `find_package_handle_standard_args` (PCL_COMMON)
+[8.189s]   does not match the name of the calling package (PCL).  This can lead to
+[8.190s]   problems in calling code that expects `find_package` result variables
+[8.190s]   (e.g., `_FOUND`) to follow a certain pattern.
+[8.190s] Call Stack (most recent call first):
+[8.190s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:616 (find_package_handle_standard_args)
+[8.190s]   CMakeLists.txt:38 (find_package)
+[8.190s] This warning is for project developers.  Use -Wno-dev to suppress it.
+[8.191s] 
+[8.192s] -- Found PCL_COMMON: /usr/lib/aarch64-linux-gnu/libpcl_common.so  
+[8.199s] CMake Warning (dev) at /home/jetson/.local/lib/python3.8/site-packages/cmake/data/share/cmake-3.28/Modules/FindPackageHandleStandardArgs.cmake:438 (message):
+[8.199s]   The package name passed to `find_package_handle_standard_args` (PCL_KDTREE)
+[8.199s]   does not match the name of the calling package (PCL).  This can lead to
+[8.200s]   problems in calling code that expects `find_package` result variables
+[8.201s]   (e.g., `_FOUND`) to follow a certain pattern.
+[8.201s] Call Stack (most recent call first):
+[8.201s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:616 (find_package_handle_standard_args)
+[8.201s]   CMakeLists.txt:38 (find_package)
+[8.201s] This warning is for project developers.  Use -Wno-dev to suppress it.
+[8.201s] 
+[8.202s] -- Found PCL_KDTREE: /usr/lib/aarch64-linux-gnu/libpcl_kdtree.so  
+[8.205s] CMake Warning (dev) at /home/jetson/.local/lib/python3.8/site-packages/cmake/data/share/cmake-3.28/Modules/FindPackageHandleStandardArgs.cmake:438 (message):
+[8.205s]   The package name passed to `find_package_handle_standard_args` (PCL_OCTREE)
+[8.205s]   does not match the name of the calling package (PCL).  This can lead to
+[8.206s]   problems in calling code that expects `find_package` result variables
+[8.206s]   (e.g., `_FOUND`) to follow a certain pattern.
+[8.206s] Call Stack (most recent call first):
+[8.206s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:616 (find_package_handle_standard_args)
+[8.206s]   CMakeLists.txt:38 (find_package)
+[8.206s] This warning is for project developers.  Use -Wno-dev to suppress it.
+[8.206s] 
+[8.206s] -- Found PCL_OCTREE: /usr/lib/aarch64-linux-gnu/libpcl_octree.so  
+[8.210s] CMake Warning (dev) at /home/jetson/.local/lib/python3.8/site-packages/cmake/data/share/cmake-3.28/Modules/FindPackageHandleStandardArgs.cmake:438 (message):
+[8.211s]   The package name passed to `find_package_handle_standard_args` (PCL_SEARCH)
+[8.220s]   does not match the name of the calling package (PCL).  This can lead to
+[8.220s]   problems in calling code that expects `find_package` result variables
+[8.221s]   (e.g., `_FOUND`) to follow a certain pattern.
+[8.221s] Call Stack (most recent call first):
+[8.224s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:616 (find_package_handle_standard_args)
+[8.225s]   CMakeLists.txt:38 (find_package)
+[8.226s] This warning is for project developers.  Use -Wno-dev to suppress it.
+[8.227s] 
+[8.228s] -- Found PCL_SEARCH: /usr/lib/aarch64-linux-gnu/libpcl_search.so  
+[8.228s] CMake Warning (dev) at /home/jetson/.local/lib/python3.8/site-packages/cmake/data/share/cmake-3.28/Modules/FindPackageHandleStandardArgs.cmake:438 (message):
+[8.229s]   The package name passed to `find_package_handle_standard_args`
+[8.229s]   (PCL_SAMPLE_CONSENSUS) does not match the name of the calling package
+[8.230s]   (PCL).  This can lead to problems in calling code that expects
+[8.231s]   `find_package` result variables (e.g., `_FOUND`) to follow a certain
+[8.231s]   pattern.
+[8.231s] Call Stack (most recent call first):
+[8.231s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:616 (find_package_handle_standard_args)
+[8.231s]   CMakeLists.txt:38 (find_package)
+[8.231s] This warning is for project developers.  Use -Wno-dev to suppress it.
+[8.231s] 
+[8.232s] CMake Warning (dev) at /home/jetson/.local/lib/python3.8/site-packages/cmake/data/share/cmake-3.28/Modules/FindPackageHandleStandardArgs.cmake:438 (message):
+[8.232s]   The package name passed to `find_package_handle_standard_args`
+[8.232s]   (PCL_FILTERS) does not match the name of the calling package (PCL).  This
+[8.232s]   can lead to problems in calling code that expects `find_package` result
+[8.232s]   variables (e.g., `_FOUND`) to follow a certain pattern.
+[8.232s] Call Stack (most recent call first):
+[8.232s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:616 (find_package_handle_standard_args)
+[8.233s]   CMakeLists.txt:38 (find_package)
+[8.233s] This warning is for project developers.  Use -Wno-dev to suppress it.
+[8.233s] 
+[8.233s] CMake Warning (dev) at /home/jetson/.local/lib/python3.8/site-packages/cmake/data/share/cmake-3.28/Modules/FindPackageHandleStandardArgs.cmake:438 (message):
+[8.233s]   The package name passed to `find_package_handle_standard_args` (PCL_2D)
+[8.233s]   does not match the name of the calling package (PCL).  This can lead to
+[8.233s]   problems in calling code that expects `find_package` result variables
+[8.233s]   (e.g., `_FOUND`) to follow a certain pattern.
+[8.234s] Call Stack (most recent call first):
+[8.234s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:619 (find_package_handle_standard_args)
+[8.234s]   CMakeLists.txt:38 (find_package)
+[8.234s] This warning is for project developers.  Use -Wno-dev to suppress it.
+[8.240s] 
+[8.241s] CMake Warning (dev) at /home/jetson/.local/lib/python3.8/site-packages/cmake/data/share/cmake-3.28/Modules/FindPackageHandleStandardArgs.cmake:438 (message):
+[8.241s]   The package name passed to `find_package_handle_standard_args`
+[8.241s]   (PCL_GEOMETRY) does not match the name of the calling package (PCL).  This
+[8.241s]   can lead to problems in calling code that expects `find_package` result
+[8.241s]   variables (e.g., `_FOUND`) to follow a certain pattern.
+[8.241s] Call Stack (most recent call first):
+[8.241s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:619 (find_package_handle_standard_args)
+[8.241s]   CMakeLists.txt:38 (find_package)
+[8.242s] This warning is for project developers.  Use -Wno-dev to suppress it.
+[8.242s] 
+[8.242s] CMake Warning (dev) at /home/jetson/.local/lib/python3.8/site-packages/cmake/data/share/cmake-3.28/Modules/FindPackageHandleStandardArgs.cmake:438 (message):
+[8.242s]   The package name passed to `find_package_handle_standard_args` (PCL_IO)
+[8.242s]   does not match the name of the calling package (PCL).  This can lead to
+[8.243s]   problems in calling code that expects `find_package` result variables
+[8.243s]   (e.g., `_FOUND`) to follow a certain pattern.
+[8.243s] Call Stack (most recent call first):
+[8.243s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:616 (find_package_handle_standard_args)
+[8.244s]   CMakeLists.txt:38 (find_package)
+[8.244s] This warning is for project developers.  Use -Wno-dev to suppress it.
+[8.244s] 
+[8.244s] -- Found PCL_SAMPLE_CONSENSUS: /usr/lib/aarch64-linux-gnu/libpcl_sample_consensus.so  
+[8.245s] -- Found PCL_FILTERS: /usr/lib/aarch64-linux-gnu/libpcl_filters.so  
+[8.245s] -- Found PCL_2D: /usr/include/pcl-1.10  
+[8.245s] -- Found PCL_GEOMETRY: /usr/include/pcl-1.10  
+[8.245s] -- Found PCL_IO: /usr/lib/aarch64-linux-gnu/libpcl_io.so  
+[8.245s] CMake Warning (dev) at /home/jetson/.local/lib/python3.8/site-packages/cmake/data/share/cmake-3.28/Modules/FindPackageHandleStandardArgs.cmake:438 (message):
+[8.245s]   The package name passed to `find_package_handle_standard_args`
+[8.245s]   (PCL_FEATURES) does not match the name of the calling package (PCL).  This
+[8.245s]   can lead to problems in calling code that expects `find_package` result
+[8.245s]   variables (e.g., `_FOUND`) to follow a certain pattern.
+[8.246s] Call Stack (most recent call first):
+[8.246s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:616 (find_package_handle_standard_args)
+[8.246s]   CMakeLists.txt:38 (find_package)
+[8.246s] This warning is for project developers.  Use -Wno-dev to suppress it.
+[8.246s] 
+[8.246s] -- Found PCL_FEATURES: /usr/lib/aarch64-linux-gnu/libpcl_features.so  
+[8.246s] CMake Warning (dev) at /home/jetson/.local/lib/python3.8/site-packages/cmake/data/share/cmake-3.28/Modules/FindPackageHandleStandardArgs.cmake:438 (message):
+[8.246s]   The package name passed to `find_package_handle_standard_args` (PCL_ML)
+[8.247s]   does not match the name of the calling package (PCL).  This can lead to
+[8.247s]   problems in calling code that expects `find_package` result variables
+[8.247s]   (e.g., `_FOUND`) to follow a certain pattern.
+[8.247s] Call Stack (most recent call first):
+[8.247s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:616 (find_package_handle_standard_args)
+[8.247s]   CMakeLists.txt:38 (find_package)
+[8.247s] This warning is for project developers.  Use -Wno-dev to suppress it.
+[8.247s] 
+[8.247s] -- Found PCL_ML: /usr/lib/aarch64-linux-gnu/libpcl_ml.so  
+[8.247s] CMake Warning (dev) at /home/jetson/.local/lib/python3.8/site-packages/cmake/data/share/cmake-3.28/Modules/FindPackageHandleStandardArgs.cmake:438 (message):
+[8.248s]   The package name passed to `find_package_handle_standard_args`
+[8.248s]   (PCL_SEGMENTATION) does not match the name of the calling package (PCL).
+[8.248s]   This can lead to problems in calling code that expects `find_package`
+[8.248s]   result variables (e.g., `_FOUND`) to follow a certain pattern.
+[8.248s] Call Stack (most recent call first):
+[8.248s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:616 (find_package_handle_standard_args)
+[8.248s]   CMakeLists.txt:38 (find_package)
+[8.248s] This warning is for project developers.  Use -Wno-dev to suppress it.
+[8.248s] 
+[8.249s] -- Found PCL_SEGMENTATION: /usr/lib/aarch64-linux-gnu/libpcl_segmentation.so  
+[8.249s] CMake Warning (dev) at /home/jetson/.local/lib/python3.8/site-packages/cmake/data/share/cmake-3.28/Modules/FindPackageHandleStandardArgs.cmake:438 (message):
+[8.249s]   The package name passed to `find_package_handle_standard_args`
+[8.249s]   (PCL_VISUALIZATION) does not match the name of the calling package (PCL).
+[8.249s]   This can lead to problems in calling code that expects `find_package`
+[8.249s]   result variables (e.g., `_FOUND`) to follow a certain pattern.
+[8.249s] Call Stack (most recent call first):
+[8.249s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:616 (find_package_handle_standard_args)
+[8.249s]   CMakeLists.txt:38 (find_package)
+[8.249s] This warning is for project developers.  Use -Wno-dev to suppress it.
+[8.250s] 
+[8.250s] -- Found PCL_VISUALIZATION: /usr/lib/aarch64-linux-gnu/libpcl_visualization.so  
+[8.250s] CMake Warning (dev) at /home/jetson/.local/lib/python3.8/site-packages/cmake/data/share/cmake-3.28/Modules/FindPackageHandleStandardArgs.cmake:438 (message):
+[8.250s]   The package name passed to `find_package_handle_standard_args`
+[8.250s]   (PCL_SURFACE) does not match the name of the calling package (PCL).  This
+[8.250s]   can lead to problems in calling code that expects `find_package` result
+[8.256s]   variables (e.g., `_FOUND`) to follow a certain pattern.
+[8.257s] Call Stack (most recent call first):
+[8.257s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:616 (find_package_handle_standard_args)
+[8.257s]   CMakeLists.txt:38 (find_package)
+[8.257s] This warning is for project developers.  Use -Wno-dev to suppress it.
+[8.257s] 
+[8.257s] -- Found PCL_SURFACE: /usr/lib/aarch64-linux-gnu/libpcl_surface.so  
+[8.258s] CMake Warning (dev) at /home/jetson/.local/lib/python3.8/site-packages/cmake/data/share/cmake-3.28/Modules/FindPackageHandleStandardArgs.cmake:438 (message):
+[8.258s]   The package name passed to `find_package_handle_standard_args`
+[8.258s]   (PCL_REGISTRATION) does not match the name of the calling package (PCL).
+[8.258s]   This can lead to problems in calling code that expects `find_package`
+[8.258s]   result variables (e.g., `_FOUND`) to follow a certain pattern.
+[8.258s] Call Stack (most recent call first):
+[8.259s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:616 (find_package_handle_standard_args)
+[8.259s]   CMakeLists.txt:38 (find_package)
+[8.259s] This warning is for project developers.  Use -Wno-dev to suppress it.
+[8.259s] 
+[8.259s] -- Found PCL_REGISTRATION: /usr/lib/aarch64-linux-gnu/libpcl_registration.so  
+[8.264s] CMake Warning (dev) at /home/jetson/.local/lib/python3.8/site-packages/cmake/data/share/cmake-3.28/Modules/FindPackageHandleStandardArgs.cmake:438 (message):
+[8.264s]   The package name passed to `find_package_handle_standard_args`
+[8.264s]   (PCL_KEYPOINTS) does not match the name of the calling package (PCL).  This
+[8.264s]   can lead to problems in calling code that expects `find_package` result
+[8.264s]   variables (e.g., `_FOUND`) to follow a certain pattern.
+[8.265s] Call Stack (most recent call first):
+[8.265s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:616 (find_package_handle_standard_args)
+[8.265s]   CMakeLists.txt:38 (find_package)
+[8.266s] This warning is for project developers.  Use -Wno-dev to suppress it.
+[8.266s] 
+[8.266s] -- Found PCL_KEYPOINTS: /usr/lib/aarch64-linux-gnu/libpcl_keypoints.so  
+[8.272s] CMake Warning (dev) at /home/jetson/.local/lib/python3.8/site-packages/cmake/data/share/cmake-3.28/Modules/FindPackageHandleStandardArgs.cmake:438 (message):
+[8.272s]   The package name passed to `find_package_handle_standard_args`
+[8.272s]   (PCL_TRACKING) does not match the name of the calling package (PCL).  This
+[8.272s]   can lead to problems in calling code that expects `find_package` result
+[8.273s]   variables (e.g., `_FOUND`) to follow a certain pattern.
+[8.273s] Call Stack (most recent call first):
+[8.273s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:616 (find_package_handle_standard_args)
+[8.275s]   CMakeLists.txt:38 (find_package)
+[8.275s] This warning is for project developers.  Use -Wno-dev to suppress it.
+[8.276s] 
+[8.276s] -- Found PCL_TRACKING: /usr/lib/aarch64-linux-gnu/libpcl_tracking.so  
+[8.276s] CMake Warning (dev) at /home/jetson/.local/lib/python3.8/site-packages/cmake/data/share/cmake-3.28/Modules/FindPackageHandleStandardArgs.cmake:438 (message):
+[8.276s]   The package name passed to `find_package_handle_standard_args`
+[8.276s]   (PCL_RECOGNITION) does not match the name of the calling package (PCL).
+[8.276s]   This can lead to problems in calling code that expects `find_package`
+[8.276s]   result variables (e.g., `_FOUND`) to follow a certain pattern.
+[8.277s] Call Stack (most recent call first):
+[8.277s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:616 (find_package_handle_standard_args)
+[8.277s]   CMakeLists.txt:38 (find_package)
+[8.277s] This warning is for project developers.  Use -Wno-dev to suppress it.
+[8.277s] 
+[8.277s] -- Found PCL_RECOGNITION: /usr/lib/aarch64-linux-gnu/libpcl_recognition.so  
+[8.281s] CMake Warning (dev) at /home/jetson/.local/lib/python3.8/site-packages/cmake/data/share/cmake-3.28/Modules/FindPackageHandleStandardArgs.cmake:438 (message):
+[8.281s]   The package name passed to `find_package_handle_standard_args` (PCL_STEREO)
+[8.281s]   does not match the name of the calling package (PCL).  This can lead to
+[8.281s]   problems in calling code that expects `find_package` result variables
+[8.282s]   (e.g., `_FOUND`) to follow a certain pattern.
+[8.282s] Call Stack (most recent call first):
+[8.286s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:616 (find_package_handle_standard_args)
+[8.287s]   CMakeLists.txt:38 (find_package)
+[8.287s] This warning is for project developers.  Use -Wno-dev to suppress it.
+[8.288s] 
+[8.289s] -- Found PCL_STEREO: /usr/lib/aarch64-linux-gnu/libpcl_stereo.so  
+[8.289s] CMake Warning (dev) at /home/jetson/.local/lib/python3.8/site-packages/cmake/data/share/cmake-3.28/Modules/FindPackageHandleStandardArgs.cmake:438 (message):
+[8.290s]   The package name passed to `find_package_handle_standard_args` (PCL_APPS)
+[8.290s]   does not match the name of the calling package (PCL).  This can lead to
+[8.290s]   problems in calling code that expects `find_package` result variables
+[8.291s]   (e.g., `_FOUND`) to follow a certain pattern.
+[8.291s] Call Stack (most recent call first):
+[8.292s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:616 (find_package_handle_standard_args)
+[8.292s]   CMakeLists.txt:38 (find_package)
+[8.292s] This warning is for project developers.  Use -Wno-dev to suppress it.
+[8.301s] 
+[8.302s] -- Found PCL_APPS: /usr/lib/aarch64-linux-gnu/libpcl_apps.so  
+[8.302s] CMake Warning (dev) at /home/jetson/.local/lib/python3.8/site-packages/cmake/data/share/cmake-3.28/Modules/FindPackageHandleStandardArgs.cmake:438 (message):
+[8.302s]   The package name passed to `find_package_handle_standard_args`
+[8.302s]   (PCL_IN_HAND_SCANNER) does not match the name of the calling package (PCL).
+[8.302s]   This can lead to problems in calling code that expects `find_package`
+[8.302s]   result variables (e.g., `_FOUND`) to follow a certain pattern.
+[8.302s] Call Stack (most recent call first):
+[8.302s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:619 (find_package_handle_standard_args)
+[8.303s]   CMakeLists.txt:38 (find_package)
+[8.303s] This warning is for project developers.  Use -Wno-dev to suppress it.
+[8.303s] 
+[8.303s] -- Found PCL_IN_HAND_SCANNER: /usr/include/pcl-1.10  
+[8.303s] CMake Warning (dev) at /home/jetson/.local/lib/python3.8/site-packages/cmake/data/share/cmake-3.28/Modules/FindPackageHandleStandardArgs.cmake:438 (message):
+[8.303s]   The package name passed to `find_package_handle_standard_args`
+[8.304s]   (PCL_POINT_CLOUD_EDITOR) does not match the name of the calling package
+[8.304s]   (PCL).  This can lead to problems in calling code that expects
+[8.304s]   `find_package` result variables (e.g., `_FOUND`) to follow a certain
+[8.304s]   pattern.
+[8.304s] Call Stack (most recent call first):
+[8.304s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:619 (find_package_handle_standard_args)
+[8.304s]   CMakeLists.txt:38 (find_package)
+[8.304s] This warning is for project developers.  Use -Wno-dev to suppress it.
+[8.304s] 
+[8.304s] -- Found PCL_POINT_CLOUD_EDITOR: /usr/include/pcl-1.10  
+[8.305s] CMake Warning (dev) at /home/jetson/.local/lib/python3.8/site-packages/cmake/data/share/cmake-3.28/Modules/FindPackageHandleStandardArgs.cmake:438 (message):
+[8.305s]   The package name passed to `find_package_handle_standard_args`
+[8.305s]   (PCL_OUTOFCORE) does not match the name of the calling package (PCL).  This
+[8.305s]   can lead to problems in calling code that expects `find_package` result
+[8.305s]   variables (e.g., `_FOUND`) to follow a certain pattern.
+[8.305s] Call Stack (most recent call first):
+[8.305s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:616 (find_package_handle_standard_args)
+[8.305s]   CMakeLists.txt:38 (find_package)
+[8.305s] This warning is for project developers.  Use -Wno-dev to suppress it.
+[8.305s] 
+[8.306s] -- Found PCL_OUTOFCORE: /usr/lib/aarch64-linux-gnu/libpcl_outofcore.so  
+[8.306s] CMake Warning (dev) at /home/jetson/.local/lib/python3.8/site-packages/cmake/data/share/cmake-3.28/Modules/FindPackageHandleStandardArgs.cmake:438 (message):
+[8.306s]   The package name passed to `find_package_handle_standard_args` (PCL_PEOPLE)
+[8.306s]   does not match the name of the calling package (PCL).  This can lead to
+[8.306s]   problems in calling code that expects `find_package` result variables
+[8.306s]   (e.g., `_FOUND`) to follow a certain pattern.
+[8.306s] Call Stack (most recent call first):
+[8.306s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:616 (find_package_handle_standard_args)
+[8.306s]   CMakeLists.txt:38 (find_package)
+[8.306s] This warning is for project developers.  Use -Wno-dev to suppress it.
+[8.308s] 
+[8.310s] -- Found PCL_PEOPLE: /usr/lib/aarch64-linux-gnu/libpcl_people.so  
+[8.370s] -- Found PkgConfig: /usr/bin/pkg-config (found version "0.29.1") 
+[8.372s] -- Checking for module 'apr-1'
+[8.628s] --   Found apr-1, version 1.6.5
+[9.189s] /usr/include/apr-1.0
+[9.190s] apr-1
+[9.194s] CMake Warning (dev) at /opt/ros/foxy/share/rosidl_adapter/cmake/rosidl_adapt_interfaces.cmake:40 (find_package):
+[9.194s]   Policy CMP0148 is not set: The FindPythonInterp and FindPythonLibs modules
+[9.194s]   are removed.  Run "cmake --help-policy CMP0148" for policy details.  Use
+[9.195s]   the cmake_policy command to set the policy and suppress this warning.
+[9.195s] 
+[9.195s] Call Stack (most recent call first):
+[9.195s]   /opt/ros/foxy/share/rosidl_cmake/cmake/rosidl_generate_interfaces.cmake:130 (rosidl_adapt_interfaces)
+[9.195s]   CMakeLists.txt:53 (rosidl_generate_interfaces)
+[9.195s] This warning is for project developers.  Use -Wno-dev to suppress it.
+[9.195s] 
+[9.431s] -- Found PythonInterp: /usr/bin/python3 (found version "3.8.10") 
+[10.034s] -- Found ament_cmake_ros: 0.9.2 (/opt/ros/foxy/share/ament_cmake_ros/cmake)
+[10.796s] -- Using all available rosidl_typesupport_c: rosidl_typesupport_fastrtps_c;rosidl_typesupport_introspection_c
+[10.994s] -- Using all available rosidl_typesupport_cpp: rosidl_typesupport_fastrtps_cpp;rosidl_typesupport_introspection_cpp
+[11.141s] CMake Warning (dev) at /opt/ros/foxy/share/rosidl_generator_py/cmake/rosidl_generator_py_generate_interfaces.cmake:20 (find_package):
+[11.142s]   Policy CMP0148 is not set: The FindPythonInterp and FindPythonLibs modules
+[11.142s]   are removed.  Run "cmake --help-policy CMP0148" for policy details.  Use
+[11.142s]   the cmake_policy command to set the policy and suppress this warning.
+[11.142s] 
+[11.142s] Call Stack (most recent call first):
+[11.142s]   /opt/ros/foxy/share/ament_cmake_core/cmake/core/ament_execute_extensions.cmake:48 (include)
+[11.142s]   /opt/ros/foxy/share/rosidl_cmake/cmake/rosidl_generate_interfaces.cmake:286 (ament_execute_extensions)
+[11.142s]   CMakeLists.txt:53 (rosidl_generate_interfaces)
+[11.142s] This warning is for project developers.  Use -Wno-dev to suppress it.
+[11.143s] 
+[11.254s] -- Found PythonInterp: /usr/bin/python3 (found suitable version "3.8.10", minimum required is "3.5") 
+[11.255s] -- Found python_cmake_module: 0.8.1 (/opt/ros/foxy/share/python_cmake_module/cmake)
+[11.257s] CMake Warning (dev) at /opt/ros/foxy/share/python_cmake_module/cmake/Modules/FindPythonExtra.cmake:45 (find_package):
+[11.257s]   Policy CMP0148 is not set: The FindPythonInterp and FindPythonLibs modules
+[11.257s]   are removed.  Run "cmake --help-policy CMP0148" for policy details.  Use
+[11.257s]   the cmake_policy command to set the policy and suppress this warning.
+[11.257s] 
+[11.257s] Call Stack (most recent call first):
+[11.258s]   /opt/ros/foxy/share/rosidl_generator_py/cmake/rosidl_generator_py_generate_interfaces.cmake:23 (find_package)
+[11.258s]   /opt/ros/foxy/share/ament_cmake_core/cmake/core/ament_execute_extensions.cmake:48 (include)
+[11.258s]   /opt/ros/foxy/share/rosidl_cmake/cmake/rosidl_generate_interfaces.cmake:286 (ament_execute_extensions)
+[11.258s]   CMakeLists.txt:53 (rosidl_generate_interfaces)
+[11.258s] This warning is for project developers.  Use -Wno-dev to suppress it.
+[11.258s] 
+[11.472s] CMake Warning (dev) at /opt/ros/foxy/share/python_cmake_module/cmake/Modules/FindPythonExtra.cmake:133 (find_package):
+[11.472s]   Policy CMP0148 is not set: The FindPythonInterp and FindPythonLibs modules
+[11.472s]   are removed.  Run "cmake --help-policy CMP0148" for policy details.  Use
+[11.472s]   the cmake_policy command to set the policy and suppress this warning.
+[11.472s] 
+[11.472s] Call Stack (most recent call first):
+[11.473s]   /opt/ros/foxy/share/rosidl_generator_py/cmake/rosidl_generator_py_generate_interfaces.cmake:23 (find_package)
+[11.473s]   /opt/ros/foxy/share/ament_cmake_core/cmake/core/ament_execute_extensions.cmake:48 (include)
+[11.473s]   /opt/ros/foxy/share/rosidl_cmake/cmake/rosidl_generate_interfaces.cmake:286 (ament_execute_extensions)
+[11.473s]   CMakeLists.txt:53 (rosidl_generate_interfaces)
+[11.473s] This warning is for project developers.  Use -Wno-dev to suppress it.
+[11.473s] 
+[11.539s] -- Found PythonLibs: /usr/lib/aarch64-linux-gnu/libpython3.8.so (found suitable version "3.8.10", minimum required is "3.5") 
+[11.539s] -- Using PYTHON_EXECUTABLE: /usr/bin/python3
+[11.539s] -- Using PYTHON_INCLUDE_DIRS: /usr/include/python3.8
+[11.539s] -- Using PYTHON_LIBRARIES: /usr/lib/aarch64-linux-gnu/libpython3.8.so
+[11.659s] -- Found PythonExtra: .so  
+[14.722s] -- Found ament_lint_auto: 0.9.8 (/opt/ros/foxy/share/ament_lint_auto/cmake)
+[14.801s] -- Added test 'copyright' to check source files copyright and LICENSE
+[14.815s] -- Added test 'cppcheck' to perform static code analysis on C / C++ code
+[14.820s] -- Configured cppcheck include dirs: /home/jetson/slash_ws/src/slash_hardware/livox_ros_driver2/src/3rdparty;/home/jetson/slash_ws/src/slash_hardware/livox_ros_driver2/src/src
+[14.820s] -- Configured cppcheck exclude dirs and/or files: 
+[14.828s] -- Added test 'cpplint' to check C / C++ code against the Google style
+[14.828s] -- Configured cpplint exclude dirs and/or files: 
+[14.831s] -- Added test 'flake8' to check Python code syntax and style conventions
+[14.835s] -- Added test 'lint_cmake' to check CMake code style
+[14.838s] -- Added test 'pep257' to check Python code against some of the style conventions in PEP 257
+[14.846s] -- Added test 'uncrustify' to check C / C++ code style
+[14.847s] -- Configured uncrustify additional arguments: 
+[14.850s] -- Added test 'xmllint' to check XML markup files
+[14.862s] -- Configuring done (14.7s)
+[15.187s] -- Generating done (0.3s)
+[15.292s] -- Build files have been written to: /home/jetson/slash_ws/build/livox_ros_driver2
+[15.438s] Invoked command in '/home/jetson/slash_ws/build/livox_ros_driver2' returned '0': CMAKE_PREFIX_PATH=${CMAKE_PREFIX_PATH}:/home/jetson/slash_ws/install/f1tenth_stack:/home/jetson/slash_ws/install/twist_to_ackermann:/home/jetson/slash_ws/install/joy_teleop:/home/jetson/slash_ws/install/roboracer_china_2025:/home/jetson/slash_ws/install/mouse_teleop:/home/jetson/slash_ws/install/key_teleop:/opt/ros/foxy /home/jetson/.local/bin/cmake /home/jetson/slash_ws/src/slash_hardware/livox_ros_driver2/src -DAMENT_CMAKE_SYMLINK_INSTALL=1 -DCMAKE_INSTALL_PREFIX=/home/jetson/slash_ws/install/livox_ros_driver2
+[15.440s] Invoking command in '/home/jetson/slash_ws/build/livox_ros_driver2': CMAKE_PREFIX_PATH=${CMAKE_PREFIX_PATH}:/home/jetson/slash_ws/install/f1tenth_stack:/home/jetson/slash_ws/install/twist_to_ackermann:/home/jetson/slash_ws/install/joy_teleop:/home/jetson/slash_ws/install/roboracer_china_2025:/home/jetson/slash_ws/install/mouse_teleop:/home/jetson/slash_ws/install/key_teleop:/opt/ros/foxy /home/jetson/.local/bin/cmake --build /home/jetson/slash_ws/build/livox_ros_driver2 -- -j8 -l8
+[15.903s] [  1%] Generating C code for ROS interfaces
+[15.926s] [  3%] Generating C++ code for ROS interfaces
+[15.999s] [  5%] Building CXX object CMakeFiles/livox_ros_driver2_node.dir/rclcpp_components/node_main_livox_ros_driver2_node.cpp.o
+[19.033s] [  5%] Built target livox_interfaces2__cpp
+[19.127s] [  7%] Generating C++ type support for eProsima Fast-RTPS
+[19.129s] [  8%] Generating C++ introspection for ROS interfaces
+[19.130s] [ 10%] Building C object CMakeFiles/livox_interfaces2__rosidl_generator_c.dir/rosidl_generator_c/livox_ros_driver2/msg/detail/custom_point__functions.c.o
+[19.146s] [ 12%] Generating C++ type support dispatch for ROS interfaces
+[19.157s] [ 14%] Building C object CMakeFiles/livox_interfaces2__rosidl_generator_c.dir/rosidl_generator_c/livox_ros_driver2/msg/detail/custom_msg__functions.c.o
+[19.635s] [ 15%] Linking C shared library liblivox_ros_driver2__rosidl_generator_c.so
+[19.857s] [ 15%] Built target livox_interfaces2__rosidl_generator_c
+[19.922s] [ 17%] Generating C introspection for ROS interfaces
+[19.963s] [ 19%] Generating C type support dispatch for ROS interfaces
+[21.277s] [ 21%] Building CXX object CMakeFiles/livox_interfaces2__rosidl_typesupport_cpp.dir/rosidl_typesupport_cpp/livox_ros_driver2/msg/custom_point__type_support.cpp.o
+[21.308s] [ 22%] Building CXX object CMakeFiles/livox_interfaces2__rosidl_typesupport_cpp.dir/rosidl_typesupport_cpp/livox_ros_driver2/msg/custom_msg__type_support.cpp.o
+[21.487s] [ 24%] Building CXX object CMakeFiles/livox_interfaces2__rosidl_typesupport_fastrtps_cpp.dir/rosidl_typesupport_fastrtps_cpp/livox_ros_driver2/msg/detail/dds_fastrtps/custom_point__type_support.cpp.o
+[21.521s] [ 26%] Building CXX object CMakeFiles/livox_interfaces2__rosidl_typesupport_fastrtps_cpp.dir/rosidl_typesupport_fastrtps_cpp/livox_ros_driver2/msg/detail/dds_fastrtps/custom_msg__type_support.cpp.o
+[21.833s] [ 28%] Building CXX object CMakeFiles/livox_interfaces2__rosidl_typesupport_introspection_cpp.dir/rosidl_typesupport_introspection_cpp/livox_ros_driver2/msg/detail/custom_point__type_support.cpp.o
+[22.015s] [ 29%] Building C object CMakeFiles/livox_interfaces2__rosidl_typesupport_introspection_c.dir/rosidl_typesupport_introspection_c/livox_ros_driver2/msg/detail/custom_point__type_support.c.o
+[22.216s] [ 31%] Building CXX object CMakeFiles/livox_interfaces2__rosidl_typesupport_c.dir/rosidl_typesupport_c/livox_ros_driver2/msg/custom_point__type_support.cpp.o
+[22.305s] [ 33%] Building CXX object CMakeFiles/livox_interfaces2__rosidl_typesupport_c.dir/rosidl_typesupport_c/livox_ros_driver2/msg/custom_msg__type_support.cpp.o
+[22.389s] [ 35%] Building C object CMakeFiles/livox_interfaces2__rosidl_typesupport_introspection_c.dir/rosidl_typesupport_introspection_c/livox_ros_driver2/msg/detail/custom_msg__type_support.c.o
+[22.491s] [ 36%] Linking CXX shared library liblivox_ros_driver2__rosidl_typesupport_c.so
+[22.695s] [ 38%] Linking C shared library liblivox_ros_driver2__rosidl_typesupport_introspection_c.so
+[22.780s] [ 38%] Built target livox_interfaces2__rosidl_typesupport_c
+[22.891s] [ 38%] Built target livox_interfaces2__rosidl_typesupport_introspection_c
+[23.632s] [ 40%] Linking CXX shared library liblivox_ros_driver2__rosidl_typesupport_cpp.so
+[23.632s] [ 42%] Building CXX object CMakeFiles/livox_interfaces2__rosidl_typesupport_introspection_cpp.dir/rosidl_typesupport_introspection_cpp/livox_ros_driver2/msg/detail/custom_msg__type_support.cpp.o
+[23.633s] [ 42%] Built target livox_interfaces2__rosidl_typesupport_cpp
+[25.531s] [ 43%] Linking CXX shared library liblivox_ros_driver2__rosidl_typesupport_fastrtps_cpp.so
+[25.531s] [ 43%] Built target livox_interfaces2__rosidl_typesupport_fastrtps_cpp
+[25.531s] [ 45%] Linking CXX shared library liblivox_ros_driver2__rosidl_typesupport_introspection_cpp.so
+[25.531s] [ 45%] Built target livox_interfaces2__rosidl_typesupport_introspection_cpp
+[27.960s] [ 47%] Linking CXX executable livox_ros_driver2_node
+[28.394s] [ 47%] Built target livox_ros_driver2_node
+[28.442s] [ 49%] Generating C type support for eProsima Fast-RTPS
+[29.610s] [ 50%] Building CXX object CMakeFiles/livox_interfaces2__rosidl_typesupport_fastrtps_c.dir/rosidl_typesupport_fastrtps_c/livox_ros_driver2/msg/detail/custom_point__type_support_c.cpp.o
+[30.996s] [ 52%] Building CXX object CMakeFiles/livox_interfaces2__rosidl_typesupport_fastrtps_c.dir/rosidl_typesupport_fastrtps_c/livox_ros_driver2/msg/detail/custom_msg__type_support_c.cpp.o
+[32.641s] [ 54%] Linking CXX shared library liblivox_ros_driver2__rosidl_typesupport_fastrtps_c.so
+[33.042s] [ 54%] Built target livox_interfaces2__rosidl_typesupport_fastrtps_c
+[33.172s] [ 54%] Built target livox_interfaces2
+[33.278s] [ 56%] Generating Python code for ROS interfaces
+[36.312s] [ 56%] Built target livox_interfaces2__py
+[36.398s] [ 57%] Building CXX object CMakeFiles/livox_ros_driver2.dir/src/livox_ros_driver2.cpp.o
+[60.138s] [ 59%] Building CXX object CMakeFiles/livox_ros_driver2.dir/src/comm/ldq.cpp.o
+[61.256s] [ 61%] Building CXX object CMakeFiles/livox_ros_driver2.dir/src/comm/semaphore.cpp.o
+[61.880s] [ 63%] Building CXX object CMakeFiles/livox_ros_driver2.dir/src/comm/lidar_imu_data_queue.cpp.o
+[62.607s] [ 64%] Building CXX object CMakeFiles/livox_ros_driver2.dir/src/comm/cache_index.cpp.o
+[64.106s] [ 66%] Building CXX object CMakeFiles/livox_ros_driver2.dir/src/comm/pub_handler.cpp.o
+[67.190s] [ 68%] Building CXX object CMakeFiles/livox_ros_driver2.dir/src/parse_cfg_file/parse_cfg_file.cpp.o
+[68.847s] [ 70%] Building CXX object CMakeFiles/livox_ros_driver2.dir/src/parse_cfg_file/parse_livox_lidar_cfg.cpp.o
+[70.339s] [ 71%] Building CXX object CMakeFiles/livox_ros_driver2.dir/src/call_back/lidar_common_callback.cpp.o
+[71.809s] [ 73%] Building CXX object CMakeFiles/livox_ros_driver2.dir/src/call_back/livox_lidar_callback.cpp.o
+[73.206s] [ 75%] Building CXX object CMakeFiles/livox_ros_driver2.dir/src/comm/comm.cpp.o
+[74.286s] [ 77%] Building CXX object CMakeFiles/livox_ros_driver2.dir/src/lds_lidar.cpp.o
+[76.163s] [ 78%] Building CXX object CMakeFiles/livox_ros_driver2.dir/src/lds.cpp.o
+[77.667s] [ 80%] Building CXX object CMakeFiles/livox_ros_driver2.dir/src/driver_node.cpp.o
+[91.600s] [ 82%] Building CXX object CMakeFiles/livox_ros_driver2.dir/src/lddc.cpp.o
+[108.255s] [ 84%] Linking CXX shared library liblivox_ros_driver2.so
+[110.429s] [ 84%] Built target livox_ros_driver2
+[110.452s] [ 85%] Building C object CMakeFiles/livox_interfaces2__python.dir/rosidl_generator_py/livox_ros_driver2/msg/_custom_point_s.c.o
+[110.633s] [ 87%] Building C object CMakeFiles/livox_interfaces2__python.dir/rosidl_generator_py/livox_ros_driver2/msg/_custom_msg_s.c.o
+[110.815s] [ 89%] Linking C shared library rosidl_generator_py/livox_ros_driver2/liblivox_interfaces2__python.so
+[110.872s] [ 89%] Built target livox_interfaces2__python
+[110.893s] [ 91%] Building C object CMakeFiles/livox_ros_driver2__rosidl_typesupport_fastrtps_c__pyext.dir/rosidl_generator_py/livox_ros_driver2/_livox_ros_driver2_s.ep.rosidl_typesupport_fastrtps_c.c.o
+[111.045s] [ 92%] Linking CXX shared library rosidl_generator_py/livox_ros_driver2/livox_ros_driver2_s__rosidl_typesupport_fastrtps_c.cpython-38-aarch64-linux-gnu.so
+[111.168s] [ 92%] Built target livox_ros_driver2__rosidl_typesupport_fastrtps_c__pyext
+[111.197s] [ 94%] Building C object CMakeFiles/livox_ros_driver2__rosidl_typesupport_c__pyext.dir/rosidl_generator_py/livox_ros_driver2/_livox_ros_driver2_s.ep.rosidl_typesupport_c.c.o
+[111.400s] [ 96%] Linking C shared library rosidl_generator_py/livox_ros_driver2/livox_ros_driver2_s__rosidl_typesupport_c.cpython-38-aarch64-linux-gnu.so
+[111.502s] [ 96%] Built target livox_ros_driver2__rosidl_typesupport_c__pyext
+[111.608s] [ 98%] Building C object CMakeFiles/livox_ros_driver2__rosidl_typesupport_introspection_c__pyext.dir/rosidl_generator_py/livox_ros_driver2/_livox_ros_driver2_s.ep.rosidl_typesupport_introspection_c.c.o
+[111.822s] [100%] Linking C shared library rosidl_generator_py/livox_ros_driver2/livox_ros_driver2_s__rosidl_typesupport_introspection_c.cpython-38-aarch64-linux-gnu.so
+[111.885s] [100%] Built target livox_ros_driver2__rosidl_typesupport_introspection_c__pyext
+[111.911s] Invoked command in '/home/jetson/slash_ws/build/livox_ros_driver2' returned '0': CMAKE_PREFIX_PATH=${CMAKE_PREFIX_PATH}:/home/jetson/slash_ws/install/f1tenth_stack:/home/jetson/slash_ws/install/twist_to_ackermann:/home/jetson/slash_ws/install/joy_teleop:/home/jetson/slash_ws/install/roboracer_china_2025:/home/jetson/slash_ws/install/mouse_teleop:/home/jetson/slash_ws/install/key_teleop:/opt/ros/foxy /home/jetson/.local/bin/cmake --build /home/jetson/slash_ws/build/livox_ros_driver2 -- -j8 -l8
+[111.915s] Invoking command in '/home/jetson/slash_ws/build/livox_ros_driver2': CMAKE_PREFIX_PATH=${CMAKE_PREFIX_PATH}:/home/jetson/slash_ws/install/f1tenth_stack:/home/jetson/slash_ws/install/twist_to_ackermann:/home/jetson/slash_ws/install/joy_teleop:/home/jetson/slash_ws/install/roboracer_china_2025:/home/jetson/slash_ws/install/mouse_teleop:/home/jetson/slash_ws/install/key_teleop:/opt/ros/foxy /home/jetson/.local/bin/cmake --install /home/jetson/slash_ws/build/livox_ros_driver2
+[111.982s] -- Install configuration: ""
+[111.984s] -- Execute custom install script
+[111.985s] -- Symlinking: /home/jetson/slash_ws/install/livox_ros_driver2/share/ament_index/resource_index/rosidl_interfaces/livox_ros_driver2
+[111.992s] -- Symlinking: /home/jetson/slash_ws/install/livox_ros_driver2/include/livox_ros_driver2/msg/custom_msg.h
+[111.999s] -- Symlinking: /home/jetson/slash_ws/install/livox_ros_driver2/include/livox_ros_driver2/msg/custom_point.h
+[112.006s] -- Symlinking: /home/jetson/slash_ws/install/livox_ros_driver2/include/livox_ros_driver2/msg/detail/custom_msg__functions.h
+[112.012s] -- Symlinking: /home/jetson/slash_ws/install/livox_ros_driver2/include/livox_ros_driver2/msg/detail/custom_msg__struct.h
+[112.018s] -- Symlinking: /home/jetson/slash_ws/install/livox_ros_driver2/include/livox_ros_driver2/msg/detail/custom_msg__type_support.h
+[112.023s] -- Symlinking: /home/jetson/slash_ws/install/livox_ros_driver2/include/livox_ros_driver2/msg/detail/custom_point__functions.h
+[112.030s] -- Symlinking: /home/jetson/slash_ws/install/livox_ros_driver2/include/livox_ros_driver2/msg/detail/custom_point__struct.h
+[112.036s] -- Symlinking: /home/jetson/slash_ws/install/livox_ros_driver2/include/livox_ros_driver2/msg/detail/custom_point__type_support.h
+[112.043s] -- Symlinking: /home/jetson/slash_ws/install/livox_ros_driver2/include/livox_ros_driver2/msg/rosidl_generator_c__visibility_control.h
+[112.050s] -- Symlinking: /home/jetson/slash_ws/install/livox_ros_driver2/share/livox_ros_driver2/environment/library_path.sh
+[112.056s] -- Symlinking: /home/jetson/slash_ws/install/livox_ros_driver2/share/livox_ros_driver2/environment/library_path.dsv
+[112.066s] -- Symlinking: /home/jetson/slash_ws/install/livox_ros_driver2/include/livox_ros_driver2/msg/detail/custom_msg__rosidl_typesupport_fastrtps_c.h
+[112.073s] -- Symlinking: /home/jetson/slash_ws/install/livox_ros_driver2/include/livox_ros_driver2/msg/detail/custom_point__rosidl_typesupport_fastrtps_c.h
+[112.081s] -- Symlinking: /home/jetson/slash_ws/install/livox_ros_driver2/include/livox_ros_driver2/msg/rosidl_typesupport_fastrtps_c__visibility_control.h
+[112.087s] -- Symlinking: /home/jetson/slash_ws/install/livox_ros_driver2/lib/liblivox_ros_driver2__rosidl_typesupport_fastrtps_c.so
+[112.096s] -- Symlinking: /home/jetson/slash_ws/install/livox_ros_driver2/include/livox_ros_driver2/msg/detail/custom_msg__rosidl_typesupport_fastrtps_cpp.hpp
+[112.101s] -- Symlinking: /home/jetson/slash_ws/install/livox_ros_driver2/include/livox_ros_driver2/msg/detail/custom_point__rosidl_typesupport_fastrtps_cpp.hpp
+[112.107s] -- Symlinking: /home/jetson/slash_ws/install/livox_ros_driver2/include/livox_ros_driver2/msg/rosidl_typesupport_fastrtps_cpp__visibility_control.h
+[112.114s] -- Symlinking: /home/jetson/slash_ws/install/livox_ros_driver2/lib/liblivox_ros_driver2__rosidl_typesupport_fastrtps_cpp.so
+[112.120s] -- Symlinking: /home/jetson/slash_ws/install/livox_ros_driver2/include/livox_ros_driver2/msg/detail/custom_msg__rosidl_typesupport_introspection_c.h
+[112.126s] -- Symlinking: /home/jetson/slash_ws/install/livox_ros_driver2/include/livox_ros_driver2/msg/detail/custom_point__rosidl_typesupport_introspection_c.h
+[112.131s] -- Symlinking: /home/jetson/slash_ws/install/livox_ros_driver2/include/livox_ros_driver2/msg/rosidl_typesupport_introspection_c__visibility_control.h
+[112.138s] -- Symlinking: /home/jetson/slash_ws/install/livox_ros_driver2/include/livox_ros_driver2/msg/custom_msg.hpp
+[112.144s] -- Symlinking: /home/jetson/slash_ws/install/livox_ros_driver2/include/livox_ros_driver2/msg/custom_point.hpp
+[112.150s] -- Symlinking: /home/jetson/slash_ws/install/livox_ros_driver2/include/livox_ros_driver2/msg/detail/custom_msg__builder.hpp
+[112.156s] -- Symlinking: /home/jetson/slash_ws/install/livox_ros_driver2/include/livox_ros_driver2/msg/detail/custom_msg__struct.hpp
+[112.163s] -- Symlinking: /home/jetson/slash_ws/install/livox_ros_driver2/include/livox_ros_driver2/msg/detail/custom_msg__traits.hpp
+[112.169s] -- Symlinking: /home/jetson/slash_ws/install/livox_ros_driver2/include/livox_ros_driver2/msg/detail/custom_msg__type_support.hpp
+[112.175s] -- Symlinking: /home/jetson/slash_ws/install/livox_ros_driver2/include/livox_ros_driver2/msg/detail/custom_point__builder.hpp
+[112.181s] -- Symlinking: /home/jetson/slash_ws/install/livox_ros_driver2/include/livox_ros_driver2/msg/detail/custom_point__struct.hpp
+[112.187s] -- Symlinking: /home/jetson/slash_ws/install/livox_ros_driver2/include/livox_ros_driver2/msg/detail/custom_point__traits.hpp
+[112.192s] -- Symlinking: /home/jetson/slash_ws/install/livox_ros_driver2/include/livox_ros_driver2/msg/detail/custom_point__type_support.hpp
+[112.198s] -- Symlinking: /home/jetson/slash_ws/install/livox_ros_driver2/include/livox_ros_driver2/msg/rosidl_generator_cpp__visibility_control.hpp
+[112.204s] -- Symlinking: /home/jetson/slash_ws/install/livox_ros_driver2/include/livox_ros_driver2/msg/detail/custom_msg__rosidl_typesupport_introspection_cpp.hpp
+[112.210s] -- Symlinking: /home/jetson/slash_ws/install/livox_ros_driver2/include/livox_ros_driver2/msg/detail/custom_point__rosidl_typesupport_introspection_cpp.hpp
+[112.217s] -- Symlinking: /home/jetson/slash_ws/install/livox_ros_driver2/share/livox_ros_driver2/environment/pythonpath.sh
+[112.222s] -- Symlinking: /home/jetson/slash_ws/install/livox_ros_driver2/share/livox_ros_driver2/environment/pythonpath.dsv
+[112.229s] -- Symlinking: /home/jetson/slash_ws/install/livox_ros_driver2/lib/python3.8/site-packages/livox_ros_driver2/__init__.py
+[112.235s] -- Symlinking: /home/jetson/slash_ws/install/livox_ros_driver2/lib/python3.8/site-packages/livox_ros_driver2/msg/__init__.py
+[112.241s] -- Symlinking: /home/jetson/slash_ws/install/livox_ros_driver2/lib/python3.8/site-packages/livox_ros_driver2/msg/_custom_msg.py
+[112.248s] -- Symlinking: /home/jetson/slash_ws/install/livox_ros_driver2/lib/python3.8/site-packages/livox_ros_driver2/msg/_custom_point.py
+[112.254s] -- Symlinking: /home/jetson/slash_ws/install/livox_ros_driver2/lib/python3.8/site-packages/livox_ros_driver2/livox_ros_driver2_s__rosidl_typesupport_fastrtps_c.cpython-38-aarch64-linux-gnu.so
+[112.261s] -- Symlinking: /home/jetson/slash_ws/install/livox_ros_driver2/lib/python3.8/site-packages/livox_ros_driver2/livox_ros_driver2_s__rosidl_typesupport_introspection_c.cpython-38-aarch64-linux-gnu.so
+[112.267s] -- Symlinking: /home/jetson/slash_ws/install/livox_ros_driver2/lib/python3.8/site-packages/livox_ros_driver2/livox_ros_driver2_s__rosidl_typesupport_c.cpython-38-aarch64-linux-gnu.so
+[112.273s] -- Symlinking: /home/jetson/slash_ws/install/livox_ros_driver2/lib/liblivox_interfaces2__python.so
+[112.279s] -- Symlinking: /home/jetson/slash_ws/install/livox_ros_driver2/share/livox_ros_driver2/msg/CustomPoint.idl
+[112.285s] -- Symlinking: /home/jetson/slash_ws/install/livox_ros_driver2/share/livox_ros_driver2/msg/CustomMsg.idl
+[112.291s] -- Symlinking: /home/jetson/slash_ws/install/livox_ros_driver2/share/livox_ros_driver2/msg/CustomPoint.msg
+[112.297s] -- Symlinking: /home/jetson/slash_ws/install/livox_ros_driver2/share/livox_ros_driver2/msg/CustomMsg.msg
+[112.304s] -- Symlinking: /home/jetson/slash_ws/install/livox_ros_driver2/lib/livox_ros_driver2/livox_ros_driver2_node
+[112.311s] -- Symlinking: /home/jetson/slash_ws/install/livox_ros_driver2/lib/liblivox_ros_driver2.so
+[112.317s] -- Symlinking: /home/jetson/slash_ws/install/livox_ros_driver2/share/livox_ros_driver2/config/HAP_config.json
+[112.324s] -- Symlinking: /home/jetson/slash_ws/install/livox_ros_driver2/share/livox_ros_driver2/config/MID360_config.json
+[112.330s] -- Symlinking: /home/jetson/slash_ws/install/livox_ros_driver2/share/livox_ros_driver2/config/display_point_cloud.rviz
+[112.337s] -- Symlinking: /home/jetson/slash_ws/install/livox_ros_driver2/share/livox_ros_driver2/config/mixed_HAP_MID360_config.json
+[112.343s] -- Symlinking: /home/jetson/slash_ws/install/livox_ros_driver2/share/livox_ros_driver2/launch/msg_HAP_launch.py
+[112.349s] -- Symlinking: /home/jetson/slash_ws/install/livox_ros_driver2/share/livox_ros_driver2/launch/msg_MID360_launch.py
+[112.355s] -- Symlinking: /home/jetson/slash_ws/install/livox_ros_driver2/share/livox_ros_driver2/launch/rviz_HAP_launch.py
+[112.361s] -- Symlinking: /home/jetson/slash_ws/install/livox_ros_driver2/share/livox_ros_driver2/launch/rviz_MID360_launch.py
+[112.368s] -- Symlinking: /home/jetson/slash_ws/install/livox_ros_driver2/share/livox_ros_driver2/launch/rviz_mixed.py
+[112.375s] -- Symlinking: /home/jetson/slash_ws/install/livox_ros_driver2/share/ament_index/resource_index/package_run_dependencies/livox_ros_driver2
+[112.382s] -- Symlinking: /home/jetson/slash_ws/install/livox_ros_driver2/share/ament_index/resource_index/parent_prefix_path/livox_ros_driver2
+[112.388s] -- Symlinking: /home/jetson/slash_ws/install/livox_ros_driver2/share/livox_ros_driver2/environment/ament_prefix_path.sh
+[112.393s] -- Symlinking: /home/jetson/slash_ws/install/livox_ros_driver2/share/livox_ros_driver2/environment/ament_prefix_path.dsv
+[112.398s] -- Symlinking: /home/jetson/slash_ws/install/livox_ros_driver2/share/livox_ros_driver2/environment/path.sh
+[112.404s] -- Symlinking: /home/jetson/slash_ws/install/livox_ros_driver2/share/livox_ros_driver2/environment/path.dsv
+[112.410s] -- Symlinking: /home/jetson/slash_ws/install/livox_ros_driver2/share/livox_ros_driver2/local_setup.bash
+[112.415s] -- Symlinking: /home/jetson/slash_ws/install/livox_ros_driver2/share/livox_ros_driver2/local_setup.sh
+[112.421s] -- Symlinking: /home/jetson/slash_ws/install/livox_ros_driver2/share/livox_ros_driver2/local_setup.zsh
+[112.427s] -- Symlinking: /home/jetson/slash_ws/install/livox_ros_driver2/share/livox_ros_driver2/local_setup.dsv
+[112.433s] -- Symlinking: /home/jetson/slash_ws/install/livox_ros_driver2/share/livox_ros_driver2/package.dsv
+[112.445s] -- Symlinking: /home/jetson/slash_ws/install/livox_ros_driver2/share/ament_index/resource_index/packages/livox_ros_driver2
+[112.449s] -- Symlinking: /home/jetson/slash_ws/install/livox_ros_driver2/share/ament_index/resource_index/rclcpp_components/livox_ros_driver2
+[112.456s] -- Symlinking: /home/jetson/slash_ws/install/livox_ros_driver2/share/livox_ros_driver2/cmake/rosidl_cmake-extras.cmake
+[112.462s] -- Symlinking: /home/jetson/slash_ws/install/livox_ros_driver2/share/livox_ros_driver2/cmake/ament_cmake_export_dependencies-extras.cmake
+[112.468s] -- Symlinking: /home/jetson/slash_ws/install/livox_ros_driver2/share/livox_ros_driver2/cmake/ament_cmake_export_libraries-extras.cmake
+[112.475s] -- Symlinking: /home/jetson/slash_ws/install/livox_ros_driver2/share/livox_ros_driver2/cmake/ament_cmake_export_targets-extras.cmake
+[112.481s] -- Symlinking: /home/jetson/slash_ws/install/livox_ros_driver2/share/livox_ros_driver2/cmake/ament_cmake_export_include_directories-extras.cmake
+[112.488s] -- Symlinking: /home/jetson/slash_ws/install/livox_ros_driver2/share/livox_ros_driver2/cmake/rosidl_cmake_export_typesupport_libraries-extras.cmake
+[112.496s] -- Symlinking: /home/jetson/slash_ws/install/livox_ros_driver2/share/livox_ros_driver2/cmake/rosidl_cmake_export_typesupport_targets-extras.cmake
+[112.502s] -- Symlinking: /home/jetson/slash_ws/install/livox_ros_driver2/share/livox_ros_driver2/cmake/livox_ros_driver2Config.cmake
+[112.508s] -- Symlinking: /home/jetson/slash_ws/install/livox_ros_driver2/share/livox_ros_driver2/cmake/livox_ros_driver2Config-version.cmake
+[112.515s] -- Symlinking: /home/jetson/slash_ws/install/livox_ros_driver2/share/livox_ros_driver2/package.xml
+[112.520s] -- Installing: /home/jetson/slash_ws/install/livox_ros_driver2/lib/liblivox_ros_driver2__rosidl_generator_c.so
+[112.522s] -- Set non-toolchain portion of runtime path of "/home/jetson/slash_ws/install/livox_ros_driver2/lib/liblivox_ros_driver2__rosidl_generator_c.so" to ""
+[112.523s] -- Installing: /home/jetson/slash_ws/install/livox_ros_driver2/lib/liblivox_ros_driver2__rosidl_typesupport_introspection_c.so
+[112.523s] -- Set non-toolchain portion of runtime path of "/home/jetson/slash_ws/install/livox_ros_driver2/lib/liblivox_ros_driver2__rosidl_typesupport_introspection_c.so" to ""
+[112.523s] -- Installing: /home/jetson/slash_ws/install/livox_ros_driver2/lib/liblivox_ros_driver2__rosidl_typesupport_c.so
+[112.523s] -- Set non-toolchain portion of runtime path of "/home/jetson/slash_ws/install/livox_ros_driver2/lib/liblivox_ros_driver2__rosidl_typesupport_c.so" to ""
+[112.523s] -- Installing: /home/jetson/slash_ws/install/livox_ros_driver2/lib/liblivox_ros_driver2__rosidl_typesupport_introspection_cpp.so
+[112.524s] -- Set non-toolchain portion of runtime path of "/home/jetson/slash_ws/install/livox_ros_driver2/lib/liblivox_ros_driver2__rosidl_typesupport_introspection_cpp.so" to ""
+[112.524s] -- Installing: /home/jetson/slash_ws/install/livox_ros_driver2/lib/liblivox_ros_driver2__rosidl_typesupport_cpp.so
+[112.525s] -- Set non-toolchain portion of runtime path of "/home/jetson/slash_ws/install/livox_ros_driver2/lib/liblivox_ros_driver2__rosidl_typesupport_cpp.so" to ""
+[112.590s] Compiling '/home/jetson/slash_ws/install/livox_ros_driver2/lib/python3.8/site-packages/livox_ros_driver2/__init__.py'...
+[112.603s] -- Installing: /home/jetson/slash_ws/install/livox_ros_driver2/share/livox_ros_driver2/cmake/livox_interfaces2__rosidl_generator_cExport.cmake
+[112.604s] -- Installing: /home/jetson/slash_ws/install/livox_ros_driver2/share/livox_ros_driver2/cmake/livox_interfaces2__rosidl_generator_cExport-noconfig.cmake
+[112.604s] -- Installing: /home/jetson/slash_ws/install/livox_ros_driver2/share/livox_ros_driver2/cmake/livox_interfaces2__rosidl_typesupport_introspection_cExport.cmake
+[112.604s] -- Installing: /home/jetson/slash_ws/install/livox_ros_driver2/share/livox_ros_driver2/cmake/livox_interfaces2__rosidl_typesupport_introspection_cExport-noconfig.cmake
+[112.605s] -- Installing: /home/jetson/slash_ws/install/livox_ros_driver2/share/livox_ros_driver2/cmake/livox_interfaces2__rosidl_typesupport_cExport.cmake
+[112.605s] -- Installing: /home/jetson/slash_ws/install/livox_ros_driver2/share/livox_ros_driver2/cmake/livox_interfaces2__rosidl_typesupport_cExport-noconfig.cmake
+[112.605s] -- Installing: /home/jetson/slash_ws/install/livox_ros_driver2/share/livox_ros_driver2/cmake/livox_interfaces2__rosidl_generator_cppExport.cmake
+[112.605s] -- Installing: /home/jetson/slash_ws/install/livox_ros_driver2/share/livox_ros_driver2/cmake/livox_interfaces2__rosidl_typesupport_introspection_cppExport.cmake
+[112.606s] -- Installing: /home/jetson/slash_ws/install/livox_ros_driver2/share/livox_ros_driver2/cmake/livox_interfaces2__rosidl_typesupport_introspection_cppExport-noconfig.cmake
+[112.606s] -- Installing: /home/jetson/slash_ws/install/livox_ros_driver2/share/livox_ros_driver2/cmake/livox_interfaces2__rosidl_typesupport_cppExport.cmake
+[112.607s] -- Installing: /home/jetson/slash_ws/install/livox_ros_driver2/share/livox_ros_driver2/cmake/livox_interfaces2__rosidl_typesupport_cppExport-noconfig.cmake
+[112.619s] Invoked command in '/home/jetson/slash_ws/build/livox_ros_driver2' returned '0': CMAKE_PREFIX_PATH=${CMAKE_PREFIX_PATH}:/home/jetson/slash_ws/install/f1tenth_stack:/home/jetson/slash_ws/install/twist_to_ackermann:/home/jetson/slash_ws/install/joy_teleop:/home/jetson/slash_ws/install/roboracer_china_2025:/home/jetson/slash_ws/install/mouse_teleop:/home/jetson/slash_ws/install/key_teleop:/opt/ros/foxy /home/jetson/.local/bin/cmake --install /home/jetson/slash_ws/build/livox_ros_driver2

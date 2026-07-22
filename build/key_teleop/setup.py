@@ -1,1 +1,0 @@
-/home/jetson/slash_ws/src/slash_hardware/f1tenth_system/teleop_tools/key_teleop/setup.py

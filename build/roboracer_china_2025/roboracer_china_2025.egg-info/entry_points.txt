@@ -1,2 +1,3 @@
 [console_scripts]
-battle_fast2_node = roboracer_china_2025.battle_fast2_node:main
+command_watchdog_node = roboracer_china_2025.command_watchdog_node:main
+mapless_reactive_node = roboracer_china_2025.mapless_reactive_node:main

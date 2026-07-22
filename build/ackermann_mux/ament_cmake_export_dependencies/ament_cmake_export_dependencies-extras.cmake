@@ -1,6 +1,6 @@
 # generated from ament_cmake_export_dependencies/cmake/ament_cmake_export_dependencies-extras.cmake.in
 
-set(_exported_dependencies "rclcpp;std_msgs;ackermann_msgs;diagnostic_updater")
+set(_exported_dependencies "rclcpp;std_msgs;ackermann_msgs;ackermann_mux_msgs;diagnostic_msgs;unique_identifier_msgs;diagnostic_updater")
 
 find_package(ament_cmake_libraries QUIET REQUIRED)
 

@@ -1,1 +1,0 @@
-/home/jetson/slash_ws/build/simple_mpc/ament_cmake_environment_hooks/local_setup.bash

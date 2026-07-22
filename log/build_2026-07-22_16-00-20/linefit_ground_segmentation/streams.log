@@ -1,0 +1,579 @@
+[0.077s] Invoking command in '/home/jetson/slash_ws/build/linefit_ground_segmentation': CMAKE_PREFIX_PATH=${CMAKE_PREFIX_PATH}:/home/jetson/slash_ws/install/f1tenth_stack:/home/jetson/slash_ws/install/twist_to_ackermann:/home/jetson/slash_ws/install/joy_teleop:/home/jetson/slash_ws/install/roboracer_china_2025:/home/jetson/slash_ws/install/mouse_teleop:/home/jetson/slash_ws/install/key_teleop:/opt/ros/foxy /home/jetson/.local/bin/cmake /home/jetson/slash_ws/src/slash_perception/linefit_ground_segementation_ros2/linefit_ground_segmentation -DAMENT_CMAKE_SYMLINK_INSTALL=1 -DCMAKE_INSTALL_PREFIX=/home/jetson/slash_ws/install/linefit_ground_segmentation
+[0.253s] -- The C compiler identification is GNU 9.4.0
+[0.399s] -- The CXX compiler identification is GNU 9.4.0
+[0.434s] -- Detecting C compiler ABI info
+[0.643s] -- Detecting C compiler ABI info - done
+[0.658s] -- Check for working C compiler: /usr/bin/cc - skipped
+[0.658s] -- Detecting C compile features
+[0.659s] -- Detecting C compile features - done
+[0.706s] -- Detecting CXX compiler ABI info
+[0.942s] -- Detecting CXX compiler ABI info - done
+[0.967s] -- Check for working CXX compiler: /usr/bin/c++ - skipped
+[0.967s] -- Detecting CXX compile features
+[0.970s] -- Detecting CXX compile features - done
+[0.976s] -- Found ament_cmake_auto: 0.9.12 (/opt/ros/foxy/share/ament_cmake_auto/cmake)
+[0.997s] CMake Warning (dev) at /opt/ros/foxy/share/ament_cmake_core/cmake/core/python.cmake:22 (find_package):
+[0.997s]   Policy CMP0148 is not set: The FindPythonInterp and FindPythonLibs modules
+[0.997s]   are removed.  Run "cmake --help-policy CMP0148" for policy details.  Use
+[0.997s]   the cmake_policy command to set the policy and suppress this warning.
+[0.997s] 
+[0.997s] Call Stack (most recent call first):
+[0.997s]   /opt/ros/foxy/share/ament_cmake_core/cmake/core/all.cmake:53 (include)
+[0.997s]   /opt/ros/foxy/share/ament_cmake_core/cmake/ament_cmake_core-extras.cmake:17 (include)
+[0.997s]   /opt/ros/foxy/share/ament_cmake_core/cmake/ament_cmake_coreConfig.cmake:41 (include)
+[0.998s]   /opt/ros/foxy/share/ament_cmake/cmake/ament_cmake_export_dependencies-extras.cmake:15 (find_package)
+[0.999s]   /opt/ros/foxy/share/ament_cmake/cmake/ament_cmakeConfig.cmake:41 (include)
+[0.999s]   /opt/ros/foxy/share/ament_cmake_auto/cmake/ament_cmake_auto-extras.cmake:17 (find_package)
+[0.999s]   /opt/ros/foxy/share/ament_cmake_auto/cmake/ament_cmake_autoConfig.cmake:41 (include)
+[1.000s]   CMakeLists.txt:13 (find_package)
+[1.000s] This warning is for project developers.  Use -Wno-dev to suppress it.
+[1.000s] 
+[1.038s] -- Found PythonInterp: /usr/bin/python3 (found suitable version "3.8.10", minimum required is "3") 
+[1.038s] -- Using PYTHON_EXECUTABLE: /usr/bin/python3
+[1.509s] -- Override CMake install command with custom implementation using symlinks instead of copying resources
+[1.615s] CMake Warning (dev) at /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:152 (find_package):
+[1.615s]   Policy CMP0144 is not set: find_package uses upper-case <PACKAGENAME>_ROOT
+[1.615s]   variables.  Run "cmake --help-policy CMP0144" for policy details.  Use the
+[1.615s]   cmake_policy command to set the policy and suppress this warning.
+[1.615s] 
+[1.615s]   CMake variable EIGEN_ROOT is set to:
+[1.615s] 
+[1.616s]     /usr/include/eigen3
+[1.616s] 
+[1.616s]   For compatibility, find_package is ignoring the variable, but code in a
+[1.616s]   .cmake module might still use it.
+[1.616s] Call Stack (most recent call first):
+[1.616s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:316 (find_eigen)
+[1.616s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:551 (find_external_library)
+[1.616s]   CMakeLists.txt:14 (find_package)
+[1.616s] This warning is for project developers.  Use -Wno-dev to suppress it.
+[1.616s] 
+[1.626s] -- Checking for module 'eigen3'
+[1.690s] --   Found eigen3, version 3.3.7
+[1.830s] -- Found Eigen: /usr/include/eigen3 (Required is at least version "3.1") 
+[1.830s] -- Eigen found (include: /usr/include/eigen3, version: 3.3.7)
+[2.000s] -- Found Boost: /usr/include (found suitable version "1.71.0", minimum required is "1.55.0") found components: system filesystem date_time iostreams regex 
+[2.010s] CMake Warning (dev) at /usr/lib/aarch64-linux-gnu/cmake/pcl/Modules/FindFLANN.cmake:44 (find_package):
+[2.011s]   Policy CMP0144 is not set: find_package uses upper-case <PACKAGENAME>_ROOT
+[2.011s]   variables.  Run "cmake --help-policy CMP0144" for policy details.  Use the
+[2.011s]   cmake_policy command to set the policy and suppress this warning.
+[2.011s] 
+[2.011s]   CMake variable FLANN_ROOT is set to:
+[2.011s] 
+[2.011s]     /usr
+[2.012s] 
+[2.012s]   For compatibility, find_package is ignoring the variable, but code in a
+[2.012s]   .cmake module might still use it.
+[2.012s] Call Stack (most recent call first):
+[2.012s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:263 (find_package)
+[2.012s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:318 (find_flann)
+[2.012s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:551 (find_external_library)
+[2.012s]   CMakeLists.txt:14 (find_package)
+[2.012s] This warning is for project developers.  Use -Wno-dev to suppress it.
+[2.012s] 
+[2.054s] -- Checking for module 'flann'
+[2.115s] --   Found flann, version 1.9.1
+[2.277s] -- Found FLANN: /usr/lib/aarch64-linux-gnu/libflann_cpp.so  
+[2.343s] -- The imported target "vtkParseOGLExt" references the file
+[2.344s]    "/usr/bin/vtkParseOGLExt-7.1"
+[2.344s] but this file does not exist.  Possible reasons include:
+[2.344s] * The file was deleted, renamed, or moved to another location.
+[2.344s] * An install or uninstall procedure did not complete successfully.
+[2.344s] * The installation package was faulty and contained
+[2.344s]    "/usr/lib/cmake/vtk-7.1/VTKTargets.cmake"
+[2.345s] but not all the files it references.
+[2.345s] 
+[2.345s] -- The imported target "vtkRenderingPythonTkWidgets" references the file
+[2.345s]    "/usr/lib/aarch64-linux-gnu/libvtkRenderingPythonTkWidgets.so"
+[2.345s] but this file does not exist.  Possible reasons include:
+[2.345s] * The file was deleted, renamed, or moved to another location.
+[2.345s] * An install or uninstall procedure did not complete successfully.
+[2.345s] * The installation package was faulty and contained
+[2.345s]    "/usr/lib/cmake/vtk-7.1/VTKTargets.cmake"
+[2.346s] but not all the files it references.
+[2.346s] 
+[2.346s] -- The imported target "vtk" references the file
+[2.346s]    "/usr/bin/vtk"
+[2.346s] but this file does not exist.  Possible reasons include:
+[2.347s] * The file was deleted, renamed, or moved to another location.
+[2.347s] * An install or uninstall procedure did not complete successfully.
+[2.347s] * The installation package was faulty and contained
+[2.347s]    "/usr/lib/cmake/vtk-7.1/VTKTargets.cmake"
+[2.347s] but not all the files it references.
+[2.347s] 
+[2.347s] -- The imported target "pvtk" references the file
+[2.347s]    "/usr/bin/pvtk"
+[2.347s] but this file does not exist.  Possible reasons include:
+[2.347s] * The file was deleted, renamed, or moved to another location.
+[2.348s] * An install or uninstall procedure did not complete successfully.
+[2.348s] * The installation package was faulty and contained
+[2.348s]    "/usr/lib/cmake/vtk-7.1/VTKTargets.cmake"
+[2.348s] but not all the files it references.
+[2.348s] 
+[2.445s] -- Checking for module 'libusb-1.0'
+[2.505s] --   Found libusb-1.0, version 1.0.23
+[2.687s] CMake Warning (dev) at /home/jetson/.local/lib/python3.8/site-packages/cmake/data/share/cmake-3.28/Modules/FindPackageHandleStandardArgs.cmake:438 (message):
+[2.688s]   The package name passed to `find_package_handle_standard_args` (USB_10)
+[2.688s]   does not match the name of the calling package (OpenNI).  This can lead to
+[2.688s]   problems in calling code that expects `find_package` result variables
+[2.688s]   (e.g., `_FOUND`) to follow a certain pattern.
+[2.688s] Call Stack (most recent call first):
+[2.688s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/Modules/FindOpenNI.cmake:28 (find_package_handle_standard_args)
+[2.689s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:179 (find_package)
+[2.689s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:322 (find_openni)
+[2.689s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:548 (find_external_library)
+[2.689s]   CMakeLists.txt:14 (find_package)
+[2.690s] This warning is for project developers.  Use -Wno-dev to suppress it.
+[2.691s] 
+[2.692s] -- Found USB_10: /usr/lib/aarch64-linux-gnu/libusb-1.0.so  
+[2.911s] -- Found OpenNI: /usr/lib/libOpenNI.so  
+[2.912s] -- OpenNI found (include: /usr/include/ni, lib: /usr/lib/libOpenNI.so)
+[2.928s] CMake Warning (dev) at /home/jetson/.local/lib/python3.8/site-packages/cmake/data/share/cmake-3.28/Modules/FindPackageHandleStandardArgs.cmake:438 (message):
+[2.928s]   The package name passed to `find_package_handle_standard_args` (USB_10)
+[2.928s]   does not match the name of the calling package (OpenNI2).  This can lead to
+[2.928s]   problems in calling code that expects `find_package` result variables
+[2.928s]   (e.g., `_FOUND`) to follow a certain pattern.
+[2.929s] Call Stack (most recent call first):
+[2.929s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/Modules/FindOpenNI2.cmake:28 (find_package_handle_standard_args)
+[2.929s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:193 (find_package)
+[2.929s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:324 (find_openni2)
+[2.929s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:548 (find_external_library)
+[2.929s]   CMakeLists.txt:14 (find_package)
+[2.929s] This warning is for project developers.  Use -Wno-dev to suppress it.
+[2.929s] 
+[3.192s] -- Found OpenNI2: /usr/lib/libOpenNI2.so  
+[3.193s] -- OpenNI2 found (include: /usr/include/openni2, lib: /usr/lib/libOpenNI2.so)
+[3.195s] ** WARNING ** io features related to pcap will be disabled
+[3.197s] ** WARNING ** io features related to png will be disabled
+[3.227s] CMake Warning (dev) at /home/jetson/.local/lib/python3.8/site-packages/cmake/data/share/cmake-3.28/Modules/FindPackageHandleStandardArgs.cmake:438 (message):
+[3.227s]   The package name passed to `find_package_handle_standard_args` (libusb-1.0)
+[3.227s]   does not match the name of the calling package (PCL).  This can lead to
+[3.227s]   problems in calling code that expects `find_package` result variables
+[3.227s]   (e.g., `_FOUND`) to follow a certain pattern.
+[3.227s] Call Stack (most recent call first):
+[3.228s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:291 (find_package_handle_standard_args)
+[3.228s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:338 (find_libusb)
+[3.228s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:548 (find_external_library)
+[3.228s]   CMakeLists.txt:14 (find_package)
+[3.228s] This warning is for project developers.  Use -Wno-dev to suppress it.
+[3.228s] 
+[3.228s] -- Found libusb-1.0: /usr/include  
+[3.228s] ** WARNING ** io features related to libusb-1.0 will be disabled
+[3.239s] CMake Warning (dev) at /home/jetson/.local/lib/python3.8/site-packages/cmake/data/share/cmake-3.28/Modules/FindPackageHandleStandardArgs.cmake:438 (message):
+[3.239s]   The package name passed to `find_package_handle_standard_args` (USB_10)
+[3.239s]   does not match the name of the calling package (OpenNI).  This can lead to
+[3.240s]   problems in calling code that expects `find_package` result variables
+[3.240s]   (e.g., `_FOUND`) to follow a certain pattern.
+[3.240s] Call Stack (most recent call first):
+[3.240s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/Modules/FindOpenNI.cmake:28 (find_package_handle_standard_args)
+[3.241s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:179 (find_package)
+[3.241s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:322 (find_openni)
+[3.241s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:548 (find_external_library)
+[3.241s]   CMakeLists.txt:14 (find_package)
+[3.241s] This warning is for project developers.  Use -Wno-dev to suppress it.
+[3.242s] 
+[3.242s] -- OpenNI found (include: /usr/include/ni, lib: /usr/lib/libOpenNI.so)
+[3.255s] CMake Warning (dev) at /home/jetson/.local/lib/python3.8/site-packages/cmake/data/share/cmake-3.28/Modules/FindPackageHandleStandardArgs.cmake:438 (message):
+[3.256s]   The package name passed to `find_package_handle_standard_args` (USB_10)
+[3.256s]   does not match the name of the calling package (OpenNI2).  This can lead to
+[3.256s]   problems in calling code that expects `find_package` result variables
+[3.256s]   (e.g., `_FOUND`) to follow a certain pattern.
+[3.256s] Call Stack (most recent call first):
+[3.256s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/Modules/FindOpenNI2.cmake:28 (find_package_handle_standard_args)
+[3.256s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:193 (find_package)
+[3.256s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:324 (find_openni2)
+[3.256s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:548 (find_external_library)
+[3.257s]   CMakeLists.txt:14 (find_package)
+[3.257s] This warning is for project developers.  Use -Wno-dev to suppress it.
+[3.257s] 
+[3.259s] -- OpenNI2 found (include: /usr/include/openni2, lib: /usr/lib/libOpenNI2.so)
+[3.280s] CMake Warning (dev) at /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:165 (find_package):
+[3.281s]   Policy CMP0144 is not set: find_package uses upper-case <PACKAGENAME>_ROOT
+[3.281s]   variables.  Run "cmake --help-policy CMP0144" for policy details.  Use the
+[3.281s]   cmake_policy command to set the policy and suppress this warning.
+[3.281s] 
+[3.281s]   CMake variable QHULL_ROOT is set to:
+[3.281s] 
+[3.281s]     /usr
+[3.282s] 
+[3.282s]   For compatibility, find_package is ignoring the variable, but code in a
+[3.282s]   .cmake module might still use it.
+[3.282s] Call Stack (most recent call first):
+[3.283s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:320 (find_qhull)
+[3.283s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:548 (find_external_library)
+[3.283s]   CMakeLists.txt:14 (find_package)
+[3.283s] This warning is for project developers.  Use -Wno-dev to suppress it.
+[3.283s] 
+[3.353s] -- Found Qhull: optimized;/usr/lib/aarch64-linux-gnu/libqhull.so;debug;/usr/lib/aarch64-linux-gnu/libqhull.so  
+[3.354s] -- QHULL found (include: /usr/include, lib: optimized;/usr/lib/aarch64-linux-gnu/libqhull.so;debug;/usr/lib/aarch64-linux-gnu/libqhull.so)
+[3.370s] CMake Warning (dev) at /home/jetson/.local/lib/python3.8/site-packages/cmake/data/share/cmake-3.28/Modules/FindPackageHandleStandardArgs.cmake:438 (message):
+[3.371s]   The package name passed to `find_package_handle_standard_args` (USB_10)
+[3.371s]   does not match the name of the calling package (OpenNI).  This can lead to
+[3.371s]   problems in calling code that expects `find_package` result variables
+[3.371s]   (e.g., `_FOUND`) to follow a certain pattern.
+[3.371s] Call Stack (most recent call first):
+[3.371s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/Modules/FindOpenNI.cmake:28 (find_package_handle_standard_args)
+[3.371s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:179 (find_package)
+[3.371s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:322 (find_openni)
+[3.372s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:548 (find_external_library)
+[3.372s]   CMakeLists.txt:14 (find_package)
+[3.372s] This warning is for project developers.  Use -Wno-dev to suppress it.
+[3.372s] 
+[3.373s] -- OpenNI found (include: /usr/include/ni, lib: /usr/lib/libOpenNI.so)
+[3.395s] -- looking for PCL_COMMON
+[3.399s] CMake Warning (dev) at /home/jetson/.local/lib/python3.8/site-packages/cmake/data/share/cmake-3.28/Modules/FindPackageHandleStandardArgs.cmake:438 (message):
+[3.400s]   The package name passed to `find_package_handle_standard_args` (PCL_COMMON)
+[3.400s]   does not match the name of the calling package (PCL).  This can lead to
+[3.400s]   problems in calling code that expects `find_package` result variables
+[3.400s]   (e.g., `_FOUND`) to follow a certain pattern.
+[3.401s] Call Stack (most recent call first):
+[3.401s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:616 (find_package_handle_standard_args)
+[3.401s]   CMakeLists.txt:14 (find_package)
+[3.401s] This warning is for project developers.  Use -Wno-dev to suppress it.
+[3.401s] 
+[3.401s] -- Found PCL_COMMON: /usr/lib/aarch64-linux-gnu/libpcl_common.so  
+[3.401s] -- looking for PCL_KDTREE
+[3.404s] CMake Warning (dev) at /home/jetson/.local/lib/python3.8/site-packages/cmake/data/share/cmake-3.28/Modules/FindPackageHandleStandardArgs.cmake:438 (message):
+[3.404s]   The package name passed to `find_package_handle_standard_args` (PCL_KDTREE)
+[3.404s]   does not match the name of the calling package (PCL).  This can lead to
+[3.405s]   problems in calling code that expects `find_package` result variables
+[3.405s]   (e.g., `_FOUND`) to follow a certain pattern.
+[3.405s] Call Stack (most recent call first):
+[3.405s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:616 (find_package_handle_standard_args)
+[3.405s]   CMakeLists.txt:14 (find_package)
+[3.405s] This warning is for project developers.  Use -Wno-dev to suppress it.
+[3.406s] 
+[3.406s] -- Found PCL_KDTREE: /usr/lib/aarch64-linux-gnu/libpcl_kdtree.so  
+[3.406s] -- looking for PCL_OCTREE
+[3.409s] CMake Warning (dev) at /home/jetson/.local/lib/python3.8/site-packages/cmake/data/share/cmake-3.28/Modules/FindPackageHandleStandardArgs.cmake:438 (message):
+[3.409s]   The package name passed to `find_package_handle_standard_args` (PCL_OCTREE)
+[3.410s]   does not match the name of the calling package (PCL).  This can lead to
+[3.410s]   problems in calling code that expects `find_package` result variables
+[3.410s]   (e.g., `_FOUND`) to follow a certain pattern.
+[3.410s] Call Stack (most recent call first):
+[3.410s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:616 (find_package_handle_standard_args)
+[3.411s]   CMakeLists.txt:14 (find_package)
+[3.411s] This warning is for project developers.  Use -Wno-dev to suppress it.
+[3.411s] 
+[3.411s] -- Found PCL_OCTREE: /usr/lib/aarch64-linux-gnu/libpcl_octree.so  
+[3.411s] -- looking for PCL_SEARCH
+[3.414s] CMake Warning (dev) at /home/jetson/.local/lib/python3.8/site-packages/cmake/data/share/cmake-3.28/Modules/FindPackageHandleStandardArgs.cmake:438 (message):
+[3.414s]   The package name passed to `find_package_handle_standard_args` (PCL_SEARCH)
+[3.415s]   does not match the name of the calling package (PCL).  This can lead to
+[3.415s]   problems in calling code that expects `find_package` result variables
+[3.415s]   (e.g., `_FOUND`) to follow a certain pattern.
+[3.415s] Call Stack (most recent call first):
+[3.415s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:616 (find_package_handle_standard_args)
+[3.415s]   CMakeLists.txt:14 (find_package)
+[3.416s] This warning is for project developers.  Use -Wno-dev to suppress it.
+[3.416s] 
+[3.416s] -- Found PCL_SEARCH: /usr/lib/aarch64-linux-gnu/libpcl_search.so  
+[3.416s] -- looking for PCL_SAMPLE_CONSENSUS
+[3.420s] CMake Warning (dev) at /home/jetson/.local/lib/python3.8/site-packages/cmake/data/share/cmake-3.28/Modules/FindPackageHandleStandardArgs.cmake:438 (message):
+[3.420s]   The package name passed to `find_package_handle_standard_args`
+[3.420s]   (PCL_SAMPLE_CONSENSUS) does not match the name of the calling package
+[3.420s]   (PCL).  This can lead to problems in calling code that expects
+[3.421s]   `find_package` result variables (e.g., `_FOUND`) to follow a certain
+[3.421s]   pattern.
+[3.421s] Call Stack (most recent call first):
+[3.421s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:616 (find_package_handle_standard_args)
+[3.421s]   CMakeLists.txt:14 (find_package)
+[3.421s] This warning is for project developers.  Use -Wno-dev to suppress it.
+[3.422s] 
+[3.423s] -- Found PCL_SAMPLE_CONSENSUS: /usr/lib/aarch64-linux-gnu/libpcl_sample_consensus.so  
+[3.424s] -- looking for PCL_FILTERS
+[3.429s] CMake Warning (dev) at /home/jetson/.local/lib/python3.8/site-packages/cmake/data/share/cmake-3.28/Modules/FindPackageHandleStandardArgs.cmake:438 (message):
+[3.429s]   The package name passed to `find_package_handle_standard_args`
+[3.430s]   (PCL_FILTERS) does not match the name of the calling package (PCL).  This
+[3.430s]   can lead to problems in calling code that expects `find_package` result
+[3.430s]   variables (e.g., `_FOUND`) to follow a certain pattern.
+[3.430s] Call Stack (most recent call first):
+[3.430s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:616 (find_package_handle_standard_args)
+[3.430s]   CMakeLists.txt:14 (find_package)
+[3.430s] This warning is for project developers.  Use -Wno-dev to suppress it.
+[3.431s] 
+[3.432s] -- Found PCL_FILTERS: /usr/lib/aarch64-linux-gnu/libpcl_filters.so  
+[3.433s] -- looking for PCL_2D
+[3.433s] CMake Warning (dev) at /home/jetson/.local/lib/python3.8/site-packages/cmake/data/share/cmake-3.28/Modules/FindPackageHandleStandardArgs.cmake:438 (message):
+[3.434s]   The package name passed to `find_package_handle_standard_args` (PCL_2D)
+[3.434s]   does not match the name of the calling package (PCL).  This can lead to
+[3.434s]   problems in calling code that expects `find_package` result variables
+[3.434s]   (e.g., `_FOUND`) to follow a certain pattern.
+[3.434s] Call Stack (most recent call first):
+[3.434s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:619 (find_package_handle_standard_args)
+[3.434s]   CMakeLists.txt:14 (find_package)
+[3.435s] This warning is for project developers.  Use -Wno-dev to suppress it.
+[3.435s] 
+[3.435s] -- Found PCL_2D: /usr/include/pcl-1.10  
+[3.436s] -- looking for PCL_GEOMETRY
+[3.437s] CMake Warning (dev) at /home/jetson/.local/lib/python3.8/site-packages/cmake/data/share/cmake-3.28/Modules/FindPackageHandleStandardArgs.cmake:438 (message):
+[3.438s]   The package name passed to `find_package_handle_standard_args`
+[3.438s]   (PCL_GEOMETRY) does not match the name of the calling package (PCL).  This
+[3.438s]   can lead to problems in calling code that expects `find_package` result
+[3.438s]   variables (e.g., `_FOUND`) to follow a certain pattern.
+[3.438s] Call Stack (most recent call first):
+[3.438s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:619 (find_package_handle_standard_args)
+[3.438s]   CMakeLists.txt:14 (find_package)
+[3.438s] This warning is for project developers.  Use -Wno-dev to suppress it.
+[3.439s] 
+[3.440s] -- Found PCL_GEOMETRY: /usr/include/pcl-1.10  
+[3.441s] -- looking for PCL_IO
+[3.447s] CMake Warning (dev) at /home/jetson/.local/lib/python3.8/site-packages/cmake/data/share/cmake-3.28/Modules/FindPackageHandleStandardArgs.cmake:438 (message):
+[3.447s]   The package name passed to `find_package_handle_standard_args` (PCL_IO)
+[3.447s]   does not match the name of the calling package (PCL).  This can lead to
+[3.447s]   problems in calling code that expects `find_package` result variables
+[3.448s]   (e.g., `_FOUND`) to follow a certain pattern.
+[3.448s] Call Stack (most recent call first):
+[3.448s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:616 (find_package_handle_standard_args)
+[3.448s]   CMakeLists.txt:14 (find_package)
+[3.448s] This warning is for project developers.  Use -Wno-dev to suppress it.
+[3.449s] 
+[3.449s] -- Found PCL_IO: /usr/lib/aarch64-linux-gnu/libpcl_io.so  
+[3.451s] -- looking for PCL_FEATURES
+[3.454s] CMake Warning (dev) at /home/jetson/.local/lib/python3.8/site-packages/cmake/data/share/cmake-3.28/Modules/FindPackageHandleStandardArgs.cmake:438 (message):
+[3.454s]   The package name passed to `find_package_handle_standard_args`
+[3.455s]   (PCL_FEATURES) does not match the name of the calling package (PCL).  This
+[3.455s]   can lead to problems in calling code that expects `find_package` result
+[3.455s]   variables (e.g., `_FOUND`) to follow a certain pattern.
+[3.455s] Call Stack (most recent call first):
+[3.455s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:616 (find_package_handle_standard_args)
+[3.455s]   CMakeLists.txt:14 (find_package)
+[3.455s] This warning is for project developers.  Use -Wno-dev to suppress it.
+[3.456s] 
+[3.456s] -- Found PCL_FEATURES: /usr/lib/aarch64-linux-gnu/libpcl_features.so  
+[3.457s] -- looking for PCL_ML
+[3.461s] CMake Warning (dev) at /home/jetson/.local/lib/python3.8/site-packages/cmake/data/share/cmake-3.28/Modules/FindPackageHandleStandardArgs.cmake:438 (message):
+[3.461s]   The package name passed to `find_package_handle_standard_args` (PCL_ML)
+[3.461s]   does not match the name of the calling package (PCL).  This can lead to
+[3.462s]   problems in calling code that expects `find_package` result variables
+[3.462s]   (e.g., `_FOUND`) to follow a certain pattern.
+[3.462s] Call Stack (most recent call first):
+[3.462s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:616 (find_package_handle_standard_args)
+[3.462s]   CMakeLists.txt:14 (find_package)
+[3.462s] This warning is for project developers.  Use -Wno-dev to suppress it.
+[3.463s] 
+[3.463s] -- Found PCL_ML: /usr/lib/aarch64-linux-gnu/libpcl_ml.so  
+[3.464s] -- looking for PCL_SEGMENTATION
+[3.469s] CMake Warning (dev) at /home/jetson/.local/lib/python3.8/site-packages/cmake/data/share/cmake-3.28/Modules/FindPackageHandleStandardArgs.cmake:438 (message):
+[3.469s]   The package name passed to `find_package_handle_standard_args`
+[3.469s]   (PCL_SEGMENTATION) does not match the name of the calling package (PCL).
+[3.469s]   This can lead to problems in calling code that expects `find_package`
+[3.469s]   result variables (e.g., `_FOUND`) to follow a certain pattern.
+[3.469s] Call Stack (most recent call first):
+[3.469s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:616 (find_package_handle_standard_args)
+[3.469s]   CMakeLists.txt:14 (find_package)
+[3.470s] This warning is for project developers.  Use -Wno-dev to suppress it.
+[3.470s] 
+[3.471s] -- Found PCL_SEGMENTATION: /usr/lib/aarch64-linux-gnu/libpcl_segmentation.so  
+[3.472s] -- looking for PCL_VISUALIZATION
+[3.477s] CMake Warning (dev) at /home/jetson/.local/lib/python3.8/site-packages/cmake/data/share/cmake-3.28/Modules/FindPackageHandleStandardArgs.cmake:438 (message):
+[3.478s]   The package name passed to `find_package_handle_standard_args`
+[3.478s]   (PCL_VISUALIZATION) does not match the name of the calling package (PCL).
+[3.478s]   This can lead to problems in calling code that expects `find_package`
+[3.478s]   result variables (e.g., `_FOUND`) to follow a certain pattern.
+[3.478s] Call Stack (most recent call first):
+[3.478s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:616 (find_package_handle_standard_args)
+[3.478s]   CMakeLists.txt:14 (find_package)
+[3.479s] This warning is for project developers.  Use -Wno-dev to suppress it.
+[3.479s] 
+[3.480s] -- Found PCL_VISUALIZATION: /usr/lib/aarch64-linux-gnu/libpcl_visualization.so  
+[3.481s] -- looking for PCL_SURFACE
+[3.485s] CMake Warning (dev) at /home/jetson/.local/lib/python3.8/site-packages/cmake/data/share/cmake-3.28/Modules/FindPackageHandleStandardArgs.cmake:438 (message):
+[3.485s]   The package name passed to `find_package_handle_standard_args`
+[3.486s]   (PCL_SURFACE) does not match the name of the calling package (PCL).  This
+[3.486s]   can lead to problems in calling code that expects `find_package` result
+[3.486s]   variables (e.g., `_FOUND`) to follow a certain pattern.
+[3.486s] Call Stack (most recent call first):
+[3.486s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:616 (find_package_handle_standard_args)
+[3.486s]   CMakeLists.txt:14 (find_package)
+[3.486s] This warning is for project developers.  Use -Wno-dev to suppress it.
+[3.491s] 
+[3.492s] -- Found PCL_SURFACE: /usr/lib/aarch64-linux-gnu/libpcl_surface.so  
+[3.492s] -- looking for PCL_REGISTRATION
+[3.495s] CMake Warning (dev) at /home/jetson/.local/lib/python3.8/site-packages/cmake/data/share/cmake-3.28/Modules/FindPackageHandleStandardArgs.cmake:438 (message):
+[3.495s]   The package name passed to `find_package_handle_standard_args`
+[3.495s]   (PCL_REGISTRATION) does not match the name of the calling package (PCL).
+[3.495s]   This can lead to problems in calling code that expects `find_package`
+[3.495s]   result variables (e.g., `_FOUND`) to follow a certain pattern.
+[3.495s] Call Stack (most recent call first):
+[3.496s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:616 (find_package_handle_standard_args)
+[3.496s]   CMakeLists.txt:14 (find_package)
+[3.496s] This warning is for project developers.  Use -Wno-dev to suppress it.
+[3.496s] 
+[3.496s] -- Found PCL_REGISTRATION: /usr/lib/aarch64-linux-gnu/libpcl_registration.so  
+[3.497s] -- looking for PCL_KEYPOINTS
+[3.499s] CMake Warning (dev) at /home/jetson/.local/lib/python3.8/site-packages/cmake/data/share/cmake-3.28/Modules/FindPackageHandleStandardArgs.cmake:438 (message):
+[3.499s]   The package name passed to `find_package_handle_standard_args`
+[3.499s]   (PCL_KEYPOINTS) does not match the name of the calling package (PCL).  This
+[3.499s]   can lead to problems in calling code that expects `find_package` result
+[3.499s]   variables (e.g., `_FOUND`) to follow a certain pattern.
+[3.499s] Call Stack (most recent call first):
+[3.499s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:616 (find_package_handle_standard_args)
+[3.499s]   CMakeLists.txt:14 (find_package)
+[3.500s] This warning is for project developers.  Use -Wno-dev to suppress it.
+[3.500s] 
+[3.500s] -- Found PCL_KEYPOINTS: /usr/lib/aarch64-linux-gnu/libpcl_keypoints.so  
+[3.501s] -- looking for PCL_TRACKING
+[3.502s] CMake Warning (dev) at /home/jetson/.local/lib/python3.8/site-packages/cmake/data/share/cmake-3.28/Modules/FindPackageHandleStandardArgs.cmake:438 (message):
+[3.502s]   The package name passed to `find_package_handle_standard_args`
+[3.502s]   (PCL_TRACKING) does not match the name of the calling package (PCL).  This
+[3.502s]   can lead to problems in calling code that expects `find_package` result
+[3.503s]   variables (e.g., `_FOUND`) to follow a certain pattern.
+[3.503s] Call Stack (most recent call first):
+[3.503s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:616 (find_package_handle_standard_args)
+[3.503s]   CMakeLists.txt:14 (find_package)
+[3.503s] This warning is for project developers.  Use -Wno-dev to suppress it.
+[3.504s] 
+[3.507s] -- Found PCL_TRACKING: /usr/lib/aarch64-linux-gnu/libpcl_tracking.so  
+[3.508s] -- looking for PCL_RECOGNITION
+[3.508s] CMake Warning (dev) at /home/jetson/.local/lib/python3.8/site-packages/cmake/data/share/cmake-3.28/Modules/FindPackageHandleStandardArgs.cmake:438 (message):
+[3.508s]   The package name passed to `find_package_handle_standard_args`
+[3.508s]   (PCL_RECOGNITION) does not match the name of the calling package (PCL).
+[3.509s]   This can lead to problems in calling code that expects `find_package`
+[3.509s]   result variables (e.g., `_FOUND`) to follow a certain pattern.
+[3.509s] Call Stack (most recent call first):
+[3.510s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:616 (find_package_handle_standard_args)
+[3.510s]   CMakeLists.txt:14 (find_package)
+[3.511s] This warning is for project developers.  Use -Wno-dev to suppress it.
+[3.511s] 
+[3.511s] -- Found PCL_RECOGNITION: /usr/lib/aarch64-linux-gnu/libpcl_recognition.so  
+[3.512s] -- looking for PCL_STEREO
+[3.518s] CMake Warning (dev) at /home/jetson/.local/lib/python3.8/site-packages/cmake/data/share/cmake-3.28/Modules/FindPackageHandleStandardArgs.cmake:438 (message):
+[3.518s]   The package name passed to `find_package_handle_standard_args` (PCL_STEREO)
+[3.519s]   does not match the name of the calling package (PCL).  This can lead to
+[3.519s]   problems in calling code that expects `find_package` result variables
+[3.520s]   (e.g., `_FOUND`) to follow a certain pattern.
+[3.520s] Call Stack (most recent call first):
+[3.521s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:616 (find_package_handle_standard_args)
+[3.521s]   CMakeLists.txt:14 (find_package)
+[3.521s] This warning is for project developers.  Use -Wno-dev to suppress it.
+[3.522s] 
+[3.526s] -- Found PCL_STEREO: /usr/lib/aarch64-linux-gnu/libpcl_stereo.so  
+[3.526s] -- looking for PCL_APPS
+[3.530s] CMake Warning (dev) at /home/jetson/.local/lib/python3.8/site-packages/cmake/data/share/cmake-3.28/Modules/FindPackageHandleStandardArgs.cmake:438 (message):
+[3.530s]   The package name passed to `find_package_handle_standard_args` (PCL_APPS)
+[3.530s]   does not match the name of the calling package (PCL).  This can lead to
+[3.531s]   problems in calling code that expects `find_package` result variables
+[3.531s]   (e.g., `_FOUND`) to follow a certain pattern.
+[3.531s] Call Stack (most recent call first):
+[3.531s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:616 (find_package_handle_standard_args)
+[3.531s]   CMakeLists.txt:14 (find_package)
+[3.531s] This warning is for project developers.  Use -Wno-dev to suppress it.
+[3.533s] 
+[3.535s] -- Found PCL_APPS: /usr/lib/aarch64-linux-gnu/libpcl_apps.so  
+[3.541s] -- looking for PCL_IN_HAND_SCANNER
+[3.541s] CMake Warning (dev) at /home/jetson/.local/lib/python3.8/site-packages/cmake/data/share/cmake-3.28/Modules/FindPackageHandleStandardArgs.cmake:438 (message):
+[3.541s]   The package name passed to `find_package_handle_standard_args`
+[3.541s]   (PCL_IN_HAND_SCANNER) does not match the name of the calling package (PCL).
+[3.541s]   This can lead to problems in calling code that expects `find_package`
+[3.542s]   result variables (e.g., `_FOUND`) to follow a certain pattern.
+[3.542s] Call Stack (most recent call first):
+[3.542s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:619 (find_package_handle_standard_args)
+[3.542s]   CMakeLists.txt:14 (find_package)
+[3.542s] This warning is for project developers.  Use -Wno-dev to suppress it.
+[3.548s] 
+[3.548s] -- Found PCL_IN_HAND_SCANNER: /usr/include/pcl-1.10  
+[3.550s] -- looking for PCL_POINT_CLOUD_EDITOR
+[3.550s] CMake Warning (dev) at /home/jetson/.local/lib/python3.8/site-packages/cmake/data/share/cmake-3.28/Modules/FindPackageHandleStandardArgs.cmake:438 (message):
+[3.550s]   The package name passed to `find_package_handle_standard_args`
+[3.551s]   (PCL_POINT_CLOUD_EDITOR) does not match the name of the calling package
+[3.551s]   (PCL).  This can lead to problems in calling code that expects
+[3.551s]   `find_package` result variables (e.g., `_FOUND`) to follow a certain
+[3.551s]   pattern.
+[3.551s] Call Stack (most recent call first):
+[3.551s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:619 (find_package_handle_standard_args)
+[3.551s]   CMakeLists.txt:14 (find_package)
+[3.551s] This warning is for project developers.  Use -Wno-dev to suppress it.
+[3.551s] 
+[3.552s] -- Found PCL_POINT_CLOUD_EDITOR: /usr/include/pcl-1.10  
+[3.552s] -- looking for PCL_OUTOFCORE
+[3.563s] CMake Warning (dev) at /home/jetson/.local/lib/python3.8/site-packages/cmake/data/share/cmake-3.28/Modules/FindPackageHandleStandardArgs.cmake:438 (message):
+[3.563s]   The package name passed to `find_package_handle_standard_args`
+[3.563s]   (PCL_OUTOFCORE) does not match the name of the calling package (PCL).  This
+[3.563s]   can lead to problems in calling code that expects `find_package` result
+[3.564s]   variables (e.g., `_FOUND`) to follow a certain pattern.
+[3.564s] Call Stack (most recent call first):
+[3.564s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:616 (find_package_handle_standard_args)
+[3.564s]   CMakeLists.txt:14 (find_package)
+[3.564s] This warning is for project developers.  Use -Wno-dev to suppress it.
+[3.564s] 
+[3.564s] -- Found PCL_OUTOFCORE: /usr/lib/aarch64-linux-gnu/libpcl_outofcore.so  
+[3.564s] -- looking for PCL_PEOPLE
+[3.569s] CMake Warning (dev) at /home/jetson/.local/lib/python3.8/site-packages/cmake/data/share/cmake-3.28/Modules/FindPackageHandleStandardArgs.cmake:438 (message):
+[3.569s]   The package name passed to `find_package_handle_standard_args` (PCL_PEOPLE)
+[3.569s]   does not match the name of the calling package (PCL).  This can lead to
+[3.569s]   problems in calling code that expects `find_package` result variables
+[3.569s]   (e.g., `_FOUND`) to follow a certain pattern.
+[3.570s] Call Stack (most recent call first):
+[3.570s]   /usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake:616 (find_package_handle_standard_args)
+[3.570s]   CMakeLists.txt:14 (find_package)
+[3.570s] This warning is for project developers.  Use -Wno-dev to suppress it.
+[3.570s] 
+[3.570s] -- Found PCL_PEOPLE: /usr/lib/aarch64-linux-gnu/libpcl_people.so  
+[3.580s] -- Found PCL: pcl_common;pcl_kdtree;pcl_octree;pcl_search;pcl_sample_consensus;pcl_filters;pcl_io;pcl_features;pcl_ml;pcl_segmentation;pcl_visualization;pcl_surface;pcl_registration;pcl_keypoints;pcl_tracking;pcl_recognition;pcl_stereo;pcl_apps;pcl_outofcore;pcl_people;/usr/lib/aarch64-linux-gnu/libboost_system.so;/usr/lib/aarch64-linux-gnu/libboost_filesystem.so;/usr/lib/aarch64-linux-gnu/libboost_date_time.so;/usr/lib/aarch64-linux-gnu/libboost_iostreams.so;/usr/lib/aarch64-linux-gnu/libboost_regex.so;optimized;/usr/lib/aarch64-linux-gnu/libqhull.so;debug;/usr/lib/aarch64-linux-gnu/libqhull.so;/usr/lib/libOpenNI.so;/usr/lib/libOpenNI2.so;vtkChartsCore;vtkCommonColor;vtkCommonCore;vtksys;vtkCommonDataModel;vtkCommonMath;vtkCommonMisc;vtkCommonSystem;vtkCommonTransforms;vtkCommonExecutionModel;vtkFiltersGeneral;vtkCommonComputationalGeometry;vtkFiltersCore;vtkInfovisCore;vtkFiltersExtraction;vtkFiltersStatistics;vtkImagingFourier;vtkImagingCore;vtkalglib;vtkRenderingContext2D;vtkRenderingCore;vtkFiltersGeometry;vtkFiltersSources;vtkRenderingFreeType;/usr/lib/aarch64-linux-gnu/libfreetype.so;/usr/lib/aarch64-linux-gnu/libz.so;vtkFiltersModeling;vtkImagingSources;vtkInteractionStyle;vtkInteractionWidgets;vtkFiltersHybrid;vtkImagingColor;vtkImagingGeneral;vtkImagingHybrid;vtkIOImage;vtkDICOMParser;vtkmetaio;/usr/lib/aarch64-linux-gnu/libjpeg.so;/usr/lib/aarch64-linux-gnu/libpng.so;/usr/lib/aarch64-linux-gnu/libtiff.so;vtkRenderingAnnotation;vtkRenderingVolume;vtkIOXML;vtkIOCore;vtkIOXMLParser;/usr/lib/aarch64-linux-gnu/libexpat.so;vtkIOGeometry;vtkIOLegacy;vtkIOPLY;vtkRenderingLOD;vtkViewsContext2D;vtkViewsCore;vtkRenderingContextOpenGL2;vtkRenderingOpenGL2;FLANN::FLANN  
+[3.592s] -- Found Boost: /usr/include (found version "1.71.0")  
+[3.884s] -- Using all available rosidl_typesupport_c: rosidl_typesupport_fastrtps_c;rosidl_typesupport_introspection_c
+[3.896s] -- Found rosidl_adapter: 1.3.1 (/opt/ros/foxy/share/rosidl_adapter/cmake)
+[4.293s] -- Found OpenSSL: /usr/lib/aarch64-linux-gnu/libcrypto.so (found version "1.1.1f")  
+[4.400s] -- Found FastRTPS: /opt/ros/foxy/include  
+[4.587s] -- Using all available rosidl_typesupport_cpp: rosidl_typesupport_fastrtps_cpp;rosidl_typesupport_introspection_cpp
+[5.652s] -- Found rmw_implementation_cmake: 1.0.4 (/opt/ros/foxy/share/rmw_implementation_cmake/cmake)
+[5.653s] -- Using RMW implementation 'rmw_fastrtps_cpp' as default
+[5.653s] -- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+[6.136s] -- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Failed
+[6.137s] -- Looking for pthread_create in pthreads
+[6.623s] -- Looking for pthread_create in pthreads - not found
+[6.626s] -- Looking for pthread_create in pthread
+[7.149s] -- Looking for pthread_create in pthread - found
+[7.154s] -- Found Threads: TRUE  
+[9.084s] -- Found eigen3_cmake_module: 0.1.1 (/opt/ros/foxy/share/eigen3_cmake_module/cmake)
+[9.091s] -- Found Eigen3: TRUE (found version "3.3.7") 
+[10.859s] -- Configuring done (10.7s)
+[10.929s] -- Generating done (0.0s)
+[10.955s] -- Build files have been written to: /home/jetson/slash_ws/build/linefit_ground_segmentation
+[11.080s] Invoked command in '/home/jetson/slash_ws/build/linefit_ground_segmentation' returned '0': CMAKE_PREFIX_PATH=${CMAKE_PREFIX_PATH}:/home/jetson/slash_ws/install/f1tenth_stack:/home/jetson/slash_ws/install/twist_to_ackermann:/home/jetson/slash_ws/install/joy_teleop:/home/jetson/slash_ws/install/roboracer_china_2025:/home/jetson/slash_ws/install/mouse_teleop:/home/jetson/slash_ws/install/key_teleop:/opt/ros/foxy /home/jetson/.local/bin/cmake /home/jetson/slash_ws/src/slash_perception/linefit_ground_segementation_ros2/linefit_ground_segmentation -DAMENT_CMAKE_SYMLINK_INSTALL=1 -DCMAKE_INSTALL_PREFIX=/home/jetson/slash_ws/install/linefit_ground_segmentation
+[11.082s] Invoking command in '/home/jetson/slash_ws/build/linefit_ground_segmentation': CMAKE_PREFIX_PATH=${CMAKE_PREFIX_PATH}:/home/jetson/slash_ws/install/f1tenth_stack:/home/jetson/slash_ws/install/twist_to_ackermann:/home/jetson/slash_ws/install/joy_teleop:/home/jetson/slash_ws/install/roboracer_china_2025:/home/jetson/slash_ws/install/mouse_teleop:/home/jetson/slash_ws/install/key_teleop:/opt/ros/foxy /home/jetson/.local/bin/cmake --build /home/jetson/slash_ws/build/linefit_ground_segmentation -- -j8 -l8
+[11.589s] [ 20%] Building CXX object CMakeFiles/linefit_ground_segmentation.dir/src/ground_segmentation.cc.o
+[11.607s] [ 40%] Building CXX object CMakeFiles/linefit_ground_segmentation.dir/src/viewer.cc.o
+[11.655s] [ 60%] Building CXX object CMakeFiles/linefit_ground_segmentation.dir/src/segment.cc.o
+[11.671s] [ 80%] Building CXX object CMakeFiles/linefit_ground_segmentation.dir/src/bin.cc.o
+[56.975s] [100%] Linking CXX shared library liblinefit_ground_segmentation.so
+[58.593s] [100%] Built target linefit_ground_segmentation
+[58.617s] Invoked command in '/home/jetson/slash_ws/build/linefit_ground_segmentation' returned '0': CMAKE_PREFIX_PATH=${CMAKE_PREFIX_PATH}:/home/jetson/slash_ws/install/f1tenth_stack:/home/jetson/slash_ws/install/twist_to_ackermann:/home/jetson/slash_ws/install/joy_teleop:/home/jetson/slash_ws/install/roboracer_china_2025:/home/jetson/slash_ws/install/mouse_teleop:/home/jetson/slash_ws/install/key_teleop:/opt/ros/foxy /home/jetson/.local/bin/cmake --build /home/jetson/slash_ws/build/linefit_ground_segmentation -- -j8 -l8
+[58.627s] Invoking command in '/home/jetson/slash_ws/build/linefit_ground_segmentation': CMAKE_PREFIX_PATH=${CMAKE_PREFIX_PATH}:/home/jetson/slash_ws/install/f1tenth_stack:/home/jetson/slash_ws/install/twist_to_ackermann:/home/jetson/slash_ws/install/joy_teleop:/home/jetson/slash_ws/install/roboracer_china_2025:/home/jetson/slash_ws/install/mouse_teleop:/home/jetson/slash_ws/install/key_teleop:/opt/ros/foxy /home/jetson/.local/bin/cmake --install /home/jetson/slash_ws/build/linefit_ground_segmentation
+[58.697s] -- Install configuration: ""
+[58.697s] -- Execute custom install script
+[58.698s] -- Symlinking: /home/jetson/slash_ws/install/linefit_ground_segmentation/include/ground_segmentation/bin.h
+[58.709s] -- Symlinking: /home/jetson/slash_ws/install/linefit_ground_segmentation/include/ground_segmentation/ground_segmentation.h
+[58.717s] -- Symlinking: /home/jetson/slash_ws/install/linefit_ground_segmentation/include/ground_segmentation/segment.h
+[58.724s] -- Symlinking: /home/jetson/slash_ws/install/linefit_ground_segmentation/include/ground_segmentation/typedefs.h
+[58.731s] -- Symlinking: /home/jetson/slash_ws/install/linefit_ground_segmentation/include/ground_segmentation/viewer.h
+[58.738s] -- Symlinking: /home/jetson/slash_ws/install/linefit_ground_segmentation/share/linefit_ground_segmentation/environment/library_path.sh
+[58.747s] -- Symlinking: /home/jetson/slash_ws/install/linefit_ground_segmentation/share/linefit_ground_segmentation/environment/library_path.dsv
+[58.755s] -- Up-to-date symlink: /home/jetson/slash_ws/install/linefit_ground_segmentation/include/ground_segmentation/bin.h
+[58.755s] -- Up-to-date symlink: /home/jetson/slash_ws/install/linefit_ground_segmentation/include/ground_segmentation/ground_segmentation.h
+[58.756s] -- Up-to-date symlink: /home/jetson/slash_ws/install/linefit_ground_segmentation/include/ground_segmentation/segment.h
+[58.756s] -- Up-to-date symlink: /home/jetson/slash_ws/install/linefit_ground_segmentation/include/ground_segmentation/typedefs.h
+[58.756s] -- Up-to-date symlink: /home/jetson/slash_ws/install/linefit_ground_segmentation/include/ground_segmentation/viewer.h
+[58.758s] -- Symlinking: /home/jetson/slash_ws/install/linefit_ground_segmentation/share/ament_index/resource_index/package_run_dependencies/linefit_ground_segmentation
+[58.765s] -- Symlinking: /home/jetson/slash_ws/install/linefit_ground_segmentation/share/ament_index/resource_index/parent_prefix_path/linefit_ground_segmentation
+[58.774s] -- Symlinking: /home/jetson/slash_ws/install/linefit_ground_segmentation/share/linefit_ground_segmentation/environment/ament_prefix_path.sh
+[58.781s] -- Symlinking: /home/jetson/slash_ws/install/linefit_ground_segmentation/share/linefit_ground_segmentation/environment/ament_prefix_path.dsv
+[58.788s] -- Symlinking: /home/jetson/slash_ws/install/linefit_ground_segmentation/share/linefit_ground_segmentation/environment/path.sh
+[58.796s] -- Symlinking: /home/jetson/slash_ws/install/linefit_ground_segmentation/share/linefit_ground_segmentation/environment/path.dsv
+[58.803s] -- Symlinking: /home/jetson/slash_ws/install/linefit_ground_segmentation/share/linefit_ground_segmentation/local_setup.bash
+[58.810s] -- Symlinking: /home/jetson/slash_ws/install/linefit_ground_segmentation/share/linefit_ground_segmentation/local_setup.sh
+[58.821s] -- Symlinking: /home/jetson/slash_ws/install/linefit_ground_segmentation/share/linefit_ground_segmentation/local_setup.zsh
+[58.831s] -- Symlinking: /home/jetson/slash_ws/install/linefit_ground_segmentation/share/linefit_ground_segmentation/local_setup.dsv
+[58.844s] -- Symlinking: /home/jetson/slash_ws/install/linefit_ground_segmentation/share/linefit_ground_segmentation/package.dsv
+[58.853s] -- Symlinking: /home/jetson/slash_ws/install/linefit_ground_segmentation/share/ament_index/resource_index/packages/linefit_ground_segmentation
+[58.862s] -- Symlinking: /home/jetson/slash_ws/install/linefit_ground_segmentation/share/linefit_ground_segmentation/cmake/ament_cmake_export_targets-extras.cmake
+[58.884s] -- Symlinking: /home/jetson/slash_ws/install/linefit_ground_segmentation/share/linefit_ground_segmentation/cmake/ament_cmake_export_dependencies-extras.cmake
+[58.905s] -- Symlinking: /home/jetson/slash_ws/install/linefit_ground_segmentation/share/linefit_ground_segmentation/cmake/ament_cmake_export_include_directories-extras.cmake
+[58.927s] -- Symlinking: /home/jetson/slash_ws/install/linefit_ground_segmentation/share/linefit_ground_segmentation/cmake/linefit_ground_segmentationConfig.cmake
+[58.952s] -- Symlinking: /home/jetson/slash_ws/install/linefit_ground_segmentation/share/linefit_ground_segmentation/cmake/linefit_ground_segmentationConfig-version.cmake
+[58.994s] -- Symlinking: /home/jetson/slash_ws/install/linefit_ground_segmentation/share/linefit_ground_segmentation/package.xml
+[59.006s] -- Installing: /home/jetson/slash_ws/install/linefit_ground_segmentation/lib/liblinefit_ground_segmentation.so
+[59.006s] -- Installing: /home/jetson/slash_ws/install/linefit_ground_segmentation/share/linefit_ground_segmentation/cmake/linefit_ground_segmentationExport.cmake
+[59.007s] -- Installing: /home/jetson/slash_ws/install/linefit_ground_segmentation/share/linefit_ground_segmentation/cmake/linefit_ground_segmentationExport-noconfig.cmake
+[59.023s] Invoked command in '/home/jetson/slash_ws/build/linefit_ground_segmentation' returned '0': CMAKE_PREFIX_PATH=${CMAKE_PREFIX_PATH}:/home/jetson/slash_ws/install/f1tenth_stack:/home/jetson/slash_ws/install/twist_to_ackermann:/home/jetson/slash_ws/install/joy_teleop:/home/jetson/slash_ws/install/roboracer_china_2025:/home/jetson/slash_ws/install/mouse_teleop:/home/jetson/slash_ws/install/key_teleop:/opt/ros/foxy /home/jetson/.local/bin/cmake --install /home/jetson/slash_ws/build/linefit_ground_segmentation

@@ -1,0 +1,46 @@
+// generated from rosidl_adapter/resource/msg.idl.em
+// with input from ackermann_mux_msgs/msg/AckermannMuxEnvelope.msg
+// generated code does not contain a copyright notice
+
+#include "ackermann_msgs/msg/AckermannDriveStamped.idl"
+#include "builtin_interfaces/msg/Time.idl"
+#include "unique_identifier_msgs/msg/UUID.idl"
+
+module ackermann_mux_msgs {
+  module msg {
+    @verbatim (language="comment", text=
+      " Command and provenance are kept in one DDS sample so safety consumers never" "\n"
+      " reconstruct ownership by pairing independent topics.")
+    struct AckermannMuxEnvelope {
+      ackermann_msgs::msg::AckermannDriveStamped command;
+
+      unique_identifier_msgs::msg::UUID mux_instance_id;
+
+      unique_identifier_msgs::msg::UUID watchdog_instance_id;
+
+      string source_name;
+
+      string source_topic;
+
+      uint8 priority;
+
+      uint64 source_sequence;
+
+      uint64 selection_sequence;
+
+      uint64 apply_sequence;
+
+      int64 source_receive_steady_ns;
+
+      int64 source_deadline_steady_ns;
+
+      int64 selection_steady_ns;
+
+      builtin_interfaces::msg::Time apply_publish_ros_stamp;
+
+      int64 apply_publish_steady_ns;
+
+      boolean watchdog_stop;
+    };
+  };
+};

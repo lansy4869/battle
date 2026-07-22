@@ -49,34 +49,8 @@ def generate_launch_description():
             arguments=['--display-config', rviz_config_path]
         )
 
-    pointcloud_to_laserscan = Node(
-        package='pointcloud_to_laserscan',
-        executable='pointcloud_to_laserscan_node',
-        name='pointcloud_to_laserscan',
-        output='screen',
-        remappings=[
-            ('cloud_in', '/livox/lidar'),
-            ('scan', '/scan'),
-        ],
-        parameters=[{
-            'target_frame': frame_id,
-            'transform_tolerance': 0.01,
-            'min_height': -1.0,
-            'max_height': 0.2,
-            'angle_min': -3.14159,
-            'angle_max': 3.14159,
-            'angle_increment': 0.0043,
-            'scan_time': 1.0 / publish_freq,
-            'range_min': 0.1,
-            'range_max': 20.0,
-            'use_inf': True,
-            'inf_epsilon': 1.0,
-        }]
-    )
-
     return LaunchDescription([
         livox_driver,
-        pointcloud_to_laserscan,
         livox_rviz,
         # launch.actions.RegisterEventHandler(
         #     event_handler=launch.event_handlers.OnProcessExit(

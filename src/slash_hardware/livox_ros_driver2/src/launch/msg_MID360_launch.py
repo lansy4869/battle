@@ -4,14 +4,8 @@ from launch import LaunchDescription
 from launch_ros.actions import Node
 import launch
 
-# 注意：本 launch 只启动 Livox MID-360 驱动，发布 /livox/lidar（PointCloud2）。
-# 历史版本曾在此内嵌 pointcloud_to_laserscan 直接发布 /scan，但上层 W1 底座
-# (race_reactive_bringup.launch.py) 会按“分割后障碍点云 -> /scan”链路单独启动
-# pointcloud_to_laserscan，二者同时发布会造成重复 /scan、节点名冲突与数据竞争。
-# 因此 /scan 的产生统一交给上层感知 launch，驱动 launch 不再插手。
-
 ################### user configure parameters for ros2 start ###################
-xfer_format   = 0    # 0-Pointcloud2(PointXYZRTL), 1-customized pointcloud format
+xfer_format   = 4    # 0-Pointcloud2(PointXYZRTL), 1-customized pointcloud format
 multi_topic   = 0    # 0-All LiDARs share the same topic, 1-One LiDAR one topic
 data_src      = 0    # 0-lidar, others-Invalid data src
 publish_freq  = 10.0 # freqency of publish, 5.0, 10.0, 20.0, 50.0, etc.
@@ -44,9 +38,19 @@ def generate_launch_description():
         executable='livox_ros_driver2_node',
         name='livox_lidar_publisher',
         output='screen',
-        parameters=livox_ros2_params
+        parameters=livox_ros2_params,
+        respawn=True,
+        respawn_delay=1.0
         )
 
     return LaunchDescription([
         livox_driver,
+        # launch.actions.RegisterEventHandler(
+        #     event_handler=launch.event_handlers.OnProcessExit(
+        #         target_action=livox_rviz,
+        #         on_exit=[
+        #             launch.actions.EmitEvent(event=launch.events.Shutdown()),
+        #         ]
+        #     )
+        # )
     ])

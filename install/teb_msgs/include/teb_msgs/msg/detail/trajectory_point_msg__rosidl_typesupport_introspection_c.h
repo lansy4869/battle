@@ -1,1 +1,0 @@
-/home/jetson/slash_ws/build/teb_msgs/rosidl_typesupport_introspection_c/teb_msgs/msg/detail/trajectory_point_msg__rosidl_typesupport_introspection_c.h

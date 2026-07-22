@@ -1,1 +1,0 @@
-/home/jetson/slash_ws/src/slash_perception/obstacle_tracker/setup.py

@@ -14,6 +14,9 @@ find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(std_msgs REQUIRED)
 find_package(ackermann_msgs REQUIRED)
+find_package(ackermann_mux_msgs REQUIRED)
+find_package(diagnostic_msgs REQUIRED)
+find_package(unique_identifier_msgs REQUIRED)
 find_package(diagnostic_updater REQUIRED)
 
 include_directories(include)
@@ -23,6 +26,9 @@ set(
   "rclcpp"
   "std_msgs"
   "ackermann_msgs"
+  "ackermann_mux_msgs"
+  "diagnostic_msgs"
+  "unique_identifier_msgs"
   "diagnostic_updater"
 )
 

@@ -1,0 +1,56 @@
+mapless_reactive_node:
+  ros__parameters:
+    scan_topic: /scan
+    odom_topic: /odom
+    imu_topic: /livox/imu
+    drive_topic: /drive
+    armed_on_start: false
+    scan_timeout_s: 0.25
+    odom_timeout_s: 0.25
+    imu_timeout_s: 0.10
+    startup_fresh_frames: 5
+    cautious_duration_s: 1.0
+    fault_latch_s: 1.0
+
+    no_return_cap: 2.5
+    sensor_x: 0.27
+    sensor_y: 0.0
+    sensor_yaw: 0.0
+    maximum_invalid_fraction: 0.35
+    minimum_hit_fraction: 0.02
+    # The curvature lattice already checks the physical vehicle footprint.
+    # This is an additional edge buffer, not another vehicle half-width.
+    inflation_radius: 0.12
+    disparity_jump: 0.25
+    collision_fov: 2.3562
+
+    wheelbase: 0.25
+    steering_min: -0.35
+    steering_max: 0.40
+    steering_samples: 29
+    footprint_rear: -0.18
+    footprint_front: 0.38
+    footprint_half_width: 0.18
+    path_step: 0.04
+    steering_slew: 1.8
+    hard_stop_distance: 0.45
+
+    speed_cap: 1.20
+    reactive_speed_cap: 0.80
+    cautious_speed_cap: 0.60
+    acceleration_slew: 0.80
+    visibility_margin: 0.10
+    soft_ttc: 0.80
+    hard_ttc: 0.55
+    lateral_acceleration: 1.20
+
+command_watchdog_node:
+  ros__parameters:
+    input_topic: /safety/mux_envelope
+    output_topic: /ackermann_cmd
+    applied_topic: /safety/applied_envelope
+    stop_timeout_s: 0.30
+    stop_schedule_margin_s: 0.010
+    maximum_source_timeout_s: 0.35
+    release_fresh_message_count: 3
+    stop_hold_rate_hz: 20.0
