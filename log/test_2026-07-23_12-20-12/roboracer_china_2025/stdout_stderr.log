@@ -1,0 +1,28 @@
+============================= test session starts ==============================
+platform linux -- Python 3.8.10, pytest-4.6.9, py-1.8.1, pluggy-0.13.0
+cachedir: /home/jetson/slash_ws/build/roboracer_china_2025/.pytest_cache
+rootdir: /home/jetson/slash_ws/src/slash_navigation/roboracer_china_2025
+plugins: ament-lint-0.9.8, ament-xmllint-0.9.8, launch-testing-0.10.10, ament-flake8-0.9.8, ament-copyright-0.9.8, ament-pep257-0.9.8, cov-2.8.1, colcon-core-0.20.1
+collected 50 items
+
+test/test_copyright.py .                                                 [  2%]
+test/test_flake8.py .                                                    [  4%]
+test/test_mapless_reactive.py .......................................... [ 88%]
+.....                                                                    [ 98%]
+test/test_pep257.py .                                                    [100%]
+
+=============================== warnings summary ===============================
+/opt/ros/foxy/lib/python3.8/site-packages/ament_flake8/main.py:26
+/home/jetson/.local/lib/python3.8/site-packages/setuptools/_distutils/version.py:346
+test/test_flake8.py::test_flake8
+test/test_flake8.py::test_flake8
+test/test_pep257.py::test_pep257
+test/test_pep257.py::test_pep257
+  Warning: distutils Version classes are deprecated. Use packaging.version instead.
+
+/usr/lib/python3/dist-packages/pydocstyle/config.py:6
+  Warning: Using or importing the ABCs from 'collections' instead of from 'collections.abc' is deprecated since Python 3.3, and in 3.10 it will stop working
+
+-- Docs: https://docs.pytest.org/en/latest/warnings.html
+- generated xml file: /home/jetson/slash_ws/build/roboracer_china_2025/pytest.xml -
+==================== 50 passed, 7 warnings in 1.99 seconds =====================

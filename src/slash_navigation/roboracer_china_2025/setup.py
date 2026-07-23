@@ -27,6 +27,8 @@ setup(
             'roboracer_china_2025.mapless_reactive_node:main',
             'command_watchdog_node = '
             'roboracer_china_2025.command_watchdog_node:main',
+            'jointv4_mco_sim_node = '
+            'roboracer_china_2025.jointv4_mco_sim_node:main',
         ],
     },
 )

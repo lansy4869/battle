@@ -1,0 +1,113 @@
+[0.000000] (-) TimerEvent: {}
+[0.000233] (roboracer_china_2025) JobQueued: {'identifier': 'roboracer_china_2025', 'dependencies': OrderedDict([('ackermann_mux_msgs', '/home/jetson/slash_ws/install/ackermann_mux_msgs'), ('roboracer_china_2025', '/home/jetson/slash_ws/install/roboracer_china_2025')])}
+[0.001700] (roboracer_china_2025) JobStarted: {'identifier': 'roboracer_china_2025'}
+[0.099526] (-) TimerEvent: {}
+[0.199961] (-) TimerEvent: {}
+[0.300329] (-) TimerEvent: {}
+[0.400711] (-) TimerEvent: {}
+[0.501073] (-) TimerEvent: {}
+[0.602005] (-) TimerEvent: {}
+[0.706418] (-) TimerEvent: {}
+[0.796503] (roboracer_china_2025) Command: {'cmd': ['/usr/bin/python3', '-m', 'pytest'], 'cwd': '/home/jetson/slash_ws/src/slash_navigation/roboracer_china_2025', 'env': {'GJS_DEBUG_TOPICS': 'JS ERROR;JS LOG', 'LESSOPEN': '| /usr/bin/lesspipe %s', 'VSCODE_CWD': '/home/jetson', 'VSCODE_ESM_ENTRYPOINT': 'vs/workbench/api/node/extensionHostProcess', 'HTTPS_PROXY': 'http://127.0.0.1:7897', 'CODEX_CI': '1', 'USER': 'jetson', 'CODEX_INTERNAL_ORIGINATOR_OVERRIDE': 'codex_vscode', 'VSCODE_NLS_CONFIG': '{"userLocale":"zh-cn","osLocale":"zh-cn","resolvedLanguage":"zh-cn","defaultMessagesFile":"/usr/share/code/resources/app/out/nls.messages.json","languagePack":{"translationsConfigFile":"/home/jetson/.config/Code/clp/a17c70f498447142e2d0b40a2c8593b2.zh-cn/tcf.json","messagesFile":"/home/jetson/.config/Code/clp/a17c70f498447142e2d0b40a2c8593b2.zh-cn/fcf604774b9f2674b473065736ee75077e256353/nls.messages.json","corruptMarkerFile":"/home/jetson/.config/Code/clp/a17c70f498447142e2d0b40a2c8593b2.zh-cn/corrupted.info"},"locale":"zh-cn","availableLanguages":{"*":"zh-cn"},"_languagePackId":"a17c70f498447142e2d0b40a2c8593b2.zh-cn","_languagePackSupport":true,"_translationsConfigFile":"/home/jetson/.config/Code/clp/a17c70f498447142e2d0b40a2c8593b2.zh-cn/tcf.json","_cacheRoot":"/home/jetson/.config/Code/clp/a17c70f498447142e2d0b40a2c8593b2.zh-cn","_resolvedLanguagePackCoreLocation":"/home/jetson/.config/Code/clp/a17c70f498447142e2d0b40a2c8593b2.zh-cn/fcf604774b9f2674b473065736ee75077e256353","_corruptedFile":"/home/jetson/.config/Code/clp/a17c70f498447142e2d0b40a2c8593b2.zh-cn/corrupted.info"}', 'VSCODE_HANDLES_UNCAUGHT_ERRORS': 'true', 'SSH_AGENT_PID': '2813', 'XDG_SESSION_TYPE': 'x11', 'DEBUG': 'release', 'SHLVL': '1', 'LD_LIBRARY_PATH': '/home/jetson/slash_ws/install/ackermann_mux_msgs/lib:/usr/local/cuda/lib64:/usr/local/cuda/lib64:/usr/local/cuda/lib64:/usr/local/cuda/lib64:/home/jetson/slash_ws/install/vesc_driver/lib:/home/jetson/slash_ws/install/vesc_ackermann/lib:/home/jetson/slash_ws/install/vesc_msgs/lib:/home/jetson/slash_ws/install/teleop_tools_msgs/lib:/home/jetson/slash_ws/install/teb_local_planner/lib:/home/jetson/slash_ws/install/teb_msgs/lib:/home/jetson/slash_ws/install/pointcloud_to_laserscan/lib:/home/jetson/slash_ws/install/fast_lio/lib:/home/jetson/slash_ws/install/livox_ros_driver2/lib:/home/jetson/slash_ws/install/linefit_ground_segmentation/lib:/home/jetson/slash_ws/install/costmap_converter/lib:/home/jetson/slash_ws/install/costmap_converter_msgs/lib:/usr/lib/aarch64-linux-gnu/gazebo-11/plugins:/opt/ros/foxy/opt/yaml_cpp_vendor/lib:/opt/ros/foxy/opt/rviz_ogre_vendor/lib:/opt/ros/foxy/lib/aarch64-linux-gnu:/opt/ros/foxy/lib:/usr/local/cuda-11.4/lib64', 'QT4_IM_MODULE': 'fcitx', 'HOME': '/home/jetson', 'CHROME_DESKTOP': 'code.desktop', 'CONDA_SHLVL': '0', 'DESKTOP_SESSION': 'ubuntu', 'NVM_BIN': '/home/jetson/.nvm/versions/node/v22.22.2/bin', 'NVM_INC': '/home/jetson/.nvm/versions/node/v22.22.2/include/node', 'VSCODE_IPC_HOOK': '/run/user/1000/vscode-ed92d0d2-1.12-main.sock', 'JETSON_L4T': '35.6.0', 'GIO_LAUNCHED_DESKTOP_FILE': '/usr/share/applications/code.desktop', 'ROS_PYTHON_VERSION': '3', 'GNOME_SHELL_SESSION_MODE': 'ubuntu', 'GTK_MODULES': 'gail:atk-bridge', 'JETSON_MODEL': 'NVIDIA Orin NX Developer Kit', 'PAGER': 'cat', 'MANAGERPID': '1960', 'LC_CTYPE': 'C.UTF-8', 'NO_COLOR': '1', 'DBUS_SESSION_BUS_ADDRESS': 'unix:path=/run/user/1000/bus', 'COLORTERM': '', '_CONDA_ROOT': '/home/jetson/miniforge3', 'GIO_LAUNCHED_DESKTOP_FILE_PID': '12171', 'NVM_DIR': '/home/jetson/.nvm', 'VSCODE_CRASH_REPORTER_PROCESS_TYPE': 'extensionHost', 'IM_CONFIG_PHASE': '1', 'https_proxy': 'http://127.0.0.1:7897', 'COLCON_PREFIX_PATH': '/home/jetson/slash_ws/install', 'CODEX_PERMISSION_PROFILE': ':workspace', 'ROS_DISTRO': 'foxy', 'GTK_IM_MODULE': 'fcitx', 'LOGNAME': 'jetson', 'JETSON_MODULE': '', 'JETSON_SERIAL_NUMBER': '1422723024809', 'http_proxy': 'http://127.0.0.1:7897', 'JOURNAL_STREAM': '8:59372', '_': '/usr/bin/colcon', 'ROS_VERSION': '2', 'JETSON_CODENAME': 'P3768', 'XDG_SESSION_CLASS': 'user', 'RUST_LOG': 'warn', 'USERNAME': 'jetson', 'TERM': 'dumb', 'GNOME_DESKTOP_SESSION_ID': 'this-is-deprecated', 'FC_FONTATIONS': '1', 'ROS_LOCALHOST_ONLY': '0', 'WINDOWPATH': '2', 'PATH': '/home/jetson/.local/bin:/home/jetson/.codex/tmp/arg0/codex-arg0GyZezt:/home/jetson/.local/bin:/home/jetson/.nvm/versions/node/v22.22.2/bin:/usr/local/cuda/bin:/usr/local/cuda/bin:/usr/local/cuda/bin:/usr/local/cuda/bin:/home/jetson/slash_ws/install/costmap_converter/bin:/opt/ros/foxy/bin:/home/jetson/miniforge3/condabin:/usr/local/cuda-11.4/bin:/home/jetson/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin:/home/jetson/.vscode/extensions/openai.chatgpt-26.715.31925-linux-arm64/bin/linux-aarch64', 'SESSION_MANAGER': 'local/ubuntu:@/tmp/.ICE-unix/2887,unix/ubuntu:/tmp/.ICE-unix/2887', 'INVOCATION_ID': 'e1f318cf30474d4a8a5bfb0f72126600', 'XDG_MENU_PREFIX': 'gnome-', 'XDG_RUNTIME_DIR': '/run/user/1000', 'GDK_BACKEND': 'x11', 'MAMBA_ROOT_PREFIX': '/home/jetson/miniforge3', 'DISPLAY': ':0', 'CODEX_SANDBOX_NETWORK_DISABLED': '1', 'LANG': 'C.UTF-8', 'XDG_CURRENT_DESKTOP': 'ubuntu:GNOME', 'XMODIFIERS': '@im=fcitx', 'GH_PAGER': 'cat', 'XDG_SESSION_DESKTOP': 'ubuntu', 'XAUTHORITY': '/run/user/1000/gdm/Xauthority', 'JETSON_SOC': 'tegra23x', 'SSH_AUTH_SOCK': '/run/user/1000/keyring/ssh', 'AMENT_PREFIX_PATH': '/home/jetson/slash_ws/install/roboracer_china_2025:/home/jetson/slash_ws/install/ackermann_mux_msgs:/home/jetson/slash_ws/install/f1tenth_stack:/home/jetson/slash_ws/install/vesc:/home/jetson/slash_ws/install/vesc_driver:/home/jetson/slash_ws/install/vesc_ackermann:/home/jetson/slash_ws/install/vesc_msgs:/home/jetson/slash_ws/install/twist_to_ackermann:/home/jetson/slash_ws/install/teleop_tools:/home/jetson/slash_ws/install/joy_teleop:/home/jetson/slash_ws/install/teleop_tools_msgs:/home/jetson/slash_ws/install/teb_local_planner:/home/jetson/slash_ws/install/teb_msgs:/home/jetson/slash_ws/install/slash_nav2:/home/jetson/slash_ws/install/simple_mpc:/home/jetson/slash_ws/install/pointcloud_to_laserscan:/home/jetson/slash_ws/install/mouse_teleop:/home/jetson/slash_ws/install/fast_lio:/home/jetson/slash_ws/install/livox_ros_driver2:/home/jetson/slash_ws/install/linefit_ground_segmentation_ros:/home/jetson/slash_ws/install/linefit_ground_segmentation:/home/jetson/slash_ws/install/key_teleop:/home/jetson/slash_ws/install/costmap_converter:/home/jetson/slash_ws/install/costmap_converter_msgs:/home/jetson/slash_ws/install/ackermann_mux:/opt/ros/foxy', 'CONDA_PYTHON_EXE': '/home/jetson/miniforge3/bin/python', 'SHELL': '/bin/bash', 'QT_ACCESSIBILITY': '1', 'ELECTRON_RUN_AS_NODE': '1', 'GDMSESSION': 'ubuntu', 'LESSCLOSE': '/usr/bin/lesspipe %s %s', 'CODEX_THREAD_ID': '019f8927-003a-70e1-9855-abf48b5baee8', 'GPG_AGENT_INFO': '/run/user/1000/gnupg/S.gpg-agent:0:1', 'GJS_DEBUG_OUTPUT': 'stderr', 'OpenCV_DIR': '/usr/include/opencv4', '_CONDA_EXE': '/home/jetson/miniforge3/bin/conda', 'MAMBA_EXE': '/home/jetson/miniforge3/bin/mamba', 'GIT_PAGER': 'cat', 'QT_IM_MODULE': 'fcitx', 'JETSON_CUDA_ARCH_BIN': '8.7', 'PWD': '/home/jetson/slash_ws/build/roboracer_china_2025', 'LC_ALL': 'C.UTF-8', 'CUDA_HOME': '/usr/local/cuda', 'XDG_CONFIG_DIRS': '/etc/xdg/xdg-ubuntu:/etc/xdg', 'CONDA_EXE': '/home/jetson/miniforge3/bin/conda', 'VSCODE_CODE_CACHE_PATH': '/home/jetson/.config/Code/CachedData/fcf604774b9f2674b473065736ee75077e256353', 'CLUTTER_IM_MODULE': 'fcitx', 'XDG_DATA_DIRS': '/usr/share/ubuntu:/usr/local/share/:/usr/share/:/var/lib/snapd/desktop', 'PYTHONPATH': '/home/jetson/slash_ws/build/roboracer_china_2025:/home/jetson/slash_ws/install/roboracer_china_2025/lib/python3.8/site-packages:/home/jetson/slash_ws/install/ackermann_mux_msgs/lib/python3.8/site-packages:/home/jetson/slash_ws/build/f1tenth_stack:/home/jetson/slash_ws/install/f1tenth_stack/lib/python3.8/site-packages:/home/jetson/slash_ws/install/vesc_msgs/lib/python3.8/site-packages:/home/jetson/slash_ws/build/twist_to_ackermann:/home/jetson/slash_ws/install/twist_to_ackermann/lib/python3.8/site-packages:/home/jetson/slash_ws/build/joy_teleop:/home/jetson/slash_ws/install/joy_teleop/lib/python3.8/site-packages:/home/jetson/slash_ws/install/teleop_tools_msgs/lib/python3.8/site-packages:/home/jetson/slash_ws/install/teb_msgs/lib/python3.8/site-packages:/home/jetson/slash_ws/build/mouse_teleop:/home/jetson/slash_ws/install/mouse_teleop/lib/python3.8/site-packages:/home/jetson/slash_ws/install/fast_lio/lib/python3.8/site-packages:/home/jetson/slash_ws/install/livox_ros_driver2/lib/python3.8/site-packages:/home/jetson/slash_ws/build/key_teleop:/home/jetson/slash_ws/install/key_teleop/lib/python3.8/site-packages:/home/jetson/slash_ws/build/f1tenth_gym_ros_bridge:/home/jetson/slash_ws/install/f1tenth_gym_ros_bridge/lib/python3.8/site-packages:/home/jetson/slash_ws/install/costmap_converter_msgs/lib/python3.8/site-packages:/opt/ros/foxy/lib/python3.8/site-packages', 'HTTP_PROXY': 'http://127.0.0.1:7897', 'COLCON': '1', 'JETSON_JETPACK': '5.1.4', 'CMAKE_PREFIX_PATH': '/home/jetson/slash_ws/install/ackermann_mux_msgs:/home/jetson/slash_ws/install/vesc:/home/jetson/slash_ws/install/vesc_driver:/home/jetson/slash_ws/install/vesc_ackermann:/home/jetson/slash_ws/install/vesc_msgs:/home/jetson/slash_ws/install/teleop_tools:/home/jetson/slash_ws/install/teleop_tools_msgs:/home/jetson/slash_ws/install/teb_local_planner:/home/jetson/slash_ws/install/teb_msgs:/home/jetson/slash_ws/install/slash_nav2:/home/jetson/slash_ws/install/simple_mpc:/home/jetson/slash_ws/install/pointcloud_to_laserscan:/home/jetson/slash_ws/install/fast_lio:/home/jetson/slash_ws/install/livox_ros_driver2:/home/jetson/slash_ws/install/linefit_ground_segmentation_ros:/home/jetson/slash_ws/install/linefit_ground_segmentation:/home/jetson/slash_ws/install/costmap_converter:/home/jetson/slash_ws/install/costmap_converter_msgs:/home/jetson/slash_ws/install/ackermann_mux', 'VSCODE_PID': '12171', 'JETSON_P_NUMBER': 'p3767-0000', 'PYTHONDONTWRITEBYTECODE': '1', 'PYTEST_ADDOPTS': '--tb=short --junit-xml=/home/jetson/slash_ws/build/roboracer_china_2025/pytest.xml --junit-prefix=roboracer_china_2025 -o cache_dir=/home/jetson/slash_ws/build/roboracer_china_2025/.pytest_cache'}, 'shell': False}
+[0.806794] (-) TimerEvent: {}
+[0.908418] (-) TimerEvent: {}
+[1.008788] (-) TimerEvent: {}
+[1.109130] (-) TimerEvent: {}
+[1.209480] (-) TimerEvent: {}
+[1.309846] (-) TimerEvent: {}
+[1.410191] (-) TimerEvent: {}
+[1.511090] (-) TimerEvent: {}
+[1.611506] (-) TimerEvent: {}
+[1.712010] (-) TimerEvent: {}
+[1.793693] (roboracer_china_2025) StdoutLine: {'line': b'============================= test session starts ==============================\n'}
+[1.794234] (roboracer_china_2025) StdoutLine: {'line': b'platform linux -- Python 3.8.10, pytest-4.6.9, py-1.8.1, pluggy-0.13.0\n'}
+[1.804905] (roboracer_china_2025) StdoutLine: {'line': b'cachedir: /home/jetson/slash_ws/build/roboracer_china_2025/.pytest_cache\n'}
+[1.805395] (roboracer_china_2025) StdoutLine: {'line': b'rootdir: /home/jetson/slash_ws/src/slash_navigation/roboracer_china_2025\n'}
+[1.805553] (roboracer_china_2025) StdoutLine: {'line': b'plugins: ament-lint-0.9.8, ament-xmllint-0.9.8, launch-testing-0.10.10, ament-flake8-0.9.8, ament-copyright-0.9.8, ament-pep257-0.9.8, cov-2.8.1, colcon-core-0.20.1\n'}
+[1.812169] (-) TimerEvent: {}
+[1.912523] (-) TimerEvent: {}
+[2.012886] (-) TimerEvent: {}
+[2.113363] (-) TimerEvent: {}
+[2.213967] (-) TimerEvent: {}
+[2.232723] (roboracer_china_2025) StdoutLine: {'line': b'collected 50 items\n'}
+[2.234430] (roboracer_china_2025) StdoutLine: {'line': b'\n'}
+[2.314131] (-) TimerEvent: {}
+[2.346197] (roboracer_china_2025) StdoutLine: {'line': b'test/test_copyright.py .                                                 [  2%]\n'}
+[2.414274] (-) TimerEvent: {}
+[2.514623] (-) TimerEvent: {}
+[2.615032] (-) TimerEvent: {}
+[2.715395] (-) TimerEvent: {}
+[2.815769] (-) TimerEvent: {}
+[2.889085] (roboracer_china_2025) StdoutLine: {'line': b'test/test_flake8.py .                                                    [  4%]\n'}
+[2.915923] (-) TimerEvent: {}
+[3.016240] (-) TimerEvent: {}
+[3.116593] (-) TimerEvent: {}
+[3.217045] (-) TimerEvent: {}
+[3.238928] (roboracer_china_2025) StdoutLine: {'line': b'test/test_mapless_reactive.py .......................................... [ 88%]\n'}
+[3.273487] (roboracer_china_2025) StdoutLine: {'line': b'.....                                                                    [ 98%]\n'}
+[3.318639] (-) TimerEvent: {}
+[3.419080] (-) TimerEvent: {}
+[3.519495] (-) TimerEvent: {}
+[3.619884] (-) TimerEvent: {}
+[3.720299] (-) TimerEvent: {}
+[3.793791] (roboracer_china_2025) StdoutLine: {'line': b'test/test_pep257.py F                                                    [100%]\n'}
+[3.795353] (roboracer_china_2025) StdoutLine: {'line': b'\n'}
+[3.795588] (roboracer_china_2025) StdoutLine: {'line': b'=================================== FAILURES ===================================\n'}
+[3.795727] (roboracer_china_2025) StdoutLine: {'line': b'_________________________________ test_pep257 __________________________________\n'}
+[3.795854] (roboracer_china_2025) StdoutLine: {'line': b'test/test_pep257.py:23: in test_pep257\n'}
+[3.795981] (roboracer_china_2025) StdoutLine: {'line': b"    assert rc == 0, 'Found code style errors / warnings'\n"}
+[3.796096] (roboracer_china_2025) StdoutLine: {'line': b'E   AssertionError: Found code style errors / warnings\n'}
+[3.796207] (roboracer_china_2025) StdoutLine: {'line': b'E   assert 1 == 0\n'}
+[3.796322] (roboracer_china_2025) StdoutLine: {'line': b'----------------------------- Captured stdout call -----------------------------\n'}
+[3.796445] (roboracer_china_2025) StdoutLine: {'line': b'checking ./launch/mapless_reactive.launch.py\n'}
+[3.796573] (roboracer_china_2025) StdoutLine: {'line': b'checking ./roboracer_china_2025/__init__.py\n'}
+[3.796685] (roboracer_china_2025) StdoutLine: {'line': b'checking ./roboracer_china_2025/command_watchdog_node.py\n'}
+[3.796799] (roboracer_china_2025) StdoutLine: {'line': b'checking ./roboracer_china_2025/mapless_reactive/__init__.py\n'}
+[3.796911] (roboracer_china_2025) StdoutLine: {'line': b'checking ./roboracer_china_2025/mapless_reactive/applied_feedback.py\n'}
+[3.797023] (roboracer_china_2025) StdoutLine: {'line': b'checking ./roboracer_china_2025/mapless_reactive/battle_opening.py\n'}
+[3.797133] (roboracer_china_2025) StdoutLine: {'line': b'checking ./roboracer_china_2025/mapless_reactive/corridor.py\n'}
+[3.797238] (roboracer_china_2025) StdoutLine: {'line': b'checking ./roboracer_china_2025/mapless_reactive/curvature_lattice.py\n'}
+[3.797345] (roboracer_china_2025) StdoutLine: {'line': b'checking ./roboracer_china_2025/mapless_reactive/disparity.py\n'}
+[3.797448] (roboracer_china_2025) StdoutLine: {'line': b'checking ./roboracer_china_2025/mapless_reactive/planner.py\n'}
+[3.797551] (roboracer_china_2025) StdoutLine: {'line': b'checking ./roboracer_china_2025/mapless_reactive/scan_model.py\n'}
+[3.797653] (roboracer_china_2025) StdoutLine: {'line': b'checking ./roboracer_china_2025/mapless_reactive_node.py\n'}
+[3.797755] (roboracer_china_2025) StdoutLine: {'line': b'checking ./setup.py\n'}
+[3.797857] (roboracer_china_2025) StdoutLine: {'line': b'checking ./test/test_copyright.py\n'}
+[3.797965] (roboracer_china_2025) StdoutLine: {'line': b'checking ./test/test_flake8.py\n'}
+[3.798070] (roboracer_china_2025) StdoutLine: {'line': b'checking ./test/test_mapless_reactive.py\n'}
+[3.798175] (roboracer_china_2025) StdoutLine: {'line': b'checking ./test/test_pep257.py\n'}
+[3.798277] (roboracer_china_2025) StdoutLine: {'line': b'checking test/test_copyright.py\n'}
+[3.798382] (roboracer_china_2025) StdoutLine: {'line': b'checking test/test_flake8.py\n'}
+[3.798537] (roboracer_china_2025) StdoutLine: {'line': b'checking test/test_mapless_reactive.py\n'}
+[3.798640] (roboracer_china_2025) StdoutLine: {'line': b'checking test/test_pep257.py\n'}
+[3.798740] (roboracer_china_2025) StdoutLine: {'line': b'----------------------------- Captured stderr call -----------------------------\n'}
+[3.798843] (roboracer_china_2025) StdoutLine: {'line': b'./roboracer_china_2025/mapless_reactive/battle_opening.py:1 at module level: D213: Multi-line docstring summary should start at the second line\n'}
+[3.798987] (roboracer_china_2025) StdoutLine: {'line': b'./roboracer_china_2025/mapless_reactive/battle_opening.py:49 in public class `BattleOpeningCue`: D213: Multi-line docstring summary should start at the second line\n'}
+[3.799120] (roboracer_china_2025) StdoutLine: {'line': b'./roboracer_china_2025/mapless_reactive/corridor.py:230 in private function `_blend_direction_cues`: D213: Multi-line docstring summary should start at the second line\n'}
+[3.799240] (roboracer_china_2025) StdoutLine: {'line': b'./roboracer_china_2025/mapless_reactive/curvature_lattice.py:278 in private method `_evaluate_two_stage`: D213: Multi-line docstring summary should start at the second line\n'}
+[3.799349] (roboracer_china_2025) StdoutLine: {'line': b'./roboracer_china_2025/mapless_reactive/curvature_lattice.py:476 in private method `_recovery_steering`: D213: Multi-line docstring summary should start at the second line\n'}
+[3.799455] (roboracer_china_2025) StdoutLine: {'line': b'./roboracer_china_2025/mapless_reactive/curvature_lattice.py:850 in public method `select`: D213: Multi-line docstring summary should start at the second line\n'}
+[3.799563] (roboracer_china_2025) StdoutLine: {'line': b'6 errors\n'}
+[3.799668] (roboracer_china_2025) StderrLine: {'line': b'=============================== warnings summary ===============================\n'}
+[3.799875] (roboracer_china_2025) StderrLine: {'line': b'/opt/ros/foxy/lib/python3.8/site-packages/ament_flake8/main.py:26\n'}
+[3.799998] (roboracer_china_2025) StderrLine: {'line': b'/home/jetson/.local/lib/python3.8/site-packages/setuptools/_distutils/version.py:346\n'}
+[3.800115] (roboracer_china_2025) StderrLine: {'line': b'test/test_flake8.py::test_flake8\n'}
+[3.800221] (roboracer_china_2025) StderrLine: {'line': b'test/test_flake8.py::test_flake8\n'}
+[3.800324] (roboracer_china_2025) StderrLine: {'line': b'test/test_pep257.py::test_pep257\n'}
+[3.800426] (roboracer_china_2025) StderrLine: {'line': b'test/test_pep257.py::test_pep257\n'}
+[3.800550] (roboracer_china_2025) StderrLine: {'line': b'  Warning: distutils Version classes are deprecated. Use packaging.version instead.\n'}
+[3.800661] (roboracer_china_2025) StderrLine: {'line': b'\n'}
+[3.800766] (roboracer_china_2025) StderrLine: {'line': b'/usr/lib/python3/dist-packages/pydocstyle/config.py:6\n'}
+[3.800875] (roboracer_china_2025) StderrLine: {'line': b"  Warning: Using or importing the ABCs from 'collections' instead of from 'collections.abc' is deprecated since Python 3.3, and in 3.10 it will stop working\n"}
+[3.800990] (roboracer_china_2025) StderrLine: {'line': b'\n'}
+[3.801098] (roboracer_china_2025) StderrLine: {'line': b'-- Docs: https://docs.pytest.org/en/latest/warnings.html\n'}
+[3.801209] (roboracer_china_2025) StdoutLine: {'line': b'- generated xml file: /home/jetson/slash_ws/build/roboracer_china_2025/pytest.xml -\n'}
+[3.801341] (roboracer_china_2025) StdoutLine: {'line': b'=============== 1 failed, 49 passed, 7 warnings in 2.00 seconds ================\n'}
+[3.820442] (-) TimerEvent: {}
+[3.920890] (-) TimerEvent: {}
+[4.021316] (-) TimerEvent: {}
+[4.121709] (-) TimerEvent: {}
+[4.141536] (roboracer_china_2025) CommandEnded: {'returncode': 1}
+[4.142483] (roboracer_china_2025) TestFailure: {'identifier': 'roboracer_china_2025'}
+[4.142555] (roboracer_china_2025) JobEnded: {'identifier': 'roboracer_china_2025', 'rc': 0}
+[4.143364] (-) EventReactorShutdown: {}

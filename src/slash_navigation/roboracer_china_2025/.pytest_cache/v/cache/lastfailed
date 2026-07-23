@@ -1,0 +1,4 @@
+{
+  "test/test_mapless_reactive.py::test_multiple_speed_levels_can_change_the_selected_steering": true,
+  "test/test_mapless_reactive.py::test_opportunistic_fast_cap_exits_immediately_for_turning_cue": true
+}

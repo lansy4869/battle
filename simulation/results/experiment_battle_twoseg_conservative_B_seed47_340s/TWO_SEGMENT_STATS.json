@@ -1,0 +1,58 @@
+{
+  "best_free_m": 0.5600000023841858,
+  "candidate_exists": 3,
+  "cycles": 3400,
+  "events": [
+    {
+      "candidate_count": 55,
+      "clearance_m": 0.0001157522201538086,
+      "cycle": 822,
+      "delta1_rad": -0.10892857142857143,
+      "delta2_rad": 0.0,
+      "fallback_ms": 5.259994009975344,
+      "free_m": 0.5600000023841858,
+      "heading_hint_rad": 1.35,
+      "time_s": 82.1
+    },
+    {
+      "candidate_count": 55,
+      "clearance_m": 0.0042603760957717896,
+      "cycle": 823,
+      "delta1_rad": -0.2889285714285714,
+      "delta2_rad": 0.30625,
+      "fallback_ms": 5.437343002995476,
+      "free_m": 0.5600000023841858,
+      "heading_hint_rad": 1.35,
+      "time_s": 82.2
+    },
+    {
+      "candidate_count": 55,
+      "clearance_m": 0.00637422502040863,
+      "cycle": 1357,
+      "delta1_rad": -0.17214285714285713,
+      "delta2_rad": 0.11875000000000002,
+      "fallback_ms": 5.452990997582674,
+      "free_m": 0.5600000023841858,
+      "heading_hint_rad": 1.0790362774545998,
+      "time_s": 135.6
+    }
+  ],
+  "fallback_calls": 1082,
+  "fallback_max_ms": 8.174030008376576,
+  "fallback_mean_ms": 4.669739858862448,
+  "fallback_p95_ms": 4.956409197620815,
+  "prototype_parameters": {
+    "direction": "battle",
+    "first_reachable_samples": 5,
+    "hard_stop_distance_m": 0.55,
+    "heading_slew_rate": 6.0,
+    "remaining_heading_candidate": false,
+    "second_global_samples": 9,
+    "seed": 47,
+    "single_boundary_corridor_weight": 0.7,
+    "switch_distance_m": 0.28,
+    "visibility_margin_m": 0.22,
+    "yaw_rate_preview_s": 0.0
+  },
+  "used": 3
+}

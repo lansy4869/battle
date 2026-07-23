@@ -1,0 +1,13 @@
+=============================== warnings summary ===============================
+/opt/ros/foxy/lib/python3.8/site-packages/ament_flake8/main.py:26
+/home/jetson/.local/lib/python3.8/site-packages/setuptools/_distutils/version.py:346
+test/test_flake8.py::test_flake8
+test/test_flake8.py::test_flake8
+test/test_pep257.py::test_pep257
+test/test_pep257.py::test_pep257
+  Warning: distutils Version classes are deprecated. Use packaging.version instead.
+
+/usr/lib/python3/dist-packages/pydocstyle/config.py:6
+  Warning: Using or importing the ABCs from 'collections' instead of from 'collections.abc' is deprecated since Python 3.3, and in 3.10 it will stop working
+
+-- Docs: https://docs.pytest.org/en/latest/warnings.html

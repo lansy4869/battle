@@ -4,14 +4,24 @@ mapless_reactive_node:
     odom_topic: /odom
     imu_topic: /livox/imu
     drive_topic: /drive
+    # Post-watchdog feedback closes the command-state/ownership loop. Motion
+    # resumes only after this source is observed applying a zero command.
+    applied_topic: /safety/applied_envelope
+    planner_source_name: mapless_reactive
     armed_on_start: false
     scan_timeout_s: 0.25
     odom_timeout_s: 0.25
+    applied_timeout_s: 0.25
     imu_timeout_s: 0.10
     startup_fresh_frames: 5
     cautious_duration_s: 1.0
     fault_latch_s: 1.0
 
+    # The deployed soft direction prior is an equivalent, ROS-free extraction
+    # of the user-provided Battle opening chain.  `fused_corridor_gap` remains
+    # available for the documented ablation; neither mode can bypass the
+    # Slash-MARC footprint, visibility or joint-search constraints.
+    direction_mode: battle_opening
     no_return_cap: 2.5
     sensor_x: 0.27
     sensor_y: 0.0
@@ -33,16 +43,100 @@ mapless_reactive_node:
     footprint_half_width: 0.18
     path_step: 0.04
     steering_slew: 1.8
-    hard_stop_distance: 0.45
+    hard_stop_distance: 0.55
 
-    speed_cap: 1.20
+    # Joint (steering, speed) search. Geometry is evaluated once per
+    # reachable steering row; these speed levels are scored with that row.
+    # Seven row-relative levels retain the full-lap-validated Joint-v4
+    # trajectory.  The alternative absolute grid remains an explicit
+    # ablation below; it reduced short-horizon jumps but regressed the seed-11
+    # MCO lap from 211.0 s to 259.7 s.
+    speed_samples: 7
+    joint_horizon_s: 1.0
+    # Mapless-RH's useful idea is a cap-only dynamic envelope, not its
+    # single-seed 3.2 m/s setting.  Joint v4 keeps the selected (delta, v)
+    # inside the footprint/visibility lattice and releases speed only up to
+    # these real-car staging caps.
+    speed_cap: 2.00
+    nominal_speed_cap: 1.20
     reactive_speed_cap: 0.80
     cautious_speed_cap: 0.60
+    # Corridor confidence is a soft cue.  Blend its performance tier with a
+    # Schmitt-like continuous band instead of switching at confidence=0.55.
+    confidence_blend_low: 0.45
+    confidence_blend_high: 0.65
     acceleration_slew: 0.80
-    visibility_margin: 0.10
+    visibility_margin: 0.22
     soft_ttc: 0.80
     hard_ttc: 0.55
-    lateral_acceleration: 1.20
+    lateral_acceleration: 1.50
+    # Hard delayed-braking certificate:
+    #   v*tau + v^2/(2*a_brake) + visibility_margin <= free_distance.
+    # 1.50 m/s^2 is deliberately far below Mapless-RH's 5/7 m/s^2
+    # simulation scheduler and must be replaced by a lower measured value if
+    # the chassis response test cannot reproduce it.
+    control_delay_s: 0.20
+    braking_deceleration: 1.50
+    # The 2.0 m/s performance tier is staged only after three consecutive
+    # complete-horizon, high-confidence, low-curvature frames.  While normal
+    # motion continues it is softly blended across direction-aligned rows;
+    # TTC, visibility, delayed braking and lateral limits remain instantaneous.
+    fast_min_confidence: 0.60
+    fast_max_heading: 0.35
+    fast_max_curvature: 0.35
+    fast_min_clearance: 0.12
+    fast_enter_frames: 3
+    # Only turn the wheels toward a global escape arc after the vehicle has
+    # practically stopped; residual-speed direction changes remain forbidden.
+    recovery_speed_threshold: 0.05
+    # Reject left/right gap flips faster than the vehicle can meaningfully
+    # follow them; this is a local-cue rate, not a steering command limit.
+    heading_slew_rate: 6.0
+    # Require persistent low reserve before enabling the one-path-step creep
+    # fallback; short LiDAR opening holds should resolve without movement.
+    creep_release_frames: 5
+    # Disabled by default after the global and event-gated ablations; a
+    # non-zero value remains available as an explicit experimental parameter.
+    yaw_rate_preview_s: 0.0
+    # Yaw-model disagreement is a soft consistency cue, not a binary safety
+    # certificate.  Blend continuously between these residuals; measured
+    # lateral acceleration still imposes an immediate physical speed root.
+    yaw_residual_soft: 0.60
+    yaw_residual_hard: 1.00
+    # Mechanism switches are explicit so the thesis ablations execute the
+    # same code path as deployment.
+    absolute_speed_grid: false
+    normalized_progress_weight: false
+    latched_fast_permit: true
+    # Direction-cue ablation parameters. They are inactive in battle_opening
+    # mode but remain explicit for reproducibility of fused_corridor_gap.
+    gap_heading_fov: 2.0944
+    corridor_minimum_blend: 0.0
+    corridor_support_threshold: 0.12
+    single_boundary_confidence: 0.25
+    cue_conflict_threshold: 0.25
+    # Close-quarter motion is a stopped-state fallback only; normal driving
+    # continues to require hard_stop_distance=0.55 m.
+    creep_min_distance: 0.18
+    creep_speed_cap: 0.10
+    # A single-wall/opposed-gap event represents a near/far S-turn schedule.
+    # Finish its near turn before enabling pair-specific yaw damping once.
+    cue_maneuver_damping_start: 0.80
+    cue_maneuver_damping_end: 2.00
+    cue_maneuver_clear_frames: 5
+    nominal_corridor_half_width: 0.90
+    single_boundary_corridor_weight: 0.70
+    yaw_damping_weight: 1.20
+    clearance_score_weight: 0.80
+    # If every reachable constant-curvature arc is blocked while nearly
+    # stopped, evaluate an S-shaped two-stage bank.  Only delta_1 is issued;
+    # delta_2 is a receding-horizon viability witness and is replanned at the
+    # next scan.  This 5x9, 0.20 m setting completed MCO for seeds 11/29/47.
+    compound_recovery_enabled: true
+    compound_switch_distance: 0.20
+    compound_horizon: 1.20
+    compound_first_samples: 5
+    compound_second_samples: 9
 
 command_watchdog_node:
   ros__parameters:

@@ -1,0 +1,80 @@
+{
+  "best_free_m": 0.6000000238418579,
+  "candidate_exists": 5,
+  "cycles": 2709,
+  "events": [
+    {
+      "candidate_count": 66,
+      "clearance_m": 0.002027273178100586,
+      "cycle": 852,
+      "delta1_rad": -0.21607142857142855,
+      "delta2_rad": 0.025000000000000022,
+      "fallback_ms": 6.385964006767608,
+      "free_m": 0.5600000023841858,
+      "heading_hint_rad": 1.35,
+      "time_s": 85.1
+    },
+    {
+      "candidate_count": 66,
+      "clearance_m": 0.002027273178100586,
+      "cycle": 853,
+      "delta1_rad": -0.21607142857142855,
+      "delta2_rad": 0.025000000000000022,
+      "fallback_ms": 6.530254991957918,
+      "free_m": 0.5600000023841858,
+      "heading_hint_rad": 1.35,
+      "time_s": 85.2
+    },
+    {
+      "candidate_count": 55,
+      "clearance_m": 0.005769774317741394,
+      "cycle": 1281,
+      "delta1_rad": -0.3157142857142857,
+      "delta2_rad": 0.21250000000000002,
+      "fallback_ms": 5.3186389995971695,
+      "free_m": 0.5600000023841858,
+      "heading_hint_rad": 1.35,
+      "time_s": 128.0
+    },
+    {
+      "candidate_count": 66,
+      "clearance_m": 0.003638550639152527,
+      "cycle": 1283,
+      "delta1_rad": -0.3157142857142857,
+      "delta2_rad": 0.21250000000000002,
+      "fallback_ms": 6.482286000391468,
+      "free_m": 0.6000000238418579,
+      "heading_hint_rad": 1.35,
+      "time_s": 128.2
+    },
+    {
+      "candidate_count": 66,
+      "clearance_m": 0.005321964621543884,
+      "cycle": 1284,
+      "delta1_rad": -0.3157142857142857,
+      "delta2_rad": 0.21250000000000002,
+      "fallback_ms": 6.247366996831261,
+      "free_m": 0.6000000238418579,
+      "heading_hint_rad": 1.35,
+      "time_s": 128.3
+    }
+  ],
+  "fallback_calls": 12,
+  "fallback_max_ms": 6.530254991957918,
+  "fallback_mean_ms": 5.730087084278542,
+  "fallback_p95_ms": 6.503872046596371,
+  "prototype_parameters": {
+    "direction": "battle",
+    "first_reachable_samples": 5,
+    "hard_stop_distance_m": 0.55,
+    "heading_slew_rate": 6.0,
+    "remaining_heading_candidate": false,
+    "second_global_samples": 9,
+    "seed": 11,
+    "single_boundary_corridor_weight": 0.7,
+    "switch_distance_m": 0.2,
+    "visibility_margin_m": 0.22,
+    "yaw_rate_preview_s": 0.0
+  },
+  "used": 5
+}

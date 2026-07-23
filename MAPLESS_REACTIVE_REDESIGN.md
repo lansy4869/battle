@@ -1,6 +1,9 @@
 # 无标定无图反应式赛车方案（Slash-MARC）
 
-**状态：** 重新设计完成，尚未替换当前运行中的 `battle-ar.service`  
+> **历史设计记录：** 本文保留最初重构思路，部分状态、参数和文件结构已过时。
+> 当前部署及理论口径以 [Slash-MARC.md](Slash-MARC.md)、生产 YAML 和源码为准。
+
+**状态：** 历史设计稿；Slash-MARC 已部署并完成速度—转向联合搜索改造
 **日期：** 2026-07-22  
 **平台：** Jetson Orin NX、ROS 2 Foxy、Livox MID360、VESC 6.5
 

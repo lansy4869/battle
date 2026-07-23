@@ -1,0 +1,81 @@
+{
+  "best_free_m": 0.6000000238418579,
+  "candidate_exists": 5,
+  "cycles": 2836,
+  "events": [
+    {
+      "candidate_count": 55,
+      "clearance_m": 0.012674614787101746,
+      "cycle": 198,
+      "delta1_rad": -0.3157142857142857,
+      "delta2_rad": 0.11875000000000002,
+      "fallback_ms": 5.329420993803069,
+      "free_m": 0.5600000023841858,
+      "heading_hint_rad": 1.35,
+      "time_s": 19.7
+    },
+    {
+      "candidate_count": 66,
+      "clearance_m": 0.0034403353929519653,
+      "cycle": 199,
+      "delta1_rad": -0.3157142857142857,
+      "delta2_rad": 0.21250000000000002,
+      "fallback_ms": 6.231109000509605,
+      "free_m": 0.5600000023841858,
+      "heading_hint_rad": 1.35,
+      "time_s": 19.8
+    },
+    {
+      "candidate_count": 60,
+      "clearance_m": 0.002408817410469055,
+      "cycle": 963,
+      "delta1_rad": 0.28535714285714286,
+      "delta2_rad": -0.16249999999999998,
+      "fallback_ms": 5.694229999789968,
+      "free_m": 0.5600000023841858,
+      "heading_hint_rad": -1.0676470890603678,
+      "time_s": 96.2
+    },
+    {
+      "candidate_count": 60,
+      "clearance_m": 0.002725750207901001,
+      "cycle": 964,
+      "delta1_rad": 0.2526785714285714,
+      "delta2_rad": -0.25625,
+      "fallback_ms": 5.847227002959698,
+      "free_m": 0.6000000238418579,
+      "heading_hint_rad": -1.0676470890603678,
+      "time_s": 96.3
+    },
+    {
+      "candidate_count": 55,
+      "clearance_m": 0.00944104790687561,
+      "cycle": 1417,
+      "delta1_rad": -0.02857142857142858,
+      "delta2_rad": 0.0,
+      "fallback_ms": 5.60555599804502,
+      "free_m": 0.5600000023841858,
+      "heading_hint_rad": 1.35,
+      "time_s": 141.6
+    }
+  ],
+  "fallback_calls": 23,
+  "fallback_max_ms": 6.671056995401159,
+  "fallback_mean_ms": 5.476812346782737,
+  "fallback_p95_ms": 6.225310299487319,
+  "prototype_parameters": {
+    "direction": "battle",
+    "first_reachable_samples": 5,
+    "hard_stop_distance_m": 0.55,
+    "heading_slew_rate": 6.0,
+    "reactive_speed_cap_mps": 1.0,
+    "remaining_heading_candidate": false,
+    "second_global_samples": 9,
+    "seed": 11,
+    "single_boundary_corridor_weight": 0.7,
+    "switch_distance_m": 0.2,
+    "visibility_margin_m": 0.22,
+    "yaw_rate_preview_s": 0.0
+  },
+  "used": 5
+}

@@ -45,11 +45,15 @@ class ScanProcessor:
         self._previous = None
         self._opening_candidate = None
         self._opening_count = None
+        self._angle_min = None
+        self._angle_increment = None
 
     def reset(self):
         self._previous = None
         self._opening_candidate = None
         self._opening_count = None
+        self._angle_min = None
+        self._angle_increment = None
 
     def process(self, ranges, angle_min, angle_increment, range_min,
                 range_max):
@@ -60,6 +64,21 @@ class ScanProcessor:
                 math.isfinite(angle_increment) and
                 abs(angle_increment) > 1.0e-9):
             raise ValueError('invalid scan angle contract')
+
+        angle_contract_changed = (
+            self._angle_min is not None and
+            (not math.isclose(
+                float(angle_min), self._angle_min,
+                rel_tol=1.0e-9, abs_tol=1.0e-9) or
+             not math.isclose(
+                 float(angle_increment), self._angle_increment,
+                 rel_tol=1.0e-9, abs_tol=1.0e-9)))
+        if angle_contract_changed:
+            self._previous = None
+            self._opening_candidate = None
+            self._opening_count = None
+        self._angle_min = float(angle_min)
+        self._angle_increment = float(angle_increment)
 
         angles = float(angle_min) + np.arange(raw.size) * float(angle_increment)
         finite_hit = (np.isfinite(raw) & (raw >= float(range_min)) &

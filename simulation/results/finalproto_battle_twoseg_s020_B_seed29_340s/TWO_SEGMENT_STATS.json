@@ -1,0 +1,91 @@
+{
+  "best_free_m": 0.6000000238418579,
+  "candidate_exists": 6,
+  "cycles": 2817,
+  "events": [
+    {
+      "candidate_count": 66,
+      "clearance_m": 0.004168808460235596,
+      "cycle": 202,
+      "delta1_rad": -0.35,
+      "delta2_rad": 0.21250000000000002,
+      "fallback_ms": 6.545583994011395,
+      "free_m": 0.6000000238418579,
+      "heading_hint_rad": 1.35,
+      "time_s": 20.1
+    },
+    {
+      "candidate_count": 55,
+      "clearance_m": 0.014312386512756348,
+      "cycle": 203,
+      "delta1_rad": -0.35,
+      "delta2_rad": 0.21250000000000002,
+      "fallback_ms": 5.7168269995599985,
+      "free_m": 0.5600000023841858,
+      "heading_hint_rad": 1.35,
+      "time_s": 20.2
+    },
+    {
+      "candidate_count": 60,
+      "clearance_m": 0.001334354281425476,
+      "cycle": 265,
+      "delta1_rad": 0.09571428571428572,
+      "delta2_rad": 0.30625,
+      "fallback_ms": 5.790844006696716,
+      "free_m": 0.5600000023841858,
+      "heading_hint_rad": -1.0676470890603678,
+      "time_s": 26.4
+    },
+    {
+      "candidate_count": 66,
+      "clearance_m": 0.0010683536529541016,
+      "cycle": 1215,
+      "delta1_rad": -0.35,
+      "delta2_rad": 0.11875000000000002,
+      "fallback_ms": 6.294985010754317,
+      "free_m": 0.5600000023841858,
+      "heading_hint_rad": 1.35,
+      "time_s": 121.4
+    },
+    {
+      "candidate_count": 55,
+      "clearance_m": 0.00744377076625824,
+      "cycle": 1216,
+      "delta1_rad": -0.35,
+      "delta2_rad": 0.30625,
+      "fallback_ms": 5.623382996418513,
+      "free_m": 0.6000000238418579,
+      "heading_hint_rad": 1.35,
+      "time_s": 121.5
+    },
+    {
+      "candidate_count": 55,
+      "clearance_m": 0.0007174164056777954,
+      "cycle": 1508,
+      "delta1_rad": -0.1357142857142857,
+      "delta2_rad": -0.16249999999999998,
+      "fallback_ms": 5.426481991889887,
+      "free_m": 0.5600000023841858,
+      "heading_hint_rad": 1.35,
+      "time_s": 150.7
+    }
+  ],
+  "fallback_calls": 19,
+  "fallback_max_ms": 6.545583994011395,
+  "fallback_mean_ms": 5.637985841818399,
+  "fallback_p95_ms": 6.320044909080024,
+  "prototype_parameters": {
+    "direction": "battle",
+    "first_reachable_samples": 5,
+    "hard_stop_distance_m": 0.55,
+    "heading_slew_rate": 6.0,
+    "remaining_heading_candidate": false,
+    "second_global_samples": 9,
+    "seed": 29,
+    "single_boundary_corridor_weight": 0.7,
+    "switch_distance_m": 0.2,
+    "visibility_margin_m": 0.22,
+    "yaw_rate_preview_s": 0.0
+  },
+  "used": 6
+}

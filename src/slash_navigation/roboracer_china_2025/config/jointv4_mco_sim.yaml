@@ -1,0 +1,6 @@
+mapless_reactive_node:
+  ros__parameters:
+    # Keep the simulation fail-locked until scan, odometry, mux selection and
+    # applied-feedback are all alive.  Arm through the normal service only
+    # after those inputs are verified.
+    armed_on_start: false
