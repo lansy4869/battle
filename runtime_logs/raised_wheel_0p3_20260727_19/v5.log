@@ -1,0 +1,2 @@
+[INFO] [1785155400.928868763] [wall_following2]: Battle Node Started. Topics: scan=/scan, drive=/drive_v5_shadow
+[WARN] [1785155400.929831505] [wall_following2]: AC-ARPS shield disabled (shield_enabled=false).

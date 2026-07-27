@@ -1,0 +1,101 @@
+{
+  "adaptive_emergency_count": 0,
+  "adaptive_final_speed_max_mps": -Infinity,
+  "adaptive_final_speed_min_mps": Infinity,
+  "adaptive_front_clearance_min_m": Infinity,
+  "adaptive_minimum_clearance_min_m": Infinity,
+  "adaptive_reason_codes": [],
+  "armed_true_count": 500,
+  "candidate_positive_count": 0,
+  "candidate_positive_rate": 0.0,
+  "candidate_speed_max_mps": -Infinity,
+  "candidate_speed_min_mps": Infinity,
+  "checks": {
+    "all_required_streams_present": false,
+    "all_values_finite": true,
+    "candidate_topology": false,
+    "deadman_continuously_pressed": true,
+    "guard_authorized_only": true,
+    "guard_continuously_armed": true,
+    "guard_speed_active_and_bounded": true,
+    "guard_steering_bounded": true,
+    "guard_topology": false,
+    "motor_erpm_active_and_bounded": false,
+    "motor_topology": false,
+    "no_global_motor_bypass": true,
+    "servo_command_bounded": false,
+    "vesc_no_fault": false,
+    "vesc_powered": true,
+    "vesc_rotating_but_bounded": false
+  },
+  "counts": {
+    "adaptive_debug": 0,
+    "candidate": 0,
+    "front_clearance": 0,
+    "guard_armed": 500,
+    "guard_command": 501,
+    "guard_status": 500,
+    "joy": 196,
+    "motor_erpm_command": 0,
+    "obstacle_cloud": 0,
+    "odom": 0,
+    "raw_cloud": 0,
+    "scan": 0,
+    "servo_command": 0,
+    "vesc_telemetry": 0
+  },
+  "deadman_pressed_count": 196,
+  "front_clearance_min_m": Infinity,
+  "max_abs_guard_speed_mps": 0.30000001192092896,
+  "max_abs_guard_steering_rad": 0.10105502605438232,
+  "max_abs_motor_erpm_command": 0.0,
+  "max_abs_vesc_speed_erpm": 0.0,
+  "non_finite_count": 0,
+  "phase": "active",
+  "qualified_max_erpm": 1384.2,
+  "qualified_max_speed_mps": 0.3,
+  "scan_front_min_m": Infinity,
+  "scan_near_025_angle_max_rad": -Infinity,
+  "scan_near_025_angle_min_rad": Infinity,
+  "scan_near_025_count": 0,
+  "scan_range_min_angle_rad": NaN,
+  "scan_range_min_m": Infinity,
+  "servo_command_max": -Infinity,
+  "servo_command_min": Infinity,
+  "status_values": [
+    "authorized"
+  ],
+  "topology": {
+    "/commands/motor/speed": {
+      "publishers": [],
+      "subscriptions": []
+    },
+    "/drive": {
+      "publishers": [],
+      "subscriptions": []
+    },
+    "/drive_v5_shadow": {
+      "publishers": [],
+      "subscriptions": [
+        "v5_hardware_guard"
+      ]
+    },
+    "/v5_hw/ackermann_cmd": {
+      "publishers": [
+        "v5_hardware_guard"
+      ],
+      "subscriptions": []
+    },
+    "/v5_hw/commands/motor/speed": {
+      "publishers": [],
+      "subscriptions": []
+    },
+    "/v5_hw/commands/servo/position": {
+      "publishers": [],
+      "subscriptions": []
+    }
+  },
+  "verdict": "FAIL",
+  "vesc_fault_codes": [],
+  "vesc_voltage_min_v": Infinity
+}

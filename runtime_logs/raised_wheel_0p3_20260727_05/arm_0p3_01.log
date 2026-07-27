@@ -1,0 +1,6 @@
+waiting for service to become available...
+requester: making request: std_srvs.srv.SetBool_Request(data=True)
+
+response:
+std_srvs.srv.SetBool_Response(success=False, message='deadman_not_held_long_enough')
+

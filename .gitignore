@@ -9,3 +9,5 @@ results/vda_rhp/**/bag/
 results/vda_rhp/**/*.db3
 results/vda_rhp/**/stdout.log
 results/vda_rhp/**/stderr.log
+# Generated colcon environment snapshots include host/session identifiers.
+build_v5_hardware/**/colcon_command_prefix_*.env

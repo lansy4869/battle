@@ -1,0 +1,2 @@
+[INFO] [1785154666.185298897] [pointcloud_to_laserscan]: Got a subscriber to laserscan, starting pointcloud subscriber
+[INFO] [1785154681.303962290] [rclcpp]: signal_handler(signal_value=2)

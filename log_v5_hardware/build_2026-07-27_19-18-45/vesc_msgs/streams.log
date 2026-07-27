@@ -1,0 +1,303 @@
+[0.028s] Invoking command in '/home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/build_v5_hardware/vesc_msgs': CMAKE_PREFIX_PATH=${CMAKE_PREFIX_PATH}:/home/jetson/slash_ws/install/f1tenth_stack:/home/jetson/slash_ws/install/twist_to_ackermann:/home/jetson/slash_ws/install/joy_teleop:/home/jetson/slash_ws/install/roboracer_china_2025:/home/jetson/slash_ws/install/mouse_teleop:/home/jetson/slash_ws/install/key_teleop:/opt/ros/foxy /home/jetson/.local/bin/cmake /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/src/slash_hardware/f1tenth_system/vesc/vesc_msgs -DAMENT_CMAKE_SYMLINK_INSTALL=1 -DCMAKE_INSTALL_PREFIX=/home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs
+[0.167s] -- The C compiler identification is GNU 9.4.0
+[0.265s] -- The CXX compiler identification is GNU 9.4.0
+[0.301s] -- Detecting C compiler ABI info
+[0.425s] -- Detecting C compiler ABI info - done
+[0.451s] -- Check for working C compiler: /usr/bin/cc - skipped
+[0.451s] -- Detecting C compile features
+[0.451s] -- Detecting C compile features - done
+[0.476s] -- Detecting CXX compiler ABI info
+[0.625s] -- Detecting CXX compiler ABI info - done
+[0.645s] -- Check for working CXX compiler: /usr/bin/c++ - skipped
+[0.645s] -- Detecting CXX compile features
+[0.647s] -- Detecting CXX compile features - done
+[0.656s] -- Found ament_cmake_auto: 0.9.12 (/opt/ros/foxy/share/ament_cmake_auto/cmake)
+[0.681s] CMake Warning (dev) at /opt/ros/foxy/share/ament_cmake_core/cmake/core/python.cmake:22 (find_package):
+[0.682s]   Policy CMP0148 is not set: The FindPythonInterp and FindPythonLibs modules
+[0.682s]   are removed.  Run "cmake --help-policy CMP0148" for policy details.  Use
+[0.682s]   the cmake_policy command to set the policy and suppress this warning.
+[0.682s] 
+[0.682s] Call Stack (most recent call first):
+[0.682s]   /opt/ros/foxy/share/ament_cmake_core/cmake/core/all.cmake:53 (include)
+[0.682s]   /opt/ros/foxy/share/ament_cmake_core/cmake/ament_cmake_core-extras.cmake:17 (include)
+[0.682s]   /opt/ros/foxy/share/ament_cmake_core/cmake/ament_cmake_coreConfig.cmake:41 (include)
+[0.682s]   /opt/ros/foxy/share/ament_cmake/cmake/ament_cmake_export_dependencies-extras.cmake:15 (find_package)
+[0.683s]   /opt/ros/foxy/share/ament_cmake/cmake/ament_cmakeConfig.cmake:41 (include)
+[0.683s]   /opt/ros/foxy/share/ament_cmake_auto/cmake/ament_cmake_auto-extras.cmake:17 (find_package)
+[0.683s]   /opt/ros/foxy/share/ament_cmake_auto/cmake/ament_cmake_autoConfig.cmake:41 (include)
+[0.683s]   CMakeLists.txt:4 (find_package)
+[0.683s] This warning is for project developers.  Use -Wno-dev to suppress it.
+[0.683s] 
+[0.724s] -- Found PythonInterp: /usr/bin/python3 (found suitable version "3.8.10", minimum required is "3") 
+[0.724s] -- Using PYTHON_EXECUTABLE: /usr/bin/python3
+[1.132s] -- Override CMake install command with custom implementation using symlinks instead of copying resources
+[1.390s] -- Using all available rosidl_typesupport_c: rosidl_typesupport_fastrtps_c;rosidl_typesupport_introspection_c
+[1.416s] -- Found rosidl_adapter: 1.3.1 (/opt/ros/foxy/share/rosidl_adapter/cmake)
+[1.667s] -- Found OpenSSL: /usr/lib/aarch64-linux-gnu/libcrypto.so (found version "1.1.1f")  
+[1.731s] -- Found FastRTPS: /opt/ros/foxy/include  
+[1.919s] -- Using all available rosidl_typesupport_cpp: rosidl_typesupport_fastrtps_cpp;rosidl_typesupport_introspection_cpp
+[2.104s] CMake Warning (dev) at /opt/ros/foxy/share/rosidl_adapter/cmake/rosidl_adapt_interfaces.cmake:40 (find_package):
+[2.104s]   Policy CMP0148 is not set: The FindPythonInterp and FindPythonLibs modules
+[2.104s]   are removed.  Run "cmake --help-policy CMP0148" for policy details.  Use
+[2.105s]   the cmake_policy command to set the policy and suppress this warning.
+[2.105s] 
+[2.105s] Call Stack (most recent call first):
+[2.105s]   /opt/ros/foxy/share/rosidl_cmake/cmake/rosidl_generate_interfaces.cmake:130 (rosidl_adapt_interfaces)
+[2.105s]   CMakeLists.txt:7 (rosidl_generate_interfaces)
+[2.105s] This warning is for project developers.  Use -Wno-dev to suppress it.
+[2.105s] 
+[2.147s] -- Found PythonInterp: /usr/bin/python3 (found version "3.8.10") 
+[2.430s] -- Found ament_cmake_ros: 0.9.2 (/opt/ros/foxy/share/ament_cmake_ros/cmake)
+[2.929s] -- Using all available rosidl_typesupport_c: rosidl_typesupport_fastrtps_c;rosidl_typesupport_introspection_c
+[3.119s] -- Using all available rosidl_typesupport_cpp: rosidl_typesupport_fastrtps_cpp;rosidl_typesupport_introspection_cpp
+[3.131s] CMake Warning (dev) at /opt/ros/foxy/share/rosidl_generator_py/cmake/rosidl_generator_py_generate_interfaces.cmake:20 (find_package):
+[3.132s]   Policy CMP0148 is not set: The FindPythonInterp and FindPythonLibs modules
+[3.132s]   are removed.  Run "cmake --help-policy CMP0148" for policy details.  Use
+[3.132s]   the cmake_policy command to set the policy and suppress this warning.
+[3.132s] 
+[3.132s] Call Stack (most recent call first):
+[3.132s]   /opt/ros/foxy/share/ament_cmake_core/cmake/core/ament_execute_extensions.cmake:48 (include)
+[3.132s]   /opt/ros/foxy/share/rosidl_cmake/cmake/rosidl_generate_interfaces.cmake:286 (ament_execute_extensions)
+[3.133s]   CMakeLists.txt:7 (rosidl_generate_interfaces)
+[3.133s] This warning is for project developers.  Use -Wno-dev to suppress it.
+[3.133s] 
+[3.174s] -- Found PythonInterp: /usr/bin/python3 (found suitable version "3.8.10", minimum required is "3.5") 
+[3.181s] -- Found python_cmake_module: 0.8.1 (/opt/ros/foxy/share/python_cmake_module/cmake)
+[3.183s] CMake Warning (dev) at /opt/ros/foxy/share/python_cmake_module/cmake/Modules/FindPythonExtra.cmake:45 (find_package):
+[3.183s]   Policy CMP0148 is not set: The FindPythonInterp and FindPythonLibs modules
+[3.184s]   are removed.  Run "cmake --help-policy CMP0148" for policy details.  Use
+[3.184s]   the cmake_policy command to set the policy and suppress this warning.
+[3.184s] 
+[3.184s] Call Stack (most recent call first):
+[3.184s]   /opt/ros/foxy/share/rosidl_generator_py/cmake/rosidl_generator_py_generate_interfaces.cmake:23 (find_package)
+[3.184s]   /opt/ros/foxy/share/ament_cmake_core/cmake/core/ament_execute_extensions.cmake:48 (include)
+[3.184s]   /opt/ros/foxy/share/rosidl_cmake/cmake/rosidl_generate_interfaces.cmake:286 (ament_execute_extensions)
+[3.184s]   CMakeLists.txt:7 (rosidl_generate_interfaces)
+[3.184s] This warning is for project developers.  Use -Wno-dev to suppress it.
+[3.185s] 
+[3.229s] CMake Warning (dev) at /opt/ros/foxy/share/python_cmake_module/cmake/Modules/FindPythonExtra.cmake:133 (find_package):
+[3.229s]   Policy CMP0148 is not set: The FindPythonInterp and FindPythonLibs modules
+[3.230s]   are removed.  Run "cmake --help-policy CMP0148" for policy details.  Use
+[3.230s]   the cmake_policy command to set the policy and suppress this warning.
+[3.230s] 
+[3.230s] Call Stack (most recent call first):
+[3.230s]   /opt/ros/foxy/share/rosidl_generator_py/cmake/rosidl_generator_py_generate_interfaces.cmake:23 (find_package)
+[3.230s]   /opt/ros/foxy/share/ament_cmake_core/cmake/core/ament_execute_extensions.cmake:48 (include)
+[3.230s]   /opt/ros/foxy/share/rosidl_cmake/cmake/rosidl_generate_interfaces.cmake:286 (ament_execute_extensions)
+[3.230s]   CMakeLists.txt:7 (rosidl_generate_interfaces)
+[3.230s] This warning is for project developers.  Use -Wno-dev to suppress it.
+[3.231s] 
+[3.246s] -- Found PythonLibs: /usr/lib/aarch64-linux-gnu/libpython3.8.so (found suitable version "3.8.10", minimum required is "3.5") 
+[3.246s] -- Using PYTHON_EXECUTABLE: /usr/bin/python3
+[3.246s] -- Using PYTHON_INCLUDE_DIRS: /usr/include/python3.8
+[3.246s] -- Using PYTHON_LIBRARIES: /usr/lib/aarch64-linux-gnu/libpython3.8.so
+[3.292s] -- Found PythonExtra: .so  
+[3.954s] -- Found ament_lint_auto: 0.9.8 (/opt/ros/foxy/share/ament_lint_auto/cmake)
+[4.033s] -- Added test 'copyright' to check source files copyright and LICENSE
+[4.037s] -- Added test 'lint_cmake' to check CMake code style
+[4.040s] -- Added test 'xmllint' to check XML markup files
+[4.050s] -- Configuring done (4.0s)
+[4.149s] -- Generating done (0.1s)
+[4.170s] -- Build files have been written to: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/build_v5_hardware/vesc_msgs
+[4.200s] Invoked command in '/home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/build_v5_hardware/vesc_msgs' returned '0': CMAKE_PREFIX_PATH=${CMAKE_PREFIX_PATH}:/home/jetson/slash_ws/install/f1tenth_stack:/home/jetson/slash_ws/install/twist_to_ackermann:/home/jetson/slash_ws/install/joy_teleop:/home/jetson/slash_ws/install/roboracer_china_2025:/home/jetson/slash_ws/install/mouse_teleop:/home/jetson/slash_ws/install/key_teleop:/opt/ros/foxy /home/jetson/.local/bin/cmake /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/src/slash_hardware/f1tenth_system/vesc/vesc_msgs -DAMENT_CMAKE_SYMLINK_INSTALL=1 -DCMAKE_INSTALL_PREFIX=/home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs
+[4.206s] Invoking command in '/home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/build_v5_hardware/vesc_msgs': CMAKE_PREFIX_PATH=${CMAKE_PREFIX_PATH}:/home/jetson/slash_ws/install/f1tenth_stack:/home/jetson/slash_ws/install/twist_to_ackermann:/home/jetson/slash_ws/install/joy_teleop:/home/jetson/slash_ws/install/roboracer_china_2025:/home/jetson/slash_ws/install/mouse_teleop:/home/jetson/slash_ws/install/key_teleop:/opt/ros/foxy /home/jetson/.local/bin/cmake --build /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/build_v5_hardware/vesc_msgs -- -j8 -l8
+[4.293s] [  1%] Generating C code for ROS interfaces
+[4.305s] [  3%] Generating C++ code for ROS interfaces
+[5.251s] [  3%] Built target vesc_msgs__cpp
+[5.254s] [  9%] Building C object CMakeFiles/vesc_msgs__rosidl_generator_c.dir/rosidl_generator_c/vesc_msgs/msg/detail/vesc_state__functions.c.o
+[5.255s] [  9%] Building C object CMakeFiles/vesc_msgs__rosidl_generator_c.dir/rosidl_generator_c/vesc_msgs/msg/detail/vesc_imu_stamped__functions.c.o
+[5.255s] [  9%] Building C object CMakeFiles/vesc_msgs__rosidl_generator_c.dir/rosidl_generator_c/vesc_msgs/msg/detail/vesc_imu__functions.c.o
+[5.260s] [ 10%] Building C object CMakeFiles/vesc_msgs__rosidl_generator_c.dir/rosidl_generator_c/vesc_msgs/msg/detail/vesc_state_stamped__functions.c.o
+[5.265s] [ 12%] Generating C++ type support dispatch for ROS interfaces
+[5.269s] [ 14%] Generating C++ introspection for ROS interfaces
+[5.271s] [ 16%] Generating C++ type support for eProsima Fast-RTPS
+[5.376s] [ 18%] Linking C shared library libvesc_msgs__rosidl_generator_c.so
+[5.445s] [ 18%] Built target vesc_msgs__rosidl_generator_c
+[5.464s] [ 20%] Generating C type support dispatch for ROS interfaces
+[5.470s] [ 21%] Generating C introspection for ROS interfaces
+[6.071s] [ 23%] Building CXX object CMakeFiles/vesc_msgs__rosidl_typesupport_cpp.dir/rosidl_typesupport_cpp/vesc_msgs/msg/vesc_state__type_support.cpp.o
+[6.087s] [ 25%] Building CXX object CMakeFiles/vesc_msgs__rosidl_typesupport_cpp.dir/rosidl_typesupport_cpp/vesc_msgs/msg/vesc_imu_stamped__type_support.cpp.o
+[6.087s] [ 27%] Building CXX object CMakeFiles/vesc_msgs__rosidl_typesupport_cpp.dir/rosidl_typesupport_cpp/vesc_msgs/msg/vesc_imu__type_support.cpp.o
+[6.088s] [ 29%] Building CXX object CMakeFiles/vesc_msgs__rosidl_typesupport_cpp.dir/rosidl_typesupport_cpp/vesc_msgs/msg/vesc_state_stamped__type_support.cpp.o
+[6.154s] [ 30%] Building CXX object CMakeFiles/vesc_msgs__rosidl_typesupport_introspection_cpp.dir/rosidl_typesupport_introspection_cpp/vesc_msgs/msg/detail/vesc_state__type_support.cpp.o
+[6.358s] [ 32%] Building CXX object CMakeFiles/vesc_msgs__rosidl_typesupport_fastrtps_cpp.dir/rosidl_typesupport_fastrtps_cpp/vesc_msgs/msg/detail/dds_fastrtps/vesc_state__type_support.cpp.o
+[6.427s] [ 34%] Building CXX object CMakeFiles/vesc_msgs__rosidl_typesupport_c.dir/rosidl_typesupport_c/vesc_msgs/msg/vesc_state__type_support.cpp.o
+[6.542s] [ 36%] Building C object CMakeFiles/vesc_msgs__rosidl_typesupport_introspection_c.dir/rosidl_typesupport_introspection_c/vesc_msgs/msg/detail/vesc_state__type_support.c.o
+[6.608s] [ 38%] Building CXX object CMakeFiles/vesc_msgs__rosidl_typesupport_c.dir/rosidl_typesupport_c/vesc_msgs/msg/vesc_state_stamped__type_support.cpp.o
+[6.744s] [ 40%] Building C object CMakeFiles/vesc_msgs__rosidl_typesupport_introspection_c.dir/rosidl_typesupport_introspection_c/vesc_msgs/msg/detail/vesc_imu__type_support.c.o
+[6.746s] [ 41%] Building C object CMakeFiles/vesc_msgs__rosidl_typesupport_introspection_c.dir/rosidl_typesupport_introspection_c/vesc_msgs/msg/detail/vesc_state_stamped__type_support.c.o
+[6.789s] [ 43%] Building CXX object CMakeFiles/vesc_msgs__rosidl_typesupport_c.dir/rosidl_typesupport_c/vesc_msgs/msg/vesc_imu__type_support.cpp.o
+[6.870s] [ 45%] Building CXX object CMakeFiles/vesc_msgs__rosidl_typesupport_introspection_cpp.dir/rosidl_typesupport_introspection_cpp/vesc_msgs/msg/detail/vesc_state_stamped__type_support.cpp.o
+[6.876s] [ 47%] Building C object CMakeFiles/vesc_msgs__rosidl_typesupport_introspection_c.dir/rosidl_typesupport_introspection_c/vesc_msgs/msg/detail/vesc_imu_stamped__type_support.c.o
+[6.898s] [ 49%] Building CXX object CMakeFiles/vesc_msgs__rosidl_typesupport_c.dir/rosidl_typesupport_c/vesc_msgs/msg/vesc_imu_stamped__type_support.cpp.o
+[6.922s] [ 50%] Building CXX object CMakeFiles/vesc_msgs__rosidl_typesupport_introspection_cpp.dir/rosidl_typesupport_introspection_cpp/vesc_msgs/msg/detail/vesc_imu__type_support.cpp.o
+[6.942s] [ 52%] Building CXX object CMakeFiles/vesc_msgs__rosidl_typesupport_introspection_cpp.dir/rosidl_typesupport_introspection_cpp/vesc_msgs/msg/detail/vesc_imu_stamped__type_support.cpp.o
+[6.960s] [ 54%] Building CXX object CMakeFiles/vesc_msgs__rosidl_typesupport_fastrtps_cpp.dir/rosidl_typesupport_fastrtps_cpp/vesc_msgs/msg/detail/dds_fastrtps/vesc_state_stamped__type_support.cpp.o
+[7.052s] [ 56%] Linking CXX shared library libvesc_msgs__rosidl_typesupport_c.so
+[7.066s] [ 58%] Linking CXX shared library libvesc_msgs__rosidl_typesupport_cpp.so
+[7.078s] [ 60%] Linking C shared library libvesc_msgs__rosidl_typesupport_introspection_c.so
+[7.163s] [ 60%] Built target vesc_msgs__rosidl_typesupport_c
+[7.179s] [ 61%] Building CXX object CMakeFiles/vesc_msgs__rosidl_typesupport_fastrtps_cpp.dir/rosidl_typesupport_fastrtps_cpp/vesc_msgs/msg/detail/dds_fastrtps/vesc_imu__type_support.cpp.o
+[7.260s] [ 61%] Built target vesc_msgs__rosidl_typesupport_introspection_c
+[7.295s] [ 63%] Building CXX object CMakeFiles/vesc_msgs__rosidl_typesupport_fastrtps_cpp.dir/rosidl_typesupport_fastrtps_cpp/vesc_msgs/msg/detail/dds_fastrtps/vesc_imu_stamped__type_support.cpp.o
+[7.299s] [ 63%] Built target vesc_msgs__rosidl_typesupport_cpp
+[7.790s] [ 65%] Linking CXX shared library libvesc_msgs__rosidl_typesupport_introspection_cpp.so
+[8.000s] [ 65%] Built target vesc_msgs__rosidl_typesupport_introspection_cpp
+[8.455s] [ 67%] Linking CXX shared library libvesc_msgs__rosidl_typesupport_fastrtps_cpp.so
+[8.629s] [ 67%] Built target vesc_msgs__rosidl_typesupport_fastrtps_cpp
+[8.642s] [ 69%] Generating C type support for eProsima Fast-RTPS
+[9.473s] [ 70%] Building CXX object CMakeFiles/vesc_msgs__rosidl_typesupport_fastrtps_c.dir/rosidl_typesupport_fastrtps_c/vesc_msgs/msg/detail/vesc_state__type_support_c.cpp.o
+[9.479s] [ 76%] Building CXX object CMakeFiles/vesc_msgs__rosidl_typesupport_fastrtps_c.dir/rosidl_typesupport_fastrtps_c/vesc_msgs/msg/detail/vesc_imu_stamped__type_support_c.cpp.o
+[9.479s] [ 74%] Building CXX object CMakeFiles/vesc_msgs__rosidl_typesupport_fastrtps_c.dir/rosidl_typesupport_fastrtps_c/vesc_msgs/msg/detail/vesc_imu__type_support_c.cpp.o
+[9.481s] [ 76%] Building CXX object CMakeFiles/vesc_msgs__rosidl_typesupport_fastrtps_c.dir/rosidl_typesupport_fastrtps_c/vesc_msgs/msg/detail/vesc_state_stamped__type_support_c.cpp.o
+[10.257s] [ 78%] Linking CXX shared library libvesc_msgs__rosidl_typesupport_fastrtps_c.so
+[10.415s] [ 78%] Built target vesc_msgs__rosidl_typesupport_fastrtps_c
+[10.438s] [ 78%] Built target vesc_msgs
+[10.462s] [ 80%] Generating Python code for ROS interfaces
+[12.339s] [ 80%] Built target vesc_msgs__py
+[12.363s] [ 85%] Building C object CMakeFiles/vesc_msgs__python.dir/rosidl_generator_py/vesc_msgs/msg/_vesc_state_s.c.o
+[12.363s] [ 87%] Building C object CMakeFiles/vesc_msgs__python.dir/rosidl_generator_py/vesc_msgs/msg/_vesc_state_stamped_s.c.o
+[12.364s] [ 87%] Building C object CMakeFiles/vesc_msgs__python.dir/rosidl_generator_py/vesc_msgs/msg/_vesc_imu_s.c.o
+[12.364s] [ 87%] Building C object CMakeFiles/vesc_msgs__python.dir/rosidl_generator_py/vesc_msgs/msg/_vesc_imu_stamped_s.c.o
+[12.585s] [ 89%] Linking C shared library rosidl_generator_py/vesc_msgs/libvesc_msgs__python.so
+[12.650s] [ 89%] Built target vesc_msgs__python
+[12.675s] [ 94%] Building C object CMakeFiles/vesc_msgs__rosidl_typesupport_introspection_c__pyext.dir/rosidl_generator_py/vesc_msgs/_vesc_msgs_s.ep.rosidl_typesupport_introspection_c.c.o
+[12.676s] [ 94%] Building C object CMakeFiles/vesc_msgs__rosidl_typesupport_c__pyext.dir/rosidl_generator_py/vesc_msgs/_vesc_msgs_s.ep.rosidl_typesupport_c.c.o
+[12.676s] [ 94%] Building C object CMakeFiles/vesc_msgs__rosidl_typesupport_fastrtps_c__pyext.dir/rosidl_generator_py/vesc_msgs/_vesc_msgs_s.ep.rosidl_typesupport_fastrtps_c.c.o
+[12.850s] [ 96%] Linking CXX shared library rosidl_generator_py/vesc_msgs/vesc_msgs_s__rosidl_typesupport_fastrtps_c.cpython-38-aarch64-linux-gnu.so
+[12.855s] [ 98%] Linking C shared library rosidl_generator_py/vesc_msgs/vesc_msgs_s__rosidl_typesupport_c.cpython-38-aarch64-linux-gnu.so
+[12.882s] [100%] Linking C shared library rosidl_generator_py/vesc_msgs/vesc_msgs_s__rosidl_typesupport_introspection_c.cpython-38-aarch64-linux-gnu.so
+[12.925s] [100%] Built target vesc_msgs__rosidl_typesupport_c__pyext
+[12.950s] [100%] Built target vesc_msgs__rosidl_typesupport_introspection_c__pyext
+[12.959s] [100%] Built target vesc_msgs__rosidl_typesupport_fastrtps_c__pyext
+[12.982s] Invoked command in '/home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/build_v5_hardware/vesc_msgs' returned '0': CMAKE_PREFIX_PATH=${CMAKE_PREFIX_PATH}:/home/jetson/slash_ws/install/f1tenth_stack:/home/jetson/slash_ws/install/twist_to_ackermann:/home/jetson/slash_ws/install/joy_teleop:/home/jetson/slash_ws/install/roboracer_china_2025:/home/jetson/slash_ws/install/mouse_teleop:/home/jetson/slash_ws/install/key_teleop:/opt/ros/foxy /home/jetson/.local/bin/cmake --build /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/build_v5_hardware/vesc_msgs -- -j8 -l8
+[13.057s] Invoking command in '/home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/build_v5_hardware/vesc_msgs': CMAKE_PREFIX_PATH=${CMAKE_PREFIX_PATH}:/home/jetson/slash_ws/install/f1tenth_stack:/home/jetson/slash_ws/install/twist_to_ackermann:/home/jetson/slash_ws/install/joy_teleop:/home/jetson/slash_ws/install/roboracer_china_2025:/home/jetson/slash_ws/install/mouse_teleop:/home/jetson/slash_ws/install/key_teleop:/opt/ros/foxy /home/jetson/.local/bin/cmake --install /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/build_v5_hardware/vesc_msgs
+[13.117s] -- Install configuration: ""
+[13.119s] -- Execute custom install script
+[13.119s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/share/ament_index/resource_index/rosidl_interfaces/vesc_msgs
+[13.128s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/include/vesc_msgs/msg/detail/vesc_imu__functions.h
+[13.134s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/include/vesc_msgs/msg/detail/vesc_imu__struct.h
+[13.141s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/include/vesc_msgs/msg/detail/vesc_imu__type_support.h
+[13.148s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/include/vesc_msgs/msg/detail/vesc_imu_stamped__functions.h
+[13.155s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/include/vesc_msgs/msg/detail/vesc_imu_stamped__struct.h
+[13.162s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/include/vesc_msgs/msg/detail/vesc_imu_stamped__type_support.h
+[13.169s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/include/vesc_msgs/msg/detail/vesc_state__functions.h
+[13.176s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/include/vesc_msgs/msg/detail/vesc_state__struct.h
+[13.183s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/include/vesc_msgs/msg/detail/vesc_state__type_support.h
+[13.192s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/include/vesc_msgs/msg/detail/vesc_state_stamped__functions.h
+[13.200s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/include/vesc_msgs/msg/detail/vesc_state_stamped__struct.h
+[13.206s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/include/vesc_msgs/msg/detail/vesc_state_stamped__type_support.h
+[13.214s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/include/vesc_msgs/msg/rosidl_generator_c__visibility_control.h
+[13.220s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/include/vesc_msgs/msg/vesc_imu.h
+[13.227s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/include/vesc_msgs/msg/vesc_imu_stamped.h
+[13.233s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/include/vesc_msgs/msg/vesc_state.h
+[13.239s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/include/vesc_msgs/msg/vesc_state_stamped.h
+[13.246s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/share/vesc_msgs/environment/library_path.sh
+[13.254s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/share/vesc_msgs/environment/library_path.dsv
+[13.261s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/include/vesc_msgs/msg/detail/vesc_imu__rosidl_typesupport_fastrtps_c.h
+[13.270s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/include/vesc_msgs/msg/detail/vesc_imu_stamped__rosidl_typesupport_fastrtps_c.h
+[13.277s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/include/vesc_msgs/msg/detail/vesc_state__rosidl_typesupport_fastrtps_c.h
+[13.284s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/include/vesc_msgs/msg/detail/vesc_state_stamped__rosidl_typesupport_fastrtps_c.h
+[13.291s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/include/vesc_msgs/msg/rosidl_typesupport_fastrtps_c__visibility_control.h
+[13.299s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/lib/libvesc_msgs__rosidl_typesupport_fastrtps_c.so
+[13.306s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/include/vesc_msgs/msg/detail/vesc_imu__rosidl_typesupport_fastrtps_cpp.hpp
+[13.313s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/include/vesc_msgs/msg/detail/vesc_imu_stamped__rosidl_typesupport_fastrtps_cpp.hpp
+[13.320s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/include/vesc_msgs/msg/detail/vesc_state__rosidl_typesupport_fastrtps_cpp.hpp
+[13.326s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/include/vesc_msgs/msg/detail/vesc_state_stamped__rosidl_typesupport_fastrtps_cpp.hpp
+[13.335s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/include/vesc_msgs/msg/rosidl_typesupport_fastrtps_cpp__visibility_control.h
+[13.340s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/lib/libvesc_msgs__rosidl_typesupport_fastrtps_cpp.so
+[13.348s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/include/vesc_msgs/msg/detail/vesc_imu__rosidl_typesupport_introspection_c.h
+[13.354s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/include/vesc_msgs/msg/detail/vesc_imu_stamped__rosidl_typesupport_introspection_c.h
+[13.362s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/include/vesc_msgs/msg/detail/vesc_state__rosidl_typesupport_introspection_c.h
+[13.368s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/include/vesc_msgs/msg/detail/vesc_state_stamped__rosidl_typesupport_introspection_c.h
+[13.375s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/include/vesc_msgs/msg/rosidl_typesupport_introspection_c__visibility_control.h
+[13.383s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/include/vesc_msgs/msg/detail/vesc_imu__builder.hpp
+[13.391s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/include/vesc_msgs/msg/detail/vesc_imu__struct.hpp
+[13.401s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/include/vesc_msgs/msg/detail/vesc_imu__traits.hpp
+[13.404s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/include/vesc_msgs/msg/detail/vesc_imu__type_support.hpp
+[13.410s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/include/vesc_msgs/msg/detail/vesc_imu_stamped__builder.hpp
+[13.417s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/include/vesc_msgs/msg/detail/vesc_imu_stamped__struct.hpp
+[13.424s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/include/vesc_msgs/msg/detail/vesc_imu_stamped__traits.hpp
+[13.433s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/include/vesc_msgs/msg/detail/vesc_imu_stamped__type_support.hpp
+[13.440s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/include/vesc_msgs/msg/detail/vesc_state__builder.hpp
+[13.446s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/include/vesc_msgs/msg/detail/vesc_state__struct.hpp
+[13.455s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/include/vesc_msgs/msg/detail/vesc_state__traits.hpp
+[13.460s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/include/vesc_msgs/msg/detail/vesc_state__type_support.hpp
+[13.467s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/include/vesc_msgs/msg/detail/vesc_state_stamped__builder.hpp
+[13.475s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/include/vesc_msgs/msg/detail/vesc_state_stamped__struct.hpp
+[13.482s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/include/vesc_msgs/msg/detail/vesc_state_stamped__traits.hpp
+[13.489s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/include/vesc_msgs/msg/detail/vesc_state_stamped__type_support.hpp
+[13.495s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/include/vesc_msgs/msg/rosidl_generator_cpp__visibility_control.hpp
+[13.502s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/include/vesc_msgs/msg/vesc_imu.hpp
+[13.508s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/include/vesc_msgs/msg/vesc_imu_stamped.hpp
+[13.515s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/include/vesc_msgs/msg/vesc_state.hpp
+[13.523s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/include/vesc_msgs/msg/vesc_state_stamped.hpp
+[13.530s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/include/vesc_msgs/msg/detail/vesc_imu__rosidl_typesupport_introspection_cpp.hpp
+[13.537s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/include/vesc_msgs/msg/detail/vesc_imu_stamped__rosidl_typesupport_introspection_cpp.hpp
+[13.544s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/include/vesc_msgs/msg/detail/vesc_state__rosidl_typesupport_introspection_cpp.hpp
+[13.550s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/include/vesc_msgs/msg/detail/vesc_state_stamped__rosidl_typesupport_introspection_cpp.hpp
+[13.557s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/share/vesc_msgs/environment/pythonpath.sh
+[13.564s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/share/vesc_msgs/environment/pythonpath.dsv
+[13.571s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/lib/python3.8/site-packages/vesc_msgs/__init__.py
+[13.580s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/lib/python3.8/site-packages/vesc_msgs/msg/__init__.py
+[13.586s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/lib/python3.8/site-packages/vesc_msgs/msg/_vesc_imu.py
+[13.593s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/lib/python3.8/site-packages/vesc_msgs/msg/_vesc_imu_stamped.py
+[13.599s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/lib/python3.8/site-packages/vesc_msgs/msg/_vesc_state.py
+[13.606s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/lib/python3.8/site-packages/vesc_msgs/msg/_vesc_state_stamped.py
+[13.614s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/lib/python3.8/site-packages/vesc_msgs/vesc_msgs_s__rosidl_typesupport_fastrtps_c.cpython-38-aarch64-linux-gnu.so
+[13.621s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/lib/python3.8/site-packages/vesc_msgs/vesc_msgs_s__rosidl_typesupport_introspection_c.cpython-38-aarch64-linux-gnu.so
+[13.632s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/lib/python3.8/site-packages/vesc_msgs/vesc_msgs_s__rosidl_typesupport_c.cpython-38-aarch64-linux-gnu.so
+[13.640s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/lib/libvesc_msgs__python.so
+[13.647s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/share/vesc_msgs/msg/VescState.idl
+[13.656s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/share/vesc_msgs/msg/VescStateStamped.idl
+[13.664s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/share/vesc_msgs/msg/VescImu.idl
+[13.672s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/share/vesc_msgs/msg/VescImuStamped.idl
+[13.680s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/share/vesc_msgs/msg/VescState.msg
+[13.689s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/share/vesc_msgs/msg/VescStateStamped.msg
+[13.696s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/share/vesc_msgs/msg/VescImu.msg
+[13.707s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/share/vesc_msgs/msg/VescImuStamped.msg
+[13.715s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/share/ament_index/resource_index/package_run_dependencies/vesc_msgs
+[13.722s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/share/ament_index/resource_index/parent_prefix_path/vesc_msgs
+[13.729s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/share/vesc_msgs/environment/ament_prefix_path.sh
+[13.735s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/share/vesc_msgs/environment/ament_prefix_path.dsv
+[13.741s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/share/vesc_msgs/environment/path.sh
+[13.748s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/share/vesc_msgs/environment/path.dsv
+[13.754s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/share/vesc_msgs/local_setup.bash
+[13.762s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/share/vesc_msgs/local_setup.sh
+[13.770s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/share/vesc_msgs/local_setup.zsh
+[13.777s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/share/vesc_msgs/local_setup.dsv
+[13.784s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/share/vesc_msgs/package.dsv
+[13.791s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/share/ament_index/resource_index/packages/vesc_msgs
+[13.797s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/share/vesc_msgs/cmake/rosidl_cmake-extras.cmake
+[13.804s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/share/vesc_msgs/cmake/ament_cmake_export_dependencies-extras.cmake
+[13.810s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/share/vesc_msgs/cmake/ament_cmake_export_libraries-extras.cmake
+[13.817s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/share/vesc_msgs/cmake/ament_cmake_export_targets-extras.cmake
+[13.823s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/share/vesc_msgs/cmake/ament_cmake_export_include_directories-extras.cmake
+[13.833s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/share/vesc_msgs/cmake/rosidl_cmake_export_typesupport_libraries-extras.cmake
+[13.841s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/share/vesc_msgs/cmake/rosidl_cmake_export_typesupport_targets-extras.cmake
+[13.847s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/share/vesc_msgs/cmake/vesc_msgsConfig.cmake
+[13.854s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/share/vesc_msgs/cmake/vesc_msgsConfig-version.cmake
+[13.861s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/share/vesc_msgs/package.xml
+[13.870s] -- Installing: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/lib/libvesc_msgs__rosidl_generator_c.so
+[13.871s] -- Set non-toolchain portion of runtime path of "/home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/lib/libvesc_msgs__rosidl_generator_c.so" to ""
+[13.871s] -- Installing: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/lib/libvesc_msgs__rosidl_typesupport_introspection_c.so
+[13.871s] -- Set non-toolchain portion of runtime path of "/home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/lib/libvesc_msgs__rosidl_typesupport_introspection_c.so" to ""
+[13.871s] -- Installing: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/lib/libvesc_msgs__rosidl_typesupport_c.so
+[13.871s] -- Set non-toolchain portion of runtime path of "/home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/lib/libvesc_msgs__rosidl_typesupport_c.so" to ""
+[13.872s] -- Installing: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/lib/libvesc_msgs__rosidl_typesupport_introspection_cpp.so
+[13.872s] -- Set non-toolchain portion of runtime path of "/home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/lib/libvesc_msgs__rosidl_typesupport_introspection_cpp.so" to ""
+[13.872s] -- Installing: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/lib/libvesc_msgs__rosidl_typesupport_cpp.so
+[13.873s] -- Set non-toolchain portion of runtime path of "/home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/lib/libvesc_msgs__rosidl_typesupport_cpp.so" to ""
+[13.936s] Compiling '/home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/lib/python3.8/site-packages/vesc_msgs/__init__.py'...
+[13.952s] -- Installing: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/share/vesc_msgs/cmake/vesc_msgs__rosidl_generator_cExport.cmake
+[13.952s] -- Installing: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/share/vesc_msgs/cmake/vesc_msgs__rosidl_generator_cExport-noconfig.cmake
+[13.952s] -- Installing: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/share/vesc_msgs/cmake/vesc_msgs__rosidl_typesupport_introspection_cExport.cmake
+[13.952s] -- Installing: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/share/vesc_msgs/cmake/vesc_msgs__rosidl_typesupport_introspection_cExport-noconfig.cmake
+[13.952s] -- Installing: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/share/vesc_msgs/cmake/vesc_msgs__rosidl_typesupport_cExport.cmake
+[13.952s] -- Installing: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/share/vesc_msgs/cmake/vesc_msgs__rosidl_typesupport_cExport-noconfig.cmake
+[13.953s] -- Installing: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/share/vesc_msgs/cmake/vesc_msgs__rosidl_generator_cppExport.cmake
+[13.953s] -- Installing: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/share/vesc_msgs/cmake/vesc_msgs__rosidl_typesupport_introspection_cppExport.cmake
+[13.953s] -- Installing: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/share/vesc_msgs/cmake/vesc_msgs__rosidl_typesupport_introspection_cppExport-noconfig.cmake
+[13.953s] -- Installing: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/share/vesc_msgs/cmake/vesc_msgs__rosidl_typesupport_cppExport.cmake
+[13.953s] -- Installing: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/vesc_msgs/share/vesc_msgs/cmake/vesc_msgs__rosidl_typesupport_cppExport-noconfig.cmake
+[30.016s] Invoked command in '/home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/build_v5_hardware/vesc_msgs' returned '0': CMAKE_PREFIX_PATH=${CMAKE_PREFIX_PATH}:/home/jetson/slash_ws/install/f1tenth_stack:/home/jetson/slash_ws/install/twist_to_ackermann:/home/jetson/slash_ws/install/joy_teleop:/home/jetson/slash_ws/install/roboracer_china_2025:/home/jetson/slash_ws/install/mouse_teleop:/home/jetson/slash_ws/install/key_teleop:/opt/ros/foxy /home/jetson/.local/bin/cmake --install /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/build_v5_hardware/vesc_msgs

@@ -1,0 +1,7 @@
+{
+  "armed": false,
+  "button": 5,
+  "joy_count": 48,
+  "message": "deadman_not_held_long_enough",
+  "required_hold_s": 0.75
+}

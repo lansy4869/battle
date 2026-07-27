@@ -1,0 +1,44 @@
+Traceback (most recent call last):
+  File "/opt/ros/foxy/bin/ros2", line 11, in <module>
+    load_entry_point('ros2cli==0.9.13', 'console_scripts', 'ros2')()
+  File "/opt/ros/foxy/lib/python3.8/site-packages/ros2cli/cli.py", line 39, in main
+    add_subparsers_on_demand(
+  File "/opt/ros/foxy/lib/python3.8/site-packages/ros2cli/command/__init__.py", line 250, in add_subparsers_on_demand
+    extension.add_arguments(
+  File "/opt/ros/foxy/lib/python3.8/site-packages/ros2topic/command/topic.py", line 29, in add_arguments
+    add_subparsers_on_demand(
+  File "/opt/ros/foxy/lib/python3.8/site-packages/ros2cli/command/__init__.py", line 235, in add_subparsers_on_demand
+    command_extensions = get_command_extensions(
+  File "/opt/ros/foxy/lib/python3.8/site-packages/ros2cli/command/__init__.py", line 57, in get_command_extensions
+    extensions = instantiate_extensions(
+  File "/opt/ros/foxy/lib/python3.8/site-packages/ros2cli/plugin_system.py", line 40, in instantiate_extensions
+    extension_types = load_entry_points(
+  File "/opt/ros/foxy/lib/python3.8/site-packages/ros2cli/entry_points.py", line 88, in load_entry_points
+    extension_type = entry_point.load()
+  File "/home/jetson/.local/lib/python3.8/site-packages/pkg_resources/__init__.py", line 2471, in load
+    return self.resolve()
+  File "/home/jetson/.local/lib/python3.8/site-packages/pkg_resources/__init__.py", line 2477, in resolve
+    module = __import__(self.module_name, fromlist=['__name__'], level=0)
+  File "/opt/ros/foxy/lib/python3.8/site-packages/ros2topic/verb/pub.py", line 23, in <module>
+    from ros2topic.api import add_qos_arguments_to_argument_parser
+  File "/opt/ros/foxy/lib/python3.8/site-packages/ros2topic/api/__init__.py", line 25, in <module>
+    from ros2cli.node.strategy import NodeStrategy
+  File "/opt/ros/foxy/lib/python3.8/site-packages/ros2cli/node/strategy.py", line 15, in <module>
+    from ros2cli.node.daemon import add_arguments as add_daemon_node_arguments
+  File "/opt/ros/foxy/lib/python3.8/site-packages/ros2cli/node/daemon.py", line 24, in <module>
+    from ros2cli.daemon import get_daemon_port
+  File "/opt/ros/foxy/lib/python3.8/site-packages/ros2cli/daemon/__init__.py", line 28, in <module>
+    from ros2cli.xmlrpc.local_server import LocalXMLRPCServer
+  File "/opt/ros/foxy/lib/python3.8/site-packages/ros2cli/xmlrpc/__init__.py", line 16, in <module>
+    from . import marshal  # noqa: F401
+  File "/opt/ros/foxy/lib/python3.8/site-packages/ros2cli/xmlrpc/marshal/__init__.py", line 16, in <module>
+    from . import rclpy  # noqa: F401
+  File "/opt/ros/foxy/lib/python3.8/site-packages/ros2cli/xmlrpc/marshal/rclpy.py", line 16, in <module>
+    from xmlrpc.client import Marshaller
+  File "/usr/lib/python3.8/xmlrpc/client.py", line 136, in <module>
+    import http.client
+  File "/usr/lib/python3.8/http/client.py", line 1368, in <module>
+    import ssl
+  File "/usr/lib/python3.8/ssl.py", line 98, in <module>
+    import _ssl             # if we can't import it, let the error propagate
+KeyboardInterrupt

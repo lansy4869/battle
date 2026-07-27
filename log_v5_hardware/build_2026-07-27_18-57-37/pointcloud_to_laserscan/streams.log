@@ -1,0 +1,116 @@
+[0.033s] Invoking command in '/home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/build_v5_hardware/pointcloud_to_laserscan': CMAKE_PREFIX_PATH=/opt/ros/foxy /home/jetson/.local/bin/cmake /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/src/slash_perception/pointcloud_to_laserscan -DAMENT_CMAKE_SYMLINK_INSTALL=1 -DCMAKE_INSTALL_PREFIX=/home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/pointcloud_to_laserscan
+[0.301s] -- The C compiler identification is GNU 9.4.0
+[0.477s] -- The CXX compiler identification is GNU 9.4.0
+[0.518s] -- Detecting C compiler ABI info
+[0.651s] -- Detecting C compiler ABI info - done
+[0.667s] -- Check for working C compiler: /usr/bin/cc - skipped
+[0.668s] -- Detecting C compile features
+[0.670s] -- Detecting C compile features - done
+[0.693s] -- Detecting CXX compiler ABI info
+[0.837s] -- Detecting CXX compiler ABI info - done
+[0.855s] -- Check for working CXX compiler: /usr/bin/c++ - skipped
+[0.855s] -- Detecting CXX compile features
+[0.856s] -- Detecting CXX compile features - done
+[0.862s] -- Found ament_cmake_auto: 0.9.12 (/opt/ros/foxy/share/ament_cmake_auto/cmake)
+[0.879s] CMake Warning (dev) at /opt/ros/foxy/share/ament_cmake_core/cmake/core/python.cmake:22 (find_package):
+[0.879s]   Policy CMP0148 is not set: The FindPythonInterp and FindPythonLibs modules
+[0.879s]   are removed.  Run "cmake --help-policy CMP0148" for policy details.  Use
+[0.880s]   the cmake_policy command to set the policy and suppress this warning.
+[0.880s] 
+[0.880s] Call Stack (most recent call first):
+[0.880s]   /opt/ros/foxy/share/ament_cmake_core/cmake/core/all.cmake:53 (include)
+[0.880s]   /opt/ros/foxy/share/ament_cmake_core/cmake/ament_cmake_core-extras.cmake:17 (include)
+[0.881s]   /opt/ros/foxy/share/ament_cmake_core/cmake/ament_cmake_coreConfig.cmake:41 (include)
+[0.881s]   /opt/ros/foxy/share/ament_cmake/cmake/ament_cmake_export_dependencies-extras.cmake:15 (find_package)
+[0.881s]   /opt/ros/foxy/share/ament_cmake/cmake/ament_cmakeConfig.cmake:41 (include)
+[0.881s]   /opt/ros/foxy/share/ament_cmake_auto/cmake/ament_cmake_auto-extras.cmake:17 (find_package)
+[0.881s]   /opt/ros/foxy/share/ament_cmake_auto/cmake/ament_cmake_autoConfig.cmake:41 (include)
+[0.881s]   CMakeLists.txt:7 (find_package)
+[0.881s] This warning is for project developers.  Use -Wno-dev to suppress it.
+[0.886s] 
+[0.933s] -- Found PythonInterp: /usr/bin/python3 (found suitable version "3.8.10", minimum required is "3") 
+[0.933s] -- Using PYTHON_EXECUTABLE: /usr/bin/python3
+[1.424s] -- Override CMake install command with custom implementation using symlinks instead of copying resources
+[1.771s] -- Using all available rosidl_typesupport_c: rosidl_typesupport_fastrtps_c;rosidl_typesupport_introspection_c
+[1.782s] -- Found rosidl_adapter: 1.3.1 (/opt/ros/foxy/share/rosidl_adapter/cmake)
+[1.935s] -- Found OpenSSL: /usr/lib/aarch64-linux-gnu/libcrypto.so (found version "1.1.1f")  
+[1.998s] -- Found FastRTPS: /opt/ros/foxy/include  
+[2.144s] -- Using all available rosidl_typesupport_cpp: rosidl_typesupport_fastrtps_cpp;rosidl_typesupport_introspection_cpp
+[2.253s] -- Found rmw_implementation_cmake: 1.0.4 (/opt/ros/foxy/share/rmw_implementation_cmake/cmake)
+[2.258s] -- Using RMW implementation 'rmw_fastrtps_cpp' as default
+[2.260s] -- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+[2.390s] -- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Failed
+[2.390s] -- Looking for pthread_create in pthreads
+[2.501s] -- Looking for pthread_create in pthreads - not found
+[2.501s] -- Looking for pthread_create in pthread
+[2.631s] -- Looking for pthread_create in pthread - found
+[2.634s] -- Found Threads: TRUE  
+[3.770s] -- Found ament_lint_auto: 0.9.8 (/opt/ros/foxy/share/ament_lint_auto/cmake)
+[3.814s] -- Added test 'cppcheck' to perform static code analysis on C / C++ code
+[3.814s] -- Configured cppcheck include dirs: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/src/slash_perception/pointcloud_to_laserscan/include
+[3.815s] -- Configured cppcheck exclude dirs and/or files: 
+[3.818s] -- Added test 'cpplint' to check C / C++ code against the Google style
+[3.818s] -- Configured cpplint exclude dirs and/or files: 
+[3.819s] -- Added test 'flake8' to check Python code syntax and style conventions
+[3.820s] -- Added test 'lint_cmake' to check CMake code style
+[3.821s] -- Added test 'pep257' to check Python code against some of the style conventions in PEP 257
+[3.823s] -- Added test 'uncrustify' to check C / C++ code style
+[3.823s] -- Configured uncrustify additional arguments: 
+[3.825s] -- Added test 'xmllint' to check XML markup files
+[3.838s] -- Configuring done (3.7s)
+[3.910s] -- Generating done (0.1s)
+[3.926s] -- Build files have been written to: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/build_v5_hardware/pointcloud_to_laserscan
+[3.963s] Invoked command in '/home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/build_v5_hardware/pointcloud_to_laserscan' returned '0': CMAKE_PREFIX_PATH=/opt/ros/foxy /home/jetson/.local/bin/cmake /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/src/slash_perception/pointcloud_to_laserscan -DAMENT_CMAKE_SYMLINK_INSTALL=1 -DCMAKE_INSTALL_PREFIX=/home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/pointcloud_to_laserscan
+[3.970s] Invoking command in '/home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/build_v5_hardware/pointcloud_to_laserscan': CMAKE_PREFIX_PATH=/opt/ros/foxy /home/jetson/.local/bin/cmake --build /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/build_v5_hardware/pointcloud_to_laserscan -- -j8 -l8
+[4.058s] [ 10%] Building CXX object CMakeFiles/laserscan_to_pointcloud_node.dir/rclcpp_components/node_main_laserscan_to_pointcloud_node.cpp.o
+[4.067s] [ 20%] Building CXX object CMakeFiles/pointcloud_to_laserscan_node.dir/rclcpp_components/node_main_pointcloud_to_laserscan_node.cpp.o
+[4.067s] [ 30%] Building CXX object CMakeFiles/laserscan_to_pointcloud.dir/src/laserscan_to_pointcloud_node.cpp.o
+[13.527s] [ 40%] Linking CXX executable laserscan_to_pointcloud_node
+[13.553s] [ 50%] Linking CXX executable pointcloud_to_laserscan_node
+[14.352s] [ 50%] Built target laserscan_to_pointcloud_node
+[14.369s] [ 50%] Built target pointcloud_to_laserscan_node
+[39.598s] [ 60%] Linking CXX shared library liblaserscan_to_pointcloud.so
+[39.914s] [ 60%] Built target laserscan_to_pointcloud
+[39.940s] [ 70%] Building CXX object CMakeFiles/pointcloud_to_laserscan.dir/src/pointcloud_to_laserscan_node.cpp.o
+[62.667s] [ 80%] Linking CXX shared library libpointcloud_to_laserscan.so
+[62.911s] [ 80%] Built target pointcloud_to_laserscan
+[62.929s] [ 90%] Building CXX object CMakeFiles/dummy_pointcloud_publisher.dir/src/dummy_pointcloud_publisher.cpp.o
+[71.545s] [100%] Linking CXX executable dummy_pointcloud_publisher
+[71.772s] [100%] Built target dummy_pointcloud_publisher
+[71.790s] Invoked command in '/home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/build_v5_hardware/pointcloud_to_laserscan' returned '0': CMAKE_PREFIX_PATH=/opt/ros/foxy /home/jetson/.local/bin/cmake --build /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/build_v5_hardware/pointcloud_to_laserscan -- -j8 -l8
+[71.793s] Invoking command in '/home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/build_v5_hardware/pointcloud_to_laserscan': CMAKE_PREFIX_PATH=/opt/ros/foxy /home/jetson/.local/bin/cmake --install /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/build_v5_hardware/pointcloud_to_laserscan
+[71.852s] -- Install configuration: ""
+[71.852s] -- Execute custom install script
+[71.853s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/pointcloud_to_laserscan/lib/pointcloud_to_laserscan/laserscan_to_pointcloud_node
+[71.860s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/pointcloud_to_laserscan/lib/pointcloud_to_laserscan/pointcloud_to_laserscan_node
+[71.868s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/pointcloud_to_laserscan/include/pointcloud_to_laserscan/laserscan_to_pointcloud_node.hpp
+[71.874s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/pointcloud_to_laserscan/include/pointcloud_to_laserscan/pointcloud_to_laserscan_node.hpp
+[71.880s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/pointcloud_to_laserscan/include/pointcloud_to_laserscan/visibility_control.h
+[71.885s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/pointcloud_to_laserscan/share/pointcloud_to_laserscan/environment/library_path.sh
+[71.891s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/pointcloud_to_laserscan/share/pointcloud_to_laserscan/environment/library_path.dsv
+[71.896s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/pointcloud_to_laserscan/lib/liblaserscan_to_pointcloud.so
+[71.902s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/pointcloud_to_laserscan/lib/libpointcloud_to_laserscan.so
+[71.907s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/pointcloud_to_laserscan/lib/pointcloud_to_laserscan/dummy_pointcloud_publisher
+[71.913s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/pointcloud_to_laserscan/share/pointcloud_to_laserscan/launch/pointcloud_to_laserscan_launch.py
+[71.919s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/pointcloud_to_laserscan/share/pointcloud_to_laserscan/launch/sample_laserscan_to_pointcloud_launch.py
+[71.924s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/pointcloud_to_laserscan/share/pointcloud_to_laserscan/launch/sample_pointcloud_to_laserscan_launch.py
+[71.930s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/pointcloud_to_laserscan/share/ament_index/resource_index/package_run_dependencies/pointcloud_to_laserscan
+[71.936s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/pointcloud_to_laserscan/share/ament_index/resource_index/parent_prefix_path/pointcloud_to_laserscan
+[71.942s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/pointcloud_to_laserscan/share/pointcloud_to_laserscan/environment/ament_prefix_path.sh
+[71.947s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/pointcloud_to_laserscan/share/pointcloud_to_laserscan/environment/ament_prefix_path.dsv
+[71.952s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/pointcloud_to_laserscan/share/pointcloud_to_laserscan/environment/path.sh
+[71.958s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/pointcloud_to_laserscan/share/pointcloud_to_laserscan/environment/path.dsv
+[71.963s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/pointcloud_to_laserscan/share/pointcloud_to_laserscan/local_setup.bash
+[71.968s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/pointcloud_to_laserscan/share/pointcloud_to_laserscan/local_setup.sh
+[71.973s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/pointcloud_to_laserscan/share/pointcloud_to_laserscan/local_setup.zsh
+[71.978s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/pointcloud_to_laserscan/share/pointcloud_to_laserscan/local_setup.dsv
+[71.984s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/pointcloud_to_laserscan/share/pointcloud_to_laserscan/package.dsv
+[71.989s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/pointcloud_to_laserscan/share/ament_index/resource_index/packages/pointcloud_to_laserscan
+[71.994s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/pointcloud_to_laserscan/share/ament_index/resource_index/rclcpp_components/pointcloud_to_laserscan
+[72.000s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/pointcloud_to_laserscan/share/pointcloud_to_laserscan/cmake/ament_cmake_export_dependencies-extras.cmake
+[72.005s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/pointcloud_to_laserscan/share/pointcloud_to_laserscan/cmake/ament_cmake_export_include_directories-extras.cmake
+[72.011s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/pointcloud_to_laserscan/share/pointcloud_to_laserscan/cmake/ament_cmake_export_libraries-extras.cmake
+[72.016s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/pointcloud_to_laserscan/share/pointcloud_to_laserscan/cmake/pointcloud_to_laserscanConfig.cmake
+[72.021s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/pointcloud_to_laserscan/share/pointcloud_to_laserscan/cmake/pointcloud_to_laserscanConfig-version.cmake
+[72.026s] -- Symlinking: /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/pointcloud_to_laserscan/share/pointcloud_to_laserscan/package.xml
+[72.044s] Invoked command in '/home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/build_v5_hardware/pointcloud_to_laserscan' returned '0': CMAKE_PREFIX_PATH=/opt/ros/foxy /home/jetson/.local/bin/cmake --install /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/build_v5_hardware/pointcloud_to_laserscan

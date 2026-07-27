@@ -1,0 +1,6 @@
+[WARN] [1785154753.590818840] [v5_hardware_guard]: Raised-wheel guard DISARMED: hold Joy button 5, then arm. Hard limits speed=0.300 m/s steer=0.220 rad.
+[INFO] [1785154753.593143885] [v5_hardware_guard]: Guard state: disarmed
+[WARN] [1785154830.858680666] [v5_hardware_guard]: ARMED for raised-wheel test
+[INFO] [1785154830.867963631] [v5_hardware_guard]: Guard state: authorized
+[ERROR] [1785154837.526170300] [v5_hardware_guard]: Guard tripped and latched DISARMED: candidate_stale
+[INFO] [1785154837.527639838] [v5_hardware_guard]: Guard state: disarmed

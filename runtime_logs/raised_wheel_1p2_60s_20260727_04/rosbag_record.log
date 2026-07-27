@@ -1,0 +1,21 @@
+[INFO] [1785157078.798618782] [rosbag2_storage]: Opened database 'runtime_logs/raised_wheel_1p2_60s_20260727_04/rosbag/rosbag_0.db3' for READ_WRITE.
+[INFO] [1785157078.822436193] [rosbag2_transport]: Listening for topics...
+[INFO] [1785157079.125648468] [rosbag2_transport]: Subscribed to topic '/battle_fast2/adaptive_speed_debug'
+[INFO] [1785157079.127187095] [rosbag2_transport]: Subscribed to topic '/odom'
+[INFO] [1785157079.128588440] [rosbag2_transport]: Subscribed to topic '/battle_fast2/front_clearance_m'
+[INFO] [1785157079.130021433] [rosbag2_transport]: Subscribed to topic '/drive_v5_shadow'
+[INFO] [1785157079.130243742] [rosbag2_transport]: Overriding subscription profile for /scan
+[INFO] [1785157079.131293142] [rosbag2_transport]: Subscribed to topic '/scan'
+[INFO] [1785157079.534573731] [rosbag2_transport]: Subscribed to topic '/v5_hw/ackermann_cmd'
+[INFO] [1785157079.536027589] [rosbag2_transport]: Subscribed to topic '/v5_hw/commands/servo/position'
+[INFO] [1785157079.536985531] [rosbag2_transport]: Subscribed to topic '/v5_hw/commands/motor/speed'
+[INFO] [1785157080.041329177] [rosbag2_transport]: Subscribed to topic '/v5_hw/sensors/core'
+[INFO] [1785157080.043090466] [rosbag2_transport]: Subscribed to topic '/v5_hw/sensors/servo_position_command'
+[INFO] [1785157080.849640189] [rosbag2_transport]: Subscribed to topic '/v5_hw/scan_self_masked_count'
+[INFO] [1785157080.851642795] [rosbag2_transport]: Subscribed to topic '/joy'
+[INFO] [1785157080.853511478] [rosbag2_transport]: Subscribed to topic '/v5_hardware_guard/status'
+[INFO] [1785157080.855173436] [rosbag2_transport]: Overriding subscription profile for /scan_raw
+[INFO] [1785157080.857323341] [rosbag2_transport]: Subscribed to topic '/scan_raw'
+[INFO] [1785157080.859975498] [rosbag2_transport]: Subscribed to topic '/v5_hardware_guard/armed'
+[INFO] [1785157080.860147662] [rosbag2_transport]: All requested topics are subscribed. Stopping discovery...
+[INFO] [1785157151.295426184] [rclcpp]: signal_handler(signal_value=2)

@@ -1,0 +1,7 @@
+[INFO] [1785154666.664373992] [livox_lidar_publisher]: Livox Ros Driver2 Version: 1.0.0
+[INFO] [1785154666.665250332] [livox_lidar_publisher]: Data Source is raw lidar.
+[INFO] [1785154666.665292413] [livox_lidar_publisher]: Config file : /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/src/slash_hardware/livox_ros_driver2/src/launch/../config/MID360_config.json
+[INFO] [1785154666.670778715] [livox_lidar_publisher]: Init lds lidar success!
+[INFO] [1785154669.671369396] [livox_lidar_publisher]: livox/imu publish use imu format
+[INFO] [1785154669.681114100] [livox_lidar_publisher]: livox/lidar publish use pointcloud2 and custom format
+[INFO] [1785154681.303904465] [rclcpp]: signal_handler(signal_value=2)

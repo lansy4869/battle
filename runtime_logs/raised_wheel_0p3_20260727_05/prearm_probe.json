@@ -1,0 +1,91 @@
+{
+  "armed_true_count": 0,
+  "checks": {
+    "all_required_streams_present": true,
+    "all_values_finite": true,
+    "candidate_topology": true,
+    "guard_output_zero": true,
+    "guard_remained_disarmed": true,
+    "guard_topology": true,
+    "motor_erpm_command_zero": true,
+    "motor_topology": true,
+    "no_global_motor_bypass": true,
+    "servo_command_bounded": true,
+    "vesc_no_fault": true,
+    "vesc_powered": true,
+    "vesc_stationary": true
+  },
+  "counts": {
+    "candidate": 30,
+    "guard_armed": 74,
+    "guard_command": 74,
+    "guard_status": 74,
+    "joy": 230,
+    "motor_erpm_command": 73,
+    "obstacle_cloud": 0,
+    "odom": 131,
+    "raw_cloud": 37,
+    "scan": 14,
+    "servo_command": 73,
+    "vesc_telemetry": 200
+  },
+  "deadman_pressed_count": 0,
+  "max_abs_guard_speed_mps": 0.0,
+  "max_abs_guard_steering_rad": 0.0,
+  "max_abs_motor_erpm_command": 0.0,
+  "max_abs_vesc_speed_erpm": 4.0,
+  "non_finite_count": 0,
+  "phase": "full",
+  "servo_command_max": 0.5304,
+  "servo_command_min": 0.5304,
+  "status_values": [
+    "disarmed"
+  ],
+  "topology": {
+    "/commands/motor/speed": {
+      "publishers": [],
+      "subscriptions": []
+    },
+    "/drive": {
+      "publishers": [],
+      "subscriptions": []
+    },
+    "/drive_v5_shadow": {
+      "publishers": [
+        "wall_following2"
+      ],
+      "subscriptions": [
+        "v5_hardware_guard"
+      ]
+    },
+    "/v5_hw/ackermann_cmd": {
+      "publishers": [
+        "v5_hardware_guard"
+      ],
+      "subscriptions": [
+        "ackermann_to_vesc_node"
+      ]
+    },
+    "/v5_hw/commands/motor/speed": {
+      "publishers": [
+        "ackermann_to_vesc_node"
+      ],
+      "subscriptions": [
+        "vesc_driver"
+      ]
+    },
+    "/v5_hw/commands/servo/position": {
+      "publishers": [
+        "ackermann_to_vesc_node"
+      ],
+      "subscriptions": [
+        "vesc_driver"
+      ]
+    }
+  },
+  "verdict": "PASS",
+  "vesc_fault_codes": [
+    0
+  ],
+  "vesc_voltage_min_v": 11.3
+}

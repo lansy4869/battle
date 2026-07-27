@@ -1,0 +1,4 @@
+[INFO] [1785153805.201911110] [joy_node]: No haptic (rumble) available, skipping initialization
+[INFO] [1785153805.202272334] [joy_node]: Opened joystick: Microsoft X-Box 360 pad.  deadzone: 0.010000
+[INFO] [1785153821.975480782] [joy_node]: Unknown event type 256
+[INFO] [1785154555.494787545] [rclcpp]: signal_handler(signal_value=2)

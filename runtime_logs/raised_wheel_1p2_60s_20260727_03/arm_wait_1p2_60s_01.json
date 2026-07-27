@@ -1,0 +1,7 @@
+{
+  "armed": true,
+  "button": 5,
+  "joy_count": 30,
+  "message": "armed_raised_wheel_only",
+  "required_hold_s": 1.5
+}

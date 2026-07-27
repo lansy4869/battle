@@ -1,0 +1,7 @@
+{
+  "armed": false,
+  "button": 5,
+  "joy_count": 3538,
+  "message": "timeout_waiting_for_deadman",
+  "required_hold_s": 0.75
+}

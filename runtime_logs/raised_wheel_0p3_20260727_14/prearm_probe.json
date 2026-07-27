@@ -1,0 +1,113 @@
+{
+  "adaptive_emergency_count": 40,
+  "adaptive_final_speed_max_mps": 0.5526658892631531,
+  "adaptive_final_speed_min_mps": 0.0,
+  "adaptive_front_clearance_min_m": 2.3715145587921143,
+  "adaptive_minimum_clearance_min_m": 0.011826169677078724,
+  "adaptive_reason_codes": [
+    6.0
+  ],
+  "armed_true_count": 0,
+  "candidate_positive_count": 38,
+  "candidate_positive_rate": 0.9743589743589743,
+  "candidate_speed_max_mps": 1.2000000476837158,
+  "candidate_speed_min_mps": 0.0,
+  "checks": {
+    "all_required_streams_present": true,
+    "all_values_finite": true,
+    "candidate_positive_speed_stable": true,
+    "candidate_topology": true,
+    "guard_output_zero": true,
+    "guard_remained_disarmed": true,
+    "guard_topology": true,
+    "motor_erpm_command_zero": true,
+    "motor_topology": true,
+    "no_global_motor_bypass": true,
+    "servo_command_bounded": true,
+    "vesc_no_fault": true,
+    "vesc_powered": true,
+    "vesc_stationary": true
+  },
+  "counts": {
+    "adaptive_debug": 40,
+    "candidate": 39,
+    "front_clearance": 0,
+    "guard_armed": 195,
+    "guard_command": 195,
+    "guard_status": 195,
+    "joy": 931,
+    "motor_erpm_command": 195,
+    "obstacle_cloud": 0,
+    "odom": 197,
+    "raw_cloud": 37,
+    "scan": 39,
+    "servo_command": 195,
+    "vesc_telemetry": 194
+  },
+  "deadman_pressed_count": 0,
+  "front_clearance_min_m": Infinity,
+  "max_abs_guard_speed_mps": 0.0,
+  "max_abs_guard_steering_rad": 0.0,
+  "max_abs_motor_erpm_command": 0.0,
+  "max_abs_vesc_speed_erpm": 3.0,
+  "non_finite_count": 0,
+  "phase": "full",
+  "scan_front_min_m": 3.126624822616577,
+  "scan_near_025_angle_max_rad": 3.1364100947976112,
+  "scan_near_025_angle_min_rad": -2.212790086865425,
+  "scan_near_025_count": 14,
+  "scan_range_min_angle_rad": -2.199890086427331,
+  "scan_range_min_m": 0.19983242452144623,
+  "servo_command_max": 0.5304,
+  "servo_command_min": 0.5304,
+  "status_values": [
+    "disarmed"
+  ],
+  "topology": {
+    "/commands/motor/speed": {
+      "publishers": [],
+      "subscriptions": []
+    },
+    "/drive": {
+      "publishers": [],
+      "subscriptions": []
+    },
+    "/drive_v5_shadow": {
+      "publishers": [
+        "wall_following2"
+      ],
+      "subscriptions": [
+        "v5_hardware_guard"
+      ]
+    },
+    "/v5_hw/ackermann_cmd": {
+      "publishers": [
+        "v5_hardware_guard"
+      ],
+      "subscriptions": [
+        "ackermann_to_vesc_node"
+      ]
+    },
+    "/v5_hw/commands/motor/speed": {
+      "publishers": [
+        "ackermann_to_vesc_node"
+      ],
+      "subscriptions": [
+        "vesc_driver"
+      ]
+    },
+    "/v5_hw/commands/servo/position": {
+      "publishers": [
+        "ackermann_to_vesc_node"
+      ],
+      "subscriptions": [
+        "vesc_driver"
+      ]
+    }
+  },
+  "verdict": "PASS",
+  "vesc_fault_codes": [
+    0
+  ],
+  "vesc_voltage_min_v": 11.3
+}

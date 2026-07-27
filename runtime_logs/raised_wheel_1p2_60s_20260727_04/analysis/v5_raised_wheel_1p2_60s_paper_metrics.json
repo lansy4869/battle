@@ -1,0 +1,241 @@
+{
+  "active_report": "/home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/runtime_logs/raised_wheel_1p2_60s_20260727_04/active_1p2_60s_probe_01.json",
+  "active_report_sha256": "f2a2ca4dd434c203331a7cd953927ff475f23ff15b3cf883b9a6df9d283631c5",
+  "active_report_window_checks": {
+    "adaptive_debug": {
+      "actual": 599,
+      "expected": 599,
+      "match": true
+    },
+    "candidate": {
+      "actual": 599,
+      "expected": 599,
+      "match": true
+    },
+    "candidate_positive_count": {
+      "actual": 529,
+      "expected": 529,
+      "match": true
+    },
+    "joy": {
+      "actual": 1180,
+      "expected": 1180,
+      "match": true
+    },
+    "scan": {
+      "actual": 598,
+      "expected": 598,
+      "match": true
+    }
+  },
+  "active_report_window_match": true,
+  "adaptive_candidate_valid_rate": 0.0,
+  "adaptive_emergency_rate": 1.0,
+  "adaptive_front_clearance": {
+    "count": 599,
+    "maximum": 3.9837255477905273,
+    "mean": 1.99385435030934,
+    "median": 2.8968217372894287,
+    "minimum": 0.3586153984069824,
+    "p05": 0.41900389790534975,
+    "p95": 3.359251880645752
+  },
+  "adaptive_minimum_clearance": {
+    "count": 599,
+    "maximum": 0.10107877850532532,
+    "mean": 0.05458001561699208,
+    "median": 0.055163539946079254,
+    "minimum": 0.001998957945033908,
+    "p05": 0.012759697530418635,
+    "p95": 0.08724815398454666
+  },
+  "adaptive_primary_reason_label": "invalid_clearance",
+  "adaptive_primary_reason_label_zh": "净空无效",
+  "adaptive_primary_reason_rate": 1.0,
+  "adaptive_reason_code_counts": {
+    "6": 599
+  },
+  "adaptive_reason_codes": [
+    6.0
+  ],
+  "adaptive_reason_labels": [
+    "invalid_clearance"
+  ],
+  "adaptive_recovery_active_rate": 0.7979966611018364,
+  "adaptive_recovery_minimum_clearance": {
+    "count": 599,
+    "maximum": 0.10107877850532532,
+    "mean": 0.04920249154833215,
+    "median": 0.054598238319158554,
+    "minimum": -0.058124613016843796,
+    "p05": 0.0,
+    "p95": 0.08724815398454666
+  },
+  "adaptive_recovery_reason_codes": [
+    -1.0,
+    4.0,
+    6.0
+  ],
+  "authorization_window_s": 63.23680019378662,
+  "candidate_count": 599,
+  "candidate_positive_count": 529,
+  "candidate_positive_rate": 0.8831385642737897,
+  "candidate_speed": {
+    "count": 599,
+    "maximum": 1.2000000476837158,
+    "mean": 1.0007692591375819,
+    "median": 1.2000000476837158,
+    "minimum": 0.0,
+    "p05": 0.0,
+    "p95": 1.2000000476837158
+  },
+  "candidate_steering": {
+    "count": 599,
+    "maximum": 0.4189000129699707,
+    "mean": -0.03870181857136427,
+    "median": -0.038567524403333664,
+    "minimum": -0.3351908028125763,
+    "p05": -0.23022398352622986,
+    "p95": 0.2198765516281129
+  },
+  "candidate_steering_limit_exceed_count": 75,
+  "candidate_steering_limit_exceed_rate": 0.12520868113522537,
+  "command_speed_limit_mps": 1.2,
+  "database_integrity_check": "ok",
+  "database_message_count": 33373,
+  "database_serialized_data_bytes": 12267664,
+  "deadman_continuously_pressed": true,
+  "deadman_sample_count": 1180,
+  "fault_codes": [
+    0
+  ],
+  "filtered_scan_minimum": {
+    "count": 598,
+    "maximum": 0.46299245953559875,
+    "mean": 0.4507318809379303,
+    "median": 0.4503876268863678,
+    "minimum": 0.45000001788139343,
+    "p05": 0.45000539124011996,
+    "p95": 0.4526132866740227
+  },
+  "generated_at_utc": "2026-07-27T13:34:22.429604+00:00",
+  "guard_speed": {
+    "count": 3000,
+    "maximum": 1.2000000476837158,
+    "mean": 1.0005859803756079,
+    "median": 1.2000000476837158,
+    "minimum": 0.0,
+    "p05": 0.0,
+    "p95": 1.2000000476837158
+  },
+  "guard_status_values": [
+    "authorized"
+  ],
+  "guard_steering": {
+    "count": 3000,
+    "maximum": 0.2199999988079071,
+    "mean": -0.03981049071786159,
+    "median": -0.03836325369775295,
+    "minimum": -0.2199999988079071,
+    "p05": -0.2199999988079071,
+    "p95": 0.2199999988079071
+  },
+  "guard_steering_limit_violation_count": 0,
+  "guard_steering_limit_violation_rate": 0.0,
+  "longest_zero_episode_s": 0.6989787817001343,
+  "main_clearance_threshold_m": 0.03,
+  "masked_beam_count": {
+    "count": 598,
+    "maximum": 739.0,
+    "mean": 262.9247491638796,
+    "median": 246.5,
+    "minimum": 81.0,
+    "p05": 124.85,
+    "p95": 476.29999999999995
+  },
+  "matplotlib_font": "Noto Serif CJK JP",
+  "measured_speed": {
+    "count": 3000,
+    "maximum": 1.2999566536627656,
+    "mean": 0.9641525791070654,
+    "median": 1.1744690073688773,
+    "minimum": -0.05244906805374946,
+    "p05": 0.0006501950585175553,
+    "p95": 1.215875596012137
+  },
+  "odometry_trajectory_plotted": false,
+  "outputs": {
+    "pdf": "/home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/runtime_logs/raised_wheel_1p2_60s_20260727_04/analysis/v5_raised_wheel_1p2_60s_paper.pdf",
+    "pdf_sha256": "a7c167a275cf6392991daf186b9108873fd76bb079bd5ccf93a6bc5c45b2c094",
+    "png": "/home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/runtime_logs/raised_wheel_1p2_60s_20260727_04/analysis/v5_raised_wheel_1p2_60s_paper.png",
+    "png_sha256": "57973b9eafc16f9775507364fc137c58123653a66999ab352f5c16cb328b1bba"
+  },
+  "raised_wheel_only": true,
+  "raw_scan_minimum": {
+    "count": 598,
+    "maximum": 0.3597777187824249,
+    "mean": 0.18927373532766484,
+    "median": 0.18668286502361298,
+    "minimum": 0.06720863282680511,
+    "p05": 0.06823965087532997,
+    "p95": 0.32862432301044464
+  },
+  "recovery_clearance_threshold_m": 0.08,
+  "sample_end_timestamp_ns": 1785157147435101433,
+  "sample_start_timestamp_ns": 1785157087435101433,
+  "sample_window_s": 60.0,
+  "sample_window_selection": "active_report_last_candidate_aligned",
+  "selected_topic_counts": {
+    "adaptive_debug": 599,
+    "candidate": 599,
+    "guard_command": 3000,
+    "joy": 1180,
+    "scan": 598,
+    "vesc_telemetry": 3000
+  },
+  "self_filter_radius_m": 0.45,
+  "source_database": "/home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/runtime_logs/raised_wheel_1p2_60s_20260727_04/rosbag/rosbag_0.db3",
+  "source_database_sha256": "e947f909815232f6314c93f3b2b9ccb7c46b3f886f2391c56fd6f981547752a0",
+  "source_validation_verdict": "PASS",
+  "speed_to_erpm_gain": 4614.0,
+  "steering_limit_rad": 0.22,
+  "topic_counts": {
+    "/battle_fast2/adaptive_speed_debug": 718,
+    "/battle_fast2/front_clearance_m": 0,
+    "/drive_v5_shadow": 718,
+    "/joy": 1385,
+    "/odom": 3566,
+    "/scan": 701,
+    "/scan_raw": 701,
+    "/v5_hardware_guard/armed": 3520,
+    "/v5_hardware_guard/status": 3521,
+    "/v5_hw/ackermann_cmd": 3531,
+    "/v5_hw/commands/motor/speed": 3591,
+    "/v5_hw/commands/servo/position": 3591,
+    "/v5_hw/scan_self_masked_count": 701,
+    "/v5_hw/sensors/core": 3563,
+    "/v5_hw/sensors/servo_position_command": 3566
+  },
+  "tracking_error": {
+    "count": 2999,
+    "maximum": 0.9575205895101864,
+    "mean": -0.036436819796683464,
+    "median": -0.007325578676346867,
+    "minimum": -1.215171265715792,
+    "p05": -0.6890984438692381,
+    "p95": 0.5372972340231392
+  },
+  "tracking_rmse_mps": 0.3210765649966175,
+  "voltage": {
+    "count": 3000,
+    "maximum": 11.3,
+    "mean": 11.207600000000001,
+    "median": 11.2,
+    "minimum": 11.2,
+    "p05": 11.2,
+    "p95": 11.3
+  },
+  "zero_episode_count": 22,
+  "zero_speed_threshold_mps": 0.05,
+  "zero_total_duration_s": 6.999557256698608
+}

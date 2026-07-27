@@ -1,0 +1,4 @@
+[INFO] [launch]: All log files can be found below /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/runtime_logs/raised_wheel_0p3_20260727_02/ros/2026-07-27-19-25-32-343096-ubuntu-1927629
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [pointcloud_to_laserscan_node-1]: process started with pid [1927760]
+[pointcloud_to_laserscan_node-1] [INFO] [1785151533.416943153] [pointcloud_to_laserscan]: Got a subscriber to laserscan, starting pointcloud subscriber

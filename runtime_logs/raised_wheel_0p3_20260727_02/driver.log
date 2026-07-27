@@ -1,0 +1,4 @@
+[INFO] [1785151532.483792990] [IoContext::IoContext]: Thread(s) Created: 2
+[INFO] [1785151532.523688560] [vesc_driver]: -=HW_60_FW_6_5_V_0=- hardware paired 0
+[INFO] [1785151532.537745189] [vesc_driver]: Connected to VESC with firmware version 6.5
+[INFO] [1785151532.538031914] [vesc_driver]: -=HW_60_FW_6_5_V_0=- hardware paired 0

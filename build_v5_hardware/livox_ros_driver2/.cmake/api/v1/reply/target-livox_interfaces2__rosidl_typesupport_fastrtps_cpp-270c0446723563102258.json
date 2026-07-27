@@ -1,0 +1,1012 @@
+{
+	"artifacts" : 
+	[
+		{
+			"path" : "liblivox_ros_driver2__rosidl_typesupport_fastrtps_cpp.so"
+		}
+	],
+	"backtrace" : 5,
+	"backtraceGraph" : 
+	{
+		"commands" : 
+		[
+			"add_library",
+			"include",
+			"ament_execute_extensions",
+			"rosidl_generate_interfaces",
+			"target_link_libraries",
+			"ament_target_dependencies",
+			"set_target_properties",
+			"find_package",
+			"ament_auto_find_build_dependencies",
+			"add_dependencies",
+			"add_compile_options",
+			"add_definitions",
+			"find_qhull",
+			"find_external_library",
+			"set_property",
+			"include_directories",
+			"target_include_directories"
+		],
+		"files" : 
+		[
+			"/opt/ros/foxy/share/rosidl_typesupport_fastrtps_cpp/cmake/rosidl_typesupport_fastrtps_cpp_generate_interfaces.cmake",
+			"/opt/ros/foxy/share/ament_cmake_core/cmake/core/ament_execute_extensions.cmake",
+			"/opt/ros/foxy/share/rosidl_cmake/cmake/rosidl_generate_interfaces.cmake",
+			"CMakeLists.txt",
+			"/opt/ros/foxy/share/ament_cmake_target_dependencies/cmake/ament_target_dependencies.cmake",
+			"/opt/ros/foxy/share/builtin_interfaces/cmake/builtin_interfaces__rosidl_typesupport_introspection_cppExport.cmake",
+			"/opt/ros/foxy/share/builtin_interfaces/cmake/ament_cmake_export_targets-extras.cmake",
+			"/opt/ros/foxy/share/builtin_interfaces/cmake/builtin_interfacesConfig.cmake",
+			"/opt/ros/foxy/share/rcl_interfaces/cmake/ament_cmake_export_dependencies-extras.cmake",
+			"/opt/ros/foxy/share/rcl_interfaces/cmake/rcl_interfacesConfig.cmake",
+			"/opt/ros/foxy/share/rcl/cmake/ament_cmake_export_dependencies-extras.cmake",
+			"/opt/ros/foxy/share/rcl/cmake/rclConfig.cmake",
+			"/opt/ros/foxy/share/libstatistics_collector/cmake/ament_cmake_export_dependencies-extras.cmake",
+			"/opt/ros/foxy/share/libstatistics_collector/cmake/libstatistics_collectorConfig.cmake",
+			"/opt/ros/foxy/share/rclcpp/cmake/ament_cmake_export_dependencies-extras.cmake",
+			"/opt/ros/foxy/share/rclcpp/cmake/rclcppConfig.cmake",
+			"/opt/ros/foxy/share/ament_cmake_auto/cmake/ament_auto_find_build_dependencies.cmake",
+			"/opt/ros/foxy/share/builtin_interfaces/cmake/builtin_interfaces__rosidl_typesupport_introspection_cExport.cmake",
+			"/opt/ros/foxy/share/builtin_interfaces/cmake/builtin_interfaces__rosidl_typesupport_cppExport.cmake",
+			"/opt/ros/foxy/share/builtin_interfaces/cmake/builtin_interfaces__rosidl_typesupport_cExport.cmake",
+			"/opt/ros/foxy/share/rosidl_typesupport_c/cmake/rosidl_typesupport_cExport.cmake",
+			"/opt/ros/foxy/share/rosidl_typesupport_c/cmake/ament_cmake_export_targets-extras.cmake",
+			"/opt/ros/foxy/share/rosidl_typesupport_c/cmake/rosidl_typesupport_cConfig.cmake",
+			"/opt/ros/foxy/share/rosidl_default_generators/cmake/rosidl_default_generators-extras.cmake",
+			"/opt/ros/foxy/share/rosidl_default_generators/cmake/rosidl_default_generatorsConfig.cmake",
+			"/opt/ros/foxy/share/rmw/cmake/rmwExport.cmake",
+			"/opt/ros/foxy/share/rmw/cmake/ament_cmake_export_targets-extras.cmake",
+			"/opt/ros/foxy/share/rmw/cmake/rmwConfig.cmake",
+			"/opt/ros/foxy/share/rosidl_typesupport_fastrtps_c/cmake/ament_cmake_export_dependencies-extras.cmake",
+			"/opt/ros/foxy/share/rosidl_typesupport_fastrtps_c/cmake/rosidl_typesupport_fastrtps_cConfig.cmake",
+			"/opt/ros/foxy/share/rosidl_typesupport_c/cmake/rosidl_typesupport_c-extras.cmake",
+			"/opt/ros/foxy/share/fastrtps/cmake/fastrtps-targets.cmake",
+			"/opt/ros/foxy/share/fastrtps/cmake/fastrtps-config.cmake",
+			"/opt/ros/foxy/share/rosidl_typesupport_fastrtps_c/cmake/rosidl_typesupport_fastrtps_c-extras.cmake",
+			"/opt/ros/foxy/share/ament_cmake_ros/cmake/ament_cmake_ros-extras.cmake",
+			"/opt/ros/foxy/share/ament_cmake_ros/cmake/ament_cmake_rosConfig.cmake",
+			"/opt/ros/foxy/share/rosidl_typesupport_fastrtps_c/cmake/rosidl_typesupport_fastrtps_c_generate_interfaces.cmake",
+			"/usr/lib/aarch64-linux-gnu/cmake/pcl/Modules/FindQhull.cmake",
+			"/usr/lib/aarch64-linux-gnu/cmake/pcl/PCLConfig.cmake",
+			"/usr/lib/cmake/vtk-7.1/UseVTK.cmake"
+		],
+		"nodes" : 
+		[
+			{
+				"file" : 3
+			},
+			{
+				"command" : 3,
+				"file" : 3,
+				"line" : 53,
+				"parent" : 0
+			},
+			{
+				"command" : 2,
+				"file" : 2,
+				"line" : 286,
+				"parent" : 1
+			},
+			{
+				"command" : 1,
+				"file" : 1,
+				"line" : 48,
+				"parent" : 2
+			},
+			{
+				"file" : 0,
+				"parent" : 3
+			},
+			{
+				"command" : 0,
+				"file" : 0,
+				"line" : 105,
+				"parent" : 4
+			},
+			{
+				"command" : 5,
+				"file" : 0,
+				"line" : 143,
+				"parent" : 4
+			},
+			{
+				"command" : 4,
+				"file" : 4,
+				"line" : 145,
+				"parent" : 6
+			},
+			{
+				"command" : 4,
+				"file" : 0,
+				"line" : 154,
+				"parent" : 4
+			},
+			{
+				"command" : 4,
+				"file" : 0,
+				"line" : 154,
+				"parent" : 4
+			},
+			{
+				"command" : 4,
+				"file" : 0,
+				"line" : 158,
+				"parent" : 4
+			},
+			{
+				"command" : 5,
+				"file" : 0,
+				"line" : 152,
+				"parent" : 4
+			},
+			{
+				"command" : 4,
+				"file" : 4,
+				"line" : 145,
+				"parent" : 11
+			},
+			{
+				"command" : 5,
+				"file" : 0,
+				"line" : 152,
+				"parent" : 4
+			},
+			{
+				"command" : 4,
+				"file" : 4,
+				"line" : 145,
+				"parent" : 13
+			},
+			{
+				"command" : 8,
+				"file" : 3,
+				"line" : 37,
+				"parent" : 0
+			},
+			{
+				"command" : 7,
+				"file" : 16,
+				"line" : 67,
+				"parent" : 15
+			},
+			{
+				"file" : 15,
+				"parent" : 16
+			},
+			{
+				"command" : 1,
+				"file" : 15,
+				"line" : 41,
+				"parent" : 17
+			},
+			{
+				"file" : 14,
+				"parent" : 18
+			},
+			{
+				"command" : 7,
+				"file" : 14,
+				"line" : 21,
+				"parent" : 19
+			},
+			{
+				"file" : 13,
+				"parent" : 20
+			},
+			{
+				"command" : 1,
+				"file" : 13,
+				"line" : 41,
+				"parent" : 21
+			},
+			{
+				"file" : 12,
+				"parent" : 22
+			},
+			{
+				"command" : 7,
+				"file" : 12,
+				"line" : 21,
+				"parent" : 23
+			},
+			{
+				"file" : 11,
+				"parent" : 24
+			},
+			{
+				"command" : 1,
+				"file" : 11,
+				"line" : 41,
+				"parent" : 25
+			},
+			{
+				"file" : 10,
+				"parent" : 26
+			},
+			{
+				"command" : 7,
+				"file" : 10,
+				"line" : 21,
+				"parent" : 27
+			},
+			{
+				"file" : 9,
+				"parent" : 28
+			},
+			{
+				"command" : 1,
+				"file" : 9,
+				"line" : 41,
+				"parent" : 29
+			},
+			{
+				"file" : 8,
+				"parent" : 30
+			},
+			{
+				"command" : 7,
+				"file" : 8,
+				"line" : 21,
+				"parent" : 31
+			},
+			{
+				"file" : 7,
+				"parent" : 32
+			},
+			{
+				"command" : 1,
+				"file" : 7,
+				"line" : 41,
+				"parent" : 33
+			},
+			{
+				"file" : 6,
+				"parent" : 34
+			},
+			{
+				"command" : 1,
+				"file" : 6,
+				"line" : 9,
+				"parent" : 35
+			},
+			{
+				"file" : 5,
+				"parent" : 36
+			},
+			{
+				"command" : 6,
+				"file" : 5,
+				"line" : 56,
+				"parent" : 37
+			},
+			{
+				"command" : 1,
+				"file" : 6,
+				"line" : 9,
+				"parent" : 35
+			},
+			{
+				"file" : 17,
+				"parent" : 39
+			},
+			{
+				"command" : 6,
+				"file" : 17,
+				"line" : 56,
+				"parent" : 40
+			},
+			{
+				"command" : 1,
+				"file" : 6,
+				"line" : 9,
+				"parent" : 35
+			},
+			{
+				"file" : 18,
+				"parent" : 42
+			},
+			{
+				"command" : 6,
+				"file" : 18,
+				"line" : 56,
+				"parent" : 43
+			},
+			{
+				"command" : 1,
+				"file" : 6,
+				"line" : 9,
+				"parent" : 35
+			},
+			{
+				"file" : 19,
+				"parent" : 45
+			},
+			{
+				"command" : 6,
+				"file" : 19,
+				"line" : 56,
+				"parent" : 46
+			},
+			{
+				"command" : 7,
+				"file" : 16,
+				"line" : 67,
+				"parent" : 15
+			},
+			{
+				"file" : 24,
+				"parent" : 48
+			},
+			{
+				"command" : 1,
+				"file" : 24,
+				"line" : 41,
+				"parent" : 49
+			},
+			{
+				"file" : 23,
+				"parent" : 50
+			},
+			{
+				"command" : 7,
+				"file" : 23,
+				"line" : 21,
+				"parent" : 51
+			},
+			{
+				"file" : 22,
+				"parent" : 52
+			},
+			{
+				"command" : 1,
+				"file" : 22,
+				"line" : 41,
+				"parent" : 53
+			},
+			{
+				"file" : 21,
+				"parent" : 54
+			},
+			{
+				"command" : 1,
+				"file" : 21,
+				"line" : 9,
+				"parent" : 55
+			},
+			{
+				"file" : 20,
+				"parent" : 56
+			},
+			{
+				"command" : 6,
+				"file" : 20,
+				"line" : 56,
+				"parent" : 57
+			},
+			{
+				"command" : 1,
+				"file" : 22,
+				"line" : 41,
+				"parent" : 53
+			},
+			{
+				"file" : 30,
+				"parent" : 59
+			},
+			{
+				"command" : 7,
+				"file" : 30,
+				"line" : 13,
+				"parent" : 60
+			},
+			{
+				"file" : 29,
+				"parent" : 61
+			},
+			{
+				"command" : 1,
+				"file" : 29,
+				"line" : 41,
+				"parent" : 62
+			},
+			{
+				"file" : 28,
+				"parent" : 63
+			},
+			{
+				"command" : 7,
+				"file" : 28,
+				"line" : 21,
+				"parent" : 64
+			},
+			{
+				"file" : 27,
+				"parent" : 65
+			},
+			{
+				"command" : 1,
+				"file" : 27,
+				"line" : 41,
+				"parent" : 66
+			},
+			{
+				"file" : 26,
+				"parent" : 67
+			},
+			{
+				"command" : 1,
+				"file" : 26,
+				"line" : 9,
+				"parent" : 68
+			},
+			{
+				"file" : 25,
+				"parent" : 69
+			},
+			{
+				"command" : 6,
+				"file" : 25,
+				"line" : 56,
+				"parent" : 70
+			},
+			{
+				"command" : 1,
+				"file" : 29,
+				"line" : 41,
+				"parent" : 62
+			},
+			{
+				"file" : 33,
+				"parent" : 72
+			},
+			{
+				"command" : 7,
+				"file" : 33,
+				"line" : 6,
+				"parent" : 73
+			},
+			{
+				"file" : 32,
+				"parent" : 74
+			},
+			{
+				"command" : 1,
+				"file" : 32,
+				"line" : 54,
+				"parent" : 75
+			},
+			{
+				"file" : 31,
+				"parent" : 76
+			},
+			{
+				"command" : 6,
+				"file" : 31,
+				"line" : 56,
+				"parent" : 77
+			},
+			{
+				"command" : 9,
+				"file" : 0,
+				"line" : 169,
+				"parent" : 4
+			},
+			{
+				"command" : 10,
+				"file" : 3,
+				"line" : 19,
+				"parent" : 0
+			},
+			{
+				"command" : 11,
+				"file" : 3,
+				"line" : 30,
+				"parent" : 0
+			},
+			{
+				"command" : 11,
+				"file" : 3,
+				"line" : 70,
+				"parent" : 0
+			},
+			{
+				"command" : 1,
+				"file" : 1,
+				"line" : 48,
+				"parent" : 2
+			},
+			{
+				"file" : 36,
+				"parent" : 83
+			},
+			{
+				"command" : 7,
+				"file" : 36,
+				"line" : 15,
+				"parent" : 84
+			},
+			{
+				"file" : 35,
+				"parent" : 85
+			},
+			{
+				"command" : 1,
+				"file" : 35,
+				"line" : 41,
+				"parent" : 86
+			},
+			{
+				"file" : 34,
+				"parent" : 87
+			},
+			{
+				"command" : 11,
+				"file" : 34,
+				"line" : 25,
+				"parent" : 88
+			},
+			{
+				"command" : 7,
+				"file" : 3,
+				"line" : 38,
+				"parent" : 0
+			},
+			{
+				"file" : 38,
+				"parent" : 90
+			},
+			{
+				"command" : 13,
+				"file" : 38,
+				"line" : 548,
+				"parent" : 91
+			},
+			{
+				"command" : 12,
+				"file" : 38,
+				"line" : 320,
+				"parent" : 92
+			},
+			{
+				"command" : 7,
+				"file" : 38,
+				"line" : 165,
+				"parent" : 93
+			},
+			{
+				"file" : 37,
+				"parent" : 94
+			},
+			{
+				"command" : 11,
+				"file" : 37,
+				"line" : 88,
+				"parent" : 95
+			},
+			{
+				"command" : 13,
+				"file" : 38,
+				"line" : 548,
+				"parent" : 91
+			},
+			{
+				"command" : 1,
+				"file" : 38,
+				"line" : 351,
+				"parent" : 97
+			},
+			{
+				"file" : 39,
+				"parent" : 98
+			},
+			{
+				"command" : 14,
+				"file" : 39,
+				"line" : 23,
+				"parent" : 99
+			},
+			{
+				"command" : 15,
+				"file" : 39,
+				"line" : 26,
+				"parent" : 99
+			},
+			{
+				"command" : 16,
+				"file" : 0,
+				"line" : 137,
+				"parent" : 4
+			},
+			{
+				"command" : 16,
+				"file" : 4,
+				"line" : 141,
+				"parent" : 6
+			}
+		]
+	},
+	"compileGroups" : 
+	[
+		{
+			"compileCommandFragments" : 
+			[
+				{
+					"fragment" : "-std=gnu++14 -fPIC"
+				},
+				{
+					"fragment" : "-Wall -Wextra -Wpedantic"
+				},
+				{
+					"backtrace" : 80,
+					"fragment" : "-Wall"
+				},
+				{
+					"backtrace" : 80,
+					"fragment" : "-Wextra"
+				},
+				{
+					"backtrace" : 80,
+					"fragment" : "-Wpedantic"
+				},
+				{
+					"backtrace" : 80,
+					"fragment" : "-Wno-unused-parameter"
+				}
+			],
+			"defines" : 
+			[
+				{
+					"backtrace" : 81,
+					"define" : "BUILDING_ROS2"
+				},
+				{
+					"backtrace" : 82,
+					"define" : "DISABLE_LIBUSB_1_0"
+				},
+				{
+					"backtrace" : 82,
+					"define" : "DISABLE_PCAP"
+				},
+				{
+					"backtrace" : 82,
+					"define" : "DISABLE_PNG"
+				},
+				{
+					"backtrace" : 10,
+					"define" : "FOONATHAN_MEMORY=1"
+				},
+				{
+					"backtrace" : 10,
+					"define" : "FOONATHAN_MEMORY_VERSION_MAJOR=0"
+				},
+				{
+					"backtrace" : 10,
+					"define" : "FOONATHAN_MEMORY_VERSION_MINOR=7"
+				},
+				{
+					"backtrace" : 10,
+					"define" : "FOONATHAN_MEMORY_VERSION_PATCH=1"
+				},
+				{
+					"backtrace" : 7,
+					"define" : "RCUTILS_ENABLE_FAULT_INJECTION"
+				},
+				{
+					"backtrace" : 89,
+					"define" : "ROS_PACKAGE_NAME=\"livox_ros_driver2\""
+				},
+				{
+					"define" : "livox_interfaces2__rosidl_typesupport_fastrtps_cpp_EXPORTS"
+				},
+				{
+					"backtrace" : 96,
+					"define" : "qh_QHpointer"
+				},
+				{
+					"backtrace" : 100,
+					"define" : "vtkRenderingContext2D_AUTOINIT=1(vtkRenderingContextOpenGL2)"
+				},
+				{
+					"backtrace" : 100,
+					"define" : "vtkRenderingCore_AUTOINIT=3(vtkInteractionStyle,vtkRenderingFreeType,vtkRenderingOpenGL2)"
+				}
+			],
+			"includes" : 
+			[
+				{
+					"backtrace" : 101,
+					"path" : "/usr/include/vtk-7.1"
+				},
+				{
+					"backtrace" : 101,
+					"path" : "/usr/include/freetype2"
+				},
+				{
+					"backtrace" : 102,
+					"path" : "/home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/build_v5_hardware/livox_ros_driver2/rosidl_generator_cpp"
+				},
+				{
+					"backtrace" : 102,
+					"path" : "/home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/build_v5_hardware/livox_ros_driver2/rosidl_typesupport_fastrtps_cpp"
+				},
+				{
+					"backtrace" : 103,
+					"isSystem" : true,
+					"path" : "/opt/ros/foxy/include"
+				},
+				{
+					"backtrace" : 10,
+					"isSystem" : true,
+					"path" : "/opt/ros/foxy/include/foonathan_memory"
+				}
+			],
+			"language" : "CXX",
+			"languageStandard" : 
+			{
+				"backtraces" : 
+				[
+					10
+				],
+				"standard" : "14"
+			},
+			"sourceIndexes" : 
+			[
+				0,
+				2
+			]
+		}
+	],
+	"dependencies" : 
+	[
+		{
+			"backtrace" : 79,
+			"id" : "livox_interfaces2__cpp::@6890427a1f51a3e7e1df"
+		}
+	],
+	"id" : "livox_interfaces2__rosidl_typesupport_fastrtps_cpp::@6890427a1f51a3e7e1df",
+	"link" : 
+	{
+		"commandFragments" : 
+		[
+			{
+				"fragment" : "",
+				"role" : "flags"
+			},
+			{
+				"fragment" : "-Wl,-rpath,/opt/ros/foxy/lib",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 7,
+				"fragment" : "/opt/ros/foxy/lib/librmw.so",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 7,
+				"fragment" : "/opt/ros/foxy/lib/librosidl_typesupport_fastrtps_cpp.so",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 8,
+				"fragment" : "/opt/ros/foxy/lib/libbuiltin_interfaces__rosidl_typesupport_fastrtps_cpp.so",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 9,
+				"fragment" : "/opt/ros/foxy/lib/libstd_msgs__rosidl_typesupport_fastrtps_cpp.so",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 10,
+				"fragment" : "/opt/ros/foxy/lib/libfastrtps.so.2.1.4",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 10,
+				"fragment" : "/opt/ros/foxy/lib/libfastcdr.so.1.0.13",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 12,
+				"fragment" : "/opt/ros/foxy/lib/libstd_msgs__rosidl_typesupport_introspection_c.so",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 12,
+				"fragment" : "/opt/ros/foxy/lib/libstd_msgs__rosidl_generator_c.so",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 12,
+				"fragment" : "/opt/ros/foxy/lib/libstd_msgs__rosidl_typesupport_c.so",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 12,
+				"fragment" : "/opt/ros/foxy/lib/libstd_msgs__rosidl_typesupport_introspection_cpp.so",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 12,
+				"fragment" : "/opt/ros/foxy/lib/libstd_msgs__rosidl_typesupport_cpp.so",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 14,
+				"fragment" : "/opt/ros/foxy/lib/libbuiltin_interfaces__rosidl_typesupport_introspection_c.so",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 14,
+				"fragment" : "/opt/ros/foxy/lib/libbuiltin_interfaces__rosidl_generator_c.so",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 14,
+				"fragment" : "/opt/ros/foxy/lib/libbuiltin_interfaces__rosidl_typesupport_c.so",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 14,
+				"fragment" : "/opt/ros/foxy/lib/libbuiltin_interfaces__rosidl_typesupport_introspection_cpp.so",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 38,
+				"fragment" : "/opt/ros/foxy/lib/librosidl_typesupport_introspection_cpp.so",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 41,
+				"fragment" : "/opt/ros/foxy/lib/librosidl_typesupport_introspection_c.so",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 14,
+				"fragment" : "/opt/ros/foxy/lib/libbuiltin_interfaces__rosidl_typesupport_cpp.so",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 44,
+				"fragment" : "/opt/ros/foxy/lib/librosidl_typesupport_cpp.so",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 47,
+				"fragment" : "/opt/ros/foxy/lib/librosidl_typesupport_c.so",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 7,
+				"fragment" : "/opt/ros/foxy/lib/librosidl_runtime_c.so",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 58,
+				"fragment" : "/opt/ros/foxy/lib/librcpputils.so",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 71,
+				"fragment" : "/opt/ros/foxy/lib/librcutils.so",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 78,
+				"fragment" : "/opt/ros/foxy/lib/libfoonathan_memory-0.7.1.a",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 78,
+				"fragment" : "-lpthread",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 78,
+				"fragment" : "/usr/lib/aarch64-linux-gnu/libtinyxml2.so",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 78,
+				"fragment" : "-lpthread",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 78,
+				"fragment" : "/usr/lib/aarch64-linux-gnu/libtinyxml2.so",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 78,
+				"fragment" : "-ldl",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 78,
+				"fragment" : "/usr/lib/aarch64-linux-gnu/libssl.so",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 78,
+				"fragment" : "/usr/lib/aarch64-linux-gnu/libcrypto.so",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 78,
+				"fragment" : "-lrt",
+				"role" : "libraries"
+			}
+		],
+		"language" : "CXX"
+	},
+	"name" : "livox_interfaces2__rosidl_typesupport_fastrtps_cpp",
+	"nameOnDisk" : "liblivox_ros_driver2__rosidl_typesupport_fastrtps_cpp.so",
+	"paths" : 
+	{
+		"build" : ".",
+		"source" : "."
+	},
+	"sourceGroups" : 
+	[
+		{
+			"name" : "Source Files",
+			"sourceIndexes" : 
+			[
+				0,
+				2
+			]
+		},
+		{
+			"name" : "Header Files",
+			"sourceIndexes" : 
+			[
+				1,
+				3
+			]
+		},
+		{
+			"name" : "CMake Rules",
+			"sourceIndexes" : 
+			[
+				4
+			]
+		}
+	],
+	"sources" : 
+	[
+		{
+			"backtrace" : 5,
+			"compileGroupIndex" : 0,
+			"isGenerated" : true,
+			"path" : "/home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/build_v5_hardware/livox_ros_driver2/rosidl_typesupport_fastrtps_cpp/livox_ros_driver2/msg/detail/dds_fastrtps/custom_point__type_support.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 5,
+			"isGenerated" : true,
+			"path" : "/home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/build_v5_hardware/livox_ros_driver2/rosidl_typesupport_fastrtps_cpp/livox_ros_driver2/msg/detail/custom_point__rosidl_typesupport_fastrtps_cpp.hpp",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 5,
+			"compileGroupIndex" : 0,
+			"isGenerated" : true,
+			"path" : "/home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/build_v5_hardware/livox_ros_driver2/rosidl_typesupport_fastrtps_cpp/livox_ros_driver2/msg/detail/dds_fastrtps/custom_msg__type_support.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 5,
+			"isGenerated" : true,
+			"path" : "/home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/build_v5_hardware/livox_ros_driver2/rosidl_typesupport_fastrtps_cpp/livox_ros_driver2/msg/detail/custom_msg__rosidl_typesupport_fastrtps_cpp.hpp",
+			"sourceGroupIndex" : 1
+		},
+		{
+			"backtrace" : 0,
+			"isGenerated" : true,
+			"path" : "/home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/build_v5_hardware/livox_ros_driver2/rosidl_typesupport_fastrtps_cpp/livox_ros_driver2/msg/detail/dds_fastrtps/custom_point__type_support.cpp.rule",
+			"sourceGroupIndex" : 2
+		}
+	],
+	"type" : "SHARED_LIBRARY"
+}

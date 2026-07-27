@@ -1,0 +1,54 @@
+{
+	"cmake" : 
+	{
+		"generator" : 
+		{
+			"multiConfig" : false,
+			"name" : "Unix Makefiles"
+		},
+		"paths" : 
+		{
+			"cmake" : "/home/jetson/.local/lib/python3.8/site-packages/cmake/data/bin/cmake",
+			"cpack" : "/home/jetson/.local/lib/python3.8/site-packages/cmake/data/bin/cpack",
+			"ctest" : "/home/jetson/.local/lib/python3.8/site-packages/cmake/data/bin/ctest",
+			"root" : "/home/jetson/.local/lib/python3.8/site-packages/cmake/data/share/cmake-3.28"
+		},
+		"version" : 
+		{
+			"isDirty" : false,
+			"major" : 3,
+			"minor" : 28,
+			"patch" : 4,
+			"string" : "3.28.4",
+			"suffix" : ""
+		}
+	},
+	"objects" : 
+	[
+		{
+			"jsonFile" : "codemodel-v2-f2058ae911862ff610b9.json",
+			"kind" : "codemodel",
+			"version" : 
+			{
+				"major" : 2,
+				"minor" : 6
+			}
+		}
+	],
+	"reply" : 
+	{
+		"client-colcon-cmake" : 
+		{
+			"codemodel-v2" : 
+			{
+				"jsonFile" : "codemodel-v2-f2058ae911862ff610b9.json",
+				"kind" : "codemodel",
+				"version" : 
+				{
+					"major" : 2,
+					"minor" : 6
+				}
+			}
+		}
+	}
+}

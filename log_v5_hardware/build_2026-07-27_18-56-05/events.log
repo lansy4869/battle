@@ -1,0 +1,72 @@
+[0.000000] (-) TimerEvent: {}
+[0.000263] (roboracer_china_2025) JobQueued: {'identifier': 'roboracer_china_2025', 'dependencies': OrderedDict()}
+[0.000955] (roboracer_china_2025) JobStarted: {'identifier': 'roboracer_china_2025'}
+[0.099481] (-) TimerEvent: {}
+[0.199887] (-) TimerEvent: {}
+[0.300236] (-) TimerEvent: {}
+[0.400605] (-) TimerEvent: {}
+[0.500945] (-) TimerEvent: {}
+[0.601266] (-) TimerEvent: {}
+[0.701654] (-) TimerEvent: {}
+[0.802090] (-) TimerEvent: {}
+[0.902469] (-) TimerEvent: {}
+[1.002835] (-) TimerEvent: {}
+[1.103188] (-) TimerEvent: {}
+[1.203535] (-) TimerEvent: {}
+[1.303879] (-) TimerEvent: {}
+[1.404221] (-) TimerEvent: {}
+[1.504569] (-) TimerEvent: {}
+[1.604920] (-) TimerEvent: {}
+[1.705250] (-) TimerEvent: {}
+[1.805603] (-) TimerEvent: {}
+[1.905949] (-) TimerEvent: {}
+[2.006315] (-) TimerEvent: {}
+[2.106746] (-) TimerEvent: {}
+[2.149416] (roboracer_china_2025) Command: {'cmd': ['/usr/bin/python3', '-W', 'ignore:setup.py install is deprecated', '-W', 'ignore:easy_install command is deprecated', 'setup.py', 'develop', '--editable', '--build-directory', '/home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/build_v5_hardware/roboracer_china_2025/build', '--no-deps', 'symlink_data'], 'cwd': '/home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/build_v5_hardware/roboracer_china_2025', 'env': {'GJS_DEBUG_TOPICS': 'JS ERROR;JS LOG', 'LESSOPEN': '| /usr/bin/lesspipe %s', 'VSCODE_CWD': '/home/jetson', 'VSCODE_ESM_ENTRYPOINT': 'vs/workbench/api/node/extensionHostProcess', 'HTTPS_PROXY': 'http://127.0.0.1:7897', 'CODEX_CI': '1', 'USER': 'jetson', 'CODEX_INTERNAL_ORIGINATOR_OVERRIDE': 'codex_vscode', 'VSCODE_NLS_CONFIG': '{"userLocale":"zh-cn","osLocale":"zh-cn","resolvedLanguage":"zh-cn","defaultMessagesFile":"/usr/share/code/resources/app/out/nls.messages.json","languagePack":{"translationsConfigFile":"/home/jetson/.config/Code/clp/a17c70f498447142e2d0b40a2c8593b2.zh-cn/tcf.json","messagesFile":"/home/jetson/.config/Code/clp/a17c70f498447142e2d0b40a2c8593b2.zh-cn/fcf604774b9f2674b473065736ee75077e256353/nls.messages.json","corruptMarkerFile":"/home/jetson/.config/Code/clp/a17c70f498447142e2d0b40a2c8593b2.zh-cn/corrupted.info"},"locale":"zh-cn","availableLanguages":{"*":"zh-cn"},"_languagePackId":"a17c70f498447142e2d0b40a2c8593b2.zh-cn","_languagePackSupport":true,"_translationsConfigFile":"/home/jetson/.config/Code/clp/a17c70f498447142e2d0b40a2c8593b2.zh-cn/tcf.json","_cacheRoot":"/home/jetson/.config/Code/clp/a17c70f498447142e2d0b40a2c8593b2.zh-cn","_resolvedLanguagePackCoreLocation":"/home/jetson/.config/Code/clp/a17c70f498447142e2d0b40a2c8593b2.zh-cn/fcf604774b9f2674b473065736ee75077e256353","_corruptedFile":"/home/jetson/.config/Code/clp/a17c70f498447142e2d0b40a2c8593b2.zh-cn/corrupted.info"}', 'VSCODE_HANDLES_UNCAUGHT_ERRORS': 'true', 'SSH_AGENT_PID': '2813', 'XDG_SESSION_TYPE': 'x11', 'DEBUG': 'release', 'SHLVL': '0', 'LD_LIBRARY_PATH': '/usr/lib/aarch64-linux-gnu/gazebo-11/plugins:/opt/ros/foxy/opt/yaml_cpp_vendor/lib:/opt/ros/foxy/opt/rviz_ogre_vendor/lib:/opt/ros/foxy/lib/aarch64-linux-gnu:/opt/ros/foxy/lib', 'QT4_IM_MODULE': 'fcitx', 'HOME': '/home/jetson', 'CHROME_DESKTOP': 'code.desktop', 'CONDA_SHLVL': '0', 'DESKTOP_SESSION': 'ubuntu', 'NVM_BIN': '/home/jetson/.nvm/versions/node/v22.22.2/bin', 'NVM_INC': '/home/jetson/.nvm/versions/node/v22.22.2/include/node', 'VSCODE_IPC_HOOK': '/run/user/1000/vscode-ed92d0d2-1.12-main.sock', 'JETSON_L4T': '35.6.0', 'GIO_LAUNCHED_DESKTOP_FILE': '/usr/share/applications/code.desktop', 'ROS_PYTHON_VERSION': '3', 'GNOME_SHELL_SESSION_MODE': 'ubuntu', 'GTK_MODULES': 'gail:atk-bridge', 'JETSON_MODEL': 'NVIDIA Orin NX Developer Kit', 'PAGER': 'cat', 'MANAGERPID': '1960', 'LC_CTYPE': 'C.UTF-8', 'NO_COLOR': '1', 'DBUS_SESSION_BUS_ADDRESS': 'unix:path=/run/user/1000/bus', 'COLORTERM': '', '_CONDA_ROOT': '/home/jetson/miniforge3', 'GIO_LAUNCHED_DESKTOP_FILE_PID': '12171', 'NVM_DIR': '/home/jetson/.nvm', 'VSCODE_CRASH_REPORTER_PROCESS_TYPE': 'extensionHost', 'IM_CONFIG_PHASE': '1', 'https_proxy': 'http://127.0.0.1:7897', 'CODEX_PERMISSION_PROFILE': ':danger-full-access', 'ROS_DISTRO': 'foxy', 'GTK_IM_MODULE': 'fcitx', 'LOGNAME': 'jetson', 'JETSON_MODULE': 'NVIDIA Jetson Orin NX (16GB ram)', 'JETSON_SERIAL_NUMBER': '1422723024809', 'http_proxy': 'http://127.0.0.1:7897', 'JOURNAL_STREAM': '8:59372', '_': '/usr/bin/colcon', 'ROS_VERSION': '2', 'JETSON_CODENAME': 'P3768', 'XDG_SESSION_CLASS': 'user', 'RUST_LOG': 'warn', 'USERNAME': 'jetson', 'TERM': 'dumb', 'GNOME_DESKTOP_SESSION_ID': 'this-is-deprecated', 'FC_FONTATIONS': '1', 'ROS_LOCALHOST_ONLY': '0', 'WINDOWPATH': '2', 'PATH': '/home/jetson/.local/bin:/home/jetson/.codex/tmp/arg0/codex-arg0GyZezt:/home/jetson/.local/bin:/home/jetson/.nvm/versions/node/v22.22.2/bin:/usr/local/cuda/bin:/usr/local/cuda/bin:/usr/local/cuda/bin:/usr/local/cuda/bin:/home/jetson/slash_ws/install/costmap_converter/bin:/opt/ros/foxy/bin:/home/jetson/miniforge3/condabin:/usr/local/cuda-11.4/bin:/home/jetson/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin:/home/jetson/.vscode/extensions/openai.chatgpt-26.715.31925-linux-arm64/bin/linux-aarch64', 'SESSION_MANAGER': 'local/ubuntu:@/tmp/.ICE-unix/2887,unix/ubuntu:/tmp/.ICE-unix/2887', 'INVOCATION_ID': 'e1f318cf30474d4a8a5bfb0f72126600', 'XDG_MENU_PREFIX': 'gnome-', 'XDG_RUNTIME_DIR': '/run/user/1000', 'GDK_BACKEND': 'x11', 'MAMBA_ROOT_PREFIX': '/home/jetson/miniforge3', 'DISPLAY': ':0', 'LANG': 'C.UTF-8', 'XDG_CURRENT_DESKTOP': 'ubuntu:GNOME', 'XMODIFIERS': '@im=fcitx', 'GH_PAGER': 'cat', 'XDG_SESSION_DESKTOP': 'ubuntu', 'XAUTHORITY': '/run/user/1000/gdm/Xauthority', 'JETSON_SOC': 'tegra23x', 'SSH_AUTH_SOCK': '/run/user/1000/keyring/ssh', 'AMENT_PREFIX_PATH': '/opt/ros/foxy', 'CONDA_PYTHON_EXE': '/home/jetson/miniforge3/bin/python', 'SHELL': '/bin/bash', 'QT_ACCESSIBILITY': '1', 'ELECTRON_RUN_AS_NODE': '1', 'GDMSESSION': 'ubuntu', 'LESSCLOSE': '/usr/bin/lesspipe %s %s', 'CODEX_THREAD_ID': '019f6eee-b241-7303-a8ea-311624cc5312', 'GPG_AGENT_INFO': '/run/user/1000/gnupg/S.gpg-agent:0:1', 'GJS_DEBUG_OUTPUT': 'stderr', 'OpenCV_DIR': '/usr/include/opencv4', '_CONDA_EXE': '/home/jetson/miniforge3/bin/conda', 'MAMBA_EXE': '/home/jetson/miniforge3/bin/mamba', 'GIT_PAGER': 'cat', 'QT_IM_MODULE': 'fcitx', 'JETSON_CUDA_ARCH_BIN': '8.7', 'PWD': '/home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/build_v5_hardware/roboracer_china_2025', 'LC_ALL': 'C.UTF-8', 'CUDA_HOME': '/usr/local/cuda', 'XDG_CONFIG_DIRS': '/etc/xdg/xdg-ubuntu:/etc/xdg', 'CONDA_EXE': '/home/jetson/miniforge3/bin/conda', 'VSCODE_CODE_CACHE_PATH': '/home/jetson/.config/Code/CachedData/fcf604774b9f2674b473065736ee75077e256353', 'CLUTTER_IM_MODULE': 'fcitx', 'XDG_DATA_DIRS': '/usr/share/ubuntu:/usr/local/share/:/usr/share/:/var/lib/snapd/desktop', 'PYTHONPATH': '/home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/build_v5_hardware/roboracer_china_2025/prefix_override:/usr/lib/python3/dist-packages/colcon_core/task/python/colcon_distutils_commands:/home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/roboracer_china_2025/lib/python3.8/site-packages:/opt/ros/foxy/lib/python3.8/site-packages', 'HTTP_PROXY': 'http://127.0.0.1:7897', 'COLCON': '1', 'JETSON_JETPACK': '5.1.4', 'VSCODE_PID': '12171', 'JETSON_P_NUMBER': 'p3767-0000'}, 'shell': False}
+[2.206909] (-) TimerEvent: {}
+[2.307275] (-) TimerEvent: {}
+[2.407634] (-) TimerEvent: {}
+[2.508001] (-) TimerEvent: {}
+[2.608375] (-) TimerEvent: {}
+[2.708728] (-) TimerEvent: {}
+[2.805100] (roboracer_china_2025) StdoutLine: {'line': b'running develop\n'}
+[2.808880] (-) TimerEvent: {}
+[2.909270] (-) TimerEvent: {}
+[3.009651] (-) TimerEvent: {}
+[3.110015] (-) TimerEvent: {}
+[3.205104] (roboracer_china_2025) StdoutLine: {'line': b'running egg_info\n'}
+[3.205905] (roboracer_china_2025) StdoutLine: {'line': b'creating roboracer_china_2025.egg-info\n'}
+[3.210159] (-) TimerEvent: {}
+[3.226327] (roboracer_china_2025) StdoutLine: {'line': b'writing roboracer_china_2025.egg-info/PKG-INFO\n'}
+[3.227048] (roboracer_china_2025) StdoutLine: {'line': b'writing dependency_links to roboracer_china_2025.egg-info/dependency_links.txt\n'}
+[3.227633] (roboracer_china_2025) StdoutLine: {'line': b'writing entry points to roboracer_china_2025.egg-info/entry_points.txt\n'}
+[3.227804] (roboracer_china_2025) StdoutLine: {'line': b'writing requirements to roboracer_china_2025.egg-info/requires.txt\n'}
+[3.227922] (roboracer_china_2025) StdoutLine: {'line': b'writing top-level names to roboracer_china_2025.egg-info/top_level.txt\n'}
+[3.231786] (roboracer_china_2025) StdoutLine: {'line': b"writing manifest file 'roboracer_china_2025.egg-info/SOURCES.txt'\n"}
+[3.277206] (roboracer_china_2025) StdoutLine: {'line': b"reading manifest file 'roboracer_china_2025.egg-info/SOURCES.txt'\n"}
+[3.278842] (roboracer_china_2025) StdoutLine: {'line': b"writing manifest file 'roboracer_china_2025.egg-info/SOURCES.txt'\n"}
+[3.310309] (-) TimerEvent: {}
+[3.370037] (roboracer_china_2025) StdoutLine: {'line': b'running build_ext\n'}
+[3.370425] (roboracer_china_2025) StdoutLine: {'line': b'Creating /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/roboracer_china_2025/lib/python3.8/site-packages/roboracer-china-2025.egg-link (link to .)\n'}
+[3.372026] (roboracer_china_2025) StdoutLine: {'line': b'Installing battle_fast2_node script to /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/roboracer_china_2025/lib/roboracer_china_2025\n'}
+[3.372593] (roboracer_china_2025) StdoutLine: {'line': b'Installing drive_arbiter script to /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/roboracer_china_2025/lib/roboracer_china_2025\n'}
+[3.372917] (roboracer_china_2025) StdoutLine: {'line': b'Installing global_raceline_advisor_node script to /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/roboracer_china_2025/lib/roboracer_china_2025\n'}
+[3.373055] (roboracer_china_2025) StdoutLine: {'line': b'Installing mapless_rh_highspeed script to /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/roboracer_china_2025/lib/roboracer_china_2025\n'}
+[3.373431] (roboracer_china_2025) StdoutLine: {'line': b'\n'}
+[3.373888] (roboracer_china_2025) StdoutLine: {'line': b'Installed /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/build_v5_hardware/roboracer_china_2025\n'}
+[3.374012] (roboracer_china_2025) StdoutLine: {'line': b'running symlink_data\n'}
+[3.374118] (roboracer_china_2025) StdoutLine: {'line': b'creating /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/roboracer_china_2025/share/ament_index\n'}
+[3.374250] (roboracer_china_2025) StdoutLine: {'line': b'creating /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/roboracer_china_2025/share/ament_index/resource_index\n'}
+[3.374364] (roboracer_china_2025) StdoutLine: {'line': b'creating /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/roboracer_china_2025/share/ament_index/resource_index/packages\n'}
+[3.375668] (roboracer_china_2025) StdoutLine: {'line': b'symbolically linking /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/build_v5_hardware/roboracer_china_2025/resource/roboracer_china_2025 -> /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/roboracer_china_2025/share/ament_index/resource_index/packages\n'}
+[3.376003] (roboracer_china_2025) StdoutLine: {'line': b'symbolically linking /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/build_v5_hardware/roboracer_china_2025/package.xml -> /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/roboracer_china_2025/share/roboracer_china_2025\n'}
+[3.376133] (roboracer_china_2025) StdoutLine: {'line': b'creating /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/roboracer_china_2025/share/roboracer_china_2025/launch\n'}
+[3.376237] (roboracer_china_2025) StdoutLine: {'line': b'symbolically linking /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/build_v5_hardware/roboracer_china_2025/launch/battle_fast2.launch.py -> /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/roboracer_china_2025/share/roboracer_china_2025/launch\n'}
+[3.376385] (roboracer_china_2025) StdoutLine: {'line': b'symbolically linking /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/build_v5_hardware/roboracer_china_2025/launch/global_mpc_battle_arbiter.launch.py -> /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/install_v5_hardware/roboracer_china_2025/share/roboracer_china_2025/launch\n'}
+[3.376493] (roboracer_china_2025) StderrLine: {'line': b"/home/jetson/.local/lib/python3.8/site-packages/setuptools/dist.py:771: UserWarning: Usage of dash-separated 'script-dir' will not be supported in future versions. Please use the underscore name 'script_dir' instead\n"}
+[3.376673] (roboracer_china_2025) StderrLine: {'line': b'  warnings.warn(\n'}
+[3.410521] (-) TimerEvent: {}
+[3.510907] (-) TimerEvent: {}
+[3.536665] (roboracer_china_2025) CommandEnded: {'returncode': 0}
+[3.574383] (roboracer_china_2025) JobEnded: {'identifier': 'roboracer_china_2025', 'rc': 0}
+[3.577092] (-) EventReactorShutdown: {}

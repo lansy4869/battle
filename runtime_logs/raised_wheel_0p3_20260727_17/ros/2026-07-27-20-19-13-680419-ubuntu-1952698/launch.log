@@ -1,0 +1,3 @@
+1785154753.6834910 [INFO] [launch]: All log files can be found below /home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/runtime_logs/raised_wheel_0p3_20260727_17/ros/2026-07-27-20-19-13-680419-ubuntu-1952698
+1785154753.6839693 [INFO] [launch]: Default logging verbosity is set to INFO
+1785154753.8170340 [INFO] [livox_ros_driver2_node-1]: process started with pid [1952793]

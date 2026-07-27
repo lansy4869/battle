@@ -1,0 +1,1 @@
+/home/jetson/slash_ws/.worktrees/mapless-rh-v5-hardware-a5e24be/src/slash_hardware/f1tenth_system/vesc/vesc_msgs/msg/VescState.msg
